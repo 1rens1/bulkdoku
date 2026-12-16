@@ -1,0 +1,98 @@
+import { dev, version } from '$app/env';
+import { immutable } from '$app/manifest';
+import { asset, resolve } from '$app/paths';
+import { self } from '$app/service-worker';
+
+const cachePrefix = 'bulkdoku-release-';
+const cacheName = cachePrefix + version;
+const home = resolve('/');
+const immutablePrefix = `${home}_app/immutable/`;
+const requiredFiles = [
+	...immutable.map(({ path }) => `${home}${path}`),
+	asset('site.webmanifest'),
+	asset('icon-192.png'),
+	asset('icon-512.png'),
+	asset('icon-maskable-512.png'),
+	asset('apple-touch-icon.png')
+];
+const files = new Set([home, ...requiredFiles]);
+
+async function precache() {
+	const response = await fetch(home, { cache: 'reload' });
+	const releaseMarker = `<meta name="bulkdoku-release" content="${version}"`;
+	if (!response.ok || !(await response.clone().text()).includes(releaseMarker)) {
+		throw new Error('Release HTML does not match the service worker.');
+	}
+
+	const cache = await caches.open(cacheName);
+	try {
+		await cache.addAll(requiredFiles.map((url) => new Request(url, { cache: 'reload' })));
+		await cache.put(home, response);
+	} catch (error) {
+		await caches.delete(cacheName);
+		throw error;
+	}
+}
+
+self.addEventListener('install', (event) => {
+	event.waitUntil(dev ? self.skipWaiting() : precache());
+});
+
+self.addEventListener('activate', (event) => {
+	if (dev) {
+		event.waitUntil(self.clients.claim());
+		return;
+	}
+
+	event.waitUntil(
+		(async () => {
+			const keys = await caches.keys();
+			await Promise.all(
+				keys
+					.filter((key) => key.startsWith(cachePrefix) && key !== cacheName)
+					.map((key) => caches.delete(key))
+			);
+			await self.clients.claim();
+		})()
+	);
+});
+
+async function cachedResponse(event: FetchEvent, path: string): Promise<Response | undefined> {
+	const current = await caches.match(path, { cacheName });
+	if (path.startsWith(immutablePrefix) && !current) {
+		// A fresh window can be running the waiting release under this controller.
+		for (const key of await caches.keys()) {
+			if (key === cacheName || !key.startsWith(cachePrefix)) continue;
+			const response = await caches.match(path, { cacheName: key });
+			if (response) return response;
+		}
+	}
+	if (path === home && event.request.mode === 'navigate' && self.registration.waiting) {
+		const windows = await self.clients.matchAll({ type: 'window' });
+		const otherWindow = windows.some(
+			(window) => window.id !== event.clientId && window.id !== event.resultingClientId
+		);
+		if (!otherWindow) {
+			for (const key of (await caches.keys()).reverse()) {
+				if (key === cacheName || !key.startsWith(cachePrefix)) continue;
+				const response = await caches.match(home, { cacheName: key });
+				if (response) return response;
+			}
+		}
+	}
+	return current;
+}
+
+self.addEventListener('fetch', (event) => {
+	// A cached page can outlive the modules served by Vite after an edit.
+	if (dev) return;
+
+	const { request } = event;
+	const url = new URL(request.url);
+	if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+	if (!files.has(url.pathname) && !url.pathname.startsWith(immutablePrefix)) return;
+
+	event.respondWith(
+		cachedResponse(event, url.pathname).then((response) => response ?? fetch(request))
+	);
+});
