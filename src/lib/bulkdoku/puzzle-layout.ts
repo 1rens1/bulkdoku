@@ -97,7 +97,8 @@ export function planPage(settings: GeneratorSettings) {
 					? 'width'
 					: undefined;
 	const numberHeight = Math.min(2.2, height / 90, (numberMargin + pageNumberBand) / 2.5);
-	const spareHeight = innerHeight - rows * (cell + labelBand) - (rows - 1) * gapY;
+	const occupiedRows = Math.ceil(puzzleCount / columns);
+	const spareHeight = innerHeight - occupiedRows * (cell + labelBand) - (occupiedRows - 1) * gapY;
 	const startY =
 		edges.top +
 		(topPageNumber ? pageNumberBand : 0) +

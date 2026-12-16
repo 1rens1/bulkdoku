@@ -135,7 +135,16 @@
 	}
 
 	function resizeGrid(columns: number, rows: number) {
-		update({ columns, rows, puzzlesPerPage: columns * rows });
+		update({ columns, rows, puzzlesPerPage: Math.min(MAX_PUZZLES_PER_PAGE, columns * rows) });
+	}
+
+	function setPuzzleCount(puzzlesPerPage: number | undefined) {
+		if (puzzlesPerPage === undefined) return;
+		update({
+			puzzlesPerPage,
+			columns: customColumns,
+			rows: Math.max(customRows, Math.ceil(puzzlesPerPage / customColumns))
+		});
 	}
 
 	async function showInstalledFonts() {
@@ -185,55 +194,64 @@
 					{`${plan.columns} × ${plan.rows} grid (${plan.puzzleCount} ${plan.puzzleCount === 1 ? 'puzzle' : 'puzzles'})`}
 				</p>
 			{:else}
-				<div class="flex items-center justify-between gap-2">
-					<div class="grid gap-0.5">
-						<span class="text-sm font-medium">Puzzles per page</span>
-						<span class="text-xs text-muted-foreground" aria-live="polite">
-							{plan.puzzleCount} in a {customColumns} × {customRows} grid
-						</span>
-					</div>
-					<Popover.Root bind:open={gridOpen}>
-						<Popover.Trigger
-							aria-label="Edit grid"
-							title="Edit grid"
-							class="flex size-9 items-center justify-center rounded-md bg-input/50 hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/30 aria-expanded:bg-muted"
-						>
-							<Grid2X2 class="size-4" aria-hidden="true" />
-						</Popover.Trigger>
-						<Popover.Content
-							align="end"
-							aria-label="Custom grid"
-							class="grid w-60 max-w-[calc(100vw-1.5rem)] gap-3 p-3"
-						>
-							<div class="grid grid-cols-2 gap-3">
-								<PageNumberField
-									label="Columns"
-									required
-									value={customColumns}
-									fallback={customColumns}
-									min={1}
-									max={Math.floor(MAX_PUZZLES_PER_PAGE / customRows)}
-									onChange={(columns: number | undefined) =>
-										resizeGrid(columns ?? customColumns, customRows)}
-								/>
-								<PageNumberField
-									label="Rows"
-									required
-									value={customRows}
-									fallback={customRows}
-									min={1}
-									max={Math.floor(MAX_PUZZLES_PER_PAGE / customColumns)}
-									onChange={(rows: number | undefined) =>
-										resizeGrid(customColumns, rows ?? customRows)}
-								/>
-							</div>
-							<p class="text-xs text-muted-foreground" aria-live="polite">
-								{plan.puzzleCount}
-								{plan.puzzleCount === 1 ? 'puzzle' : 'puzzles'} per page
-							</p>
-						</Popover.Content>
-					</Popover.Root>
-				</div>
+				<PageNumberField
+					label="Puzzles per page"
+					required
+					value={plan.puzzleCount}
+					fallback={plan.puzzleCount}
+					min={1}
+					max={MAX_PUZZLES_PER_PAGE}
+					onChange={setPuzzleCount}
+				>
+					{#snippet trailing()}
+						<Popover.Root bind:open={gridOpen}>
+							<Popover.Trigger
+								aria-label="Edit grid"
+								aria-describedby={coverId + '-grid-size'}
+								title="Edit grid"
+								class="flex h-8 items-center justify-center gap-2 rounded-sm px-2 text-sm text-muted-foreground tabular-nums hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30 aria-expanded:bg-muted"
+							>
+								<span aria-hidden="true">{customColumns} × {customRows}</span>
+								<span id={coverId + '-grid-size'} class="sr-only">
+									{customColumns} columns by {customRows} rows
+								</span>
+								<Grid2X2 class="size-4" aria-hidden="true" />
+							</Popover.Trigger>
+							<Popover.Content
+								align="end"
+								aria-label="Custom grid"
+								class="grid w-60 max-w-[calc(100vw-1.5rem)] gap-3 p-3"
+							>
+								<div class="grid grid-cols-2 gap-3">
+									<PageNumberField
+										label="Columns"
+										required
+										value={customColumns}
+										fallback={customColumns}
+										min={1}
+										max={Math.max(customColumns, Math.floor(MAX_PUZZLES_PER_PAGE / customRows))}
+										onChange={(columns: number | undefined) =>
+											resizeGrid(columns ?? customColumns, customRows)}
+									/>
+									<PageNumberField
+										label="Rows"
+										required
+										value={customRows}
+										fallback={customRows}
+										min={1}
+										max={Math.max(customRows, Math.floor(MAX_PUZZLES_PER_PAGE / customColumns))}
+										onChange={(rows: number | undefined) =>
+											resizeGrid(customColumns, rows ?? customRows)}
+									/>
+								</div>
+								<p class="text-xs text-muted-foreground" aria-live="polite">
+									{plan.puzzleCount}
+									{plan.puzzleCount === 1 ? 'puzzle' : 'puzzles'} per page
+								</p>
+							</Popover.Content>
+						</Popover.Root>
+					{/snippet}
+				</PageNumberField>
 			{/if}
 		</div>
 		<PageSelect

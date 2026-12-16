@@ -211,3 +211,18 @@ it('reserves space for numbers above puzzles and across the top of a page', () =
 	expect(plan.pageNumberY).toBeLessThan(plan.startY);
 	expect(puzzlePosition(plan, 0, 1, 0).y).toBeCloseTo(plan.startY + plan.labelBand);
 });
+
+it('centers populated rows when the custom grid has empty rows', () => {
+	const plan = planPage({
+		...DEFAULT_SETTINGS,
+		layout: {
+			...DEFAULT_PAGE_SETTINGS,
+			columns: 2,
+			rows: 4,
+			puzzlesPerPage: 2
+		}
+	});
+	expect(plan.rows).toBe(4);
+	expect(plan.puzzleCount).toBe(2);
+	expect(puzzlePosition(plan, 0, 1, 0).y).toBeCloseTo((plan.height - plan.cell) / 2);
+});

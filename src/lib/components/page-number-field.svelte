@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { formatDimension } from '#lib/bulkdoku/paper-sizes.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
@@ -15,6 +16,7 @@
 		required = false,
 		error,
 		hideLabel = false,
+		trailing,
 		onChange
 	}: {
 		label: string;
@@ -27,6 +29,7 @@
 		required?: boolean;
 		error?: string;
 		hideLabel?: boolean;
+		trailing?: Snippet;
 		onChange: (value: number | undefined) => void;
 	} = $props();
 	const id = $props.id();
@@ -100,6 +103,9 @@
 		/>
 		{#if unit}
 			<InputGroup.Addon align="inline-end" class="px-2 text-xs">{unit}</InputGroup.Addon>
+		{/if}
+		{#if trailing}
+			<InputGroup.Addon align="inline-end" class="px-2 py-0">{@render trailing()}</InputGroup.Addon>
 		{/if}
 	</InputGroup.Root>
 	{#if error}<Field.Error id={id + '-error'}>{error}</Field.Error>{/if}

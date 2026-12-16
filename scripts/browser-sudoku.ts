@@ -135,11 +135,23 @@ if (import.meta.main) {
 		await rows.fill('3');
 		await rows.press('Tab');
 		await page.keyboard.press('Escape');
-		const customCount = page.getByText('6 in a 2 × 3 grid');
-		await customCount.waitFor();
+		const customCount = page.getByRole('spinbutton', { name: 'Puzzles per page' });
+		assert.equal(await customCount.inputValue(), '6');
+		assert.match(await editGrid.locator('[aria-hidden=true]').first().innerText(), /2 × 3/);
+		await customCount.fill('7');
+		await customCount.press('Tab');
+		assert.match(await editGrid.locator('[aria-hidden=true]').first().innerText(), /2 × 4/);
+		await editGrid.click();
+		await rows.fill('3');
+		await rows.press('Tab');
+		await page.keyboard.press('Escape');
+		await customCount.fill('5');
+		await customCount.press('Tab');
+		assert.equal(await customCount.inputValue(), '5');
+		assert.match(await editGrid.locator('[aria-hidden=true]').first().innerText(), /2 × 3/);
 		await choose(page, 'Puzzle layout', 'Auto');
 		await choose(page, 'Puzzle layout', 'Custom grid');
-		await customCount.waitFor();
+		assert.equal(await customCount.inputValue(), '5');
 		await spacing.click();
 		const spacingContent = page.locator('[data-slot="accordion-content"][data-state="open"]');
 		assert.equal(
@@ -198,7 +210,7 @@ if (import.meta.main) {
 		assert.match(bookletPrint.toString(), /\/Count 2\b/);
 		await page.reload();
 		assert.deepEqual(await download(page, 'bulkdoku-2-sheet-sides.pdf'), booklet);
-		await customCount.waitFor();
+		assert.equal(await customCount.inputValue(), '5');
 		const toolbar = page.locator('[data-preview-island]');
 		for (const width of [320, 390, 768, 820, 1280]) {
 			await page.setViewportSize({ width, height: 850 });
