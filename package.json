@@ -1,0 +1,67 @@
+{
+	"name": "bulkdoku",
+	"version": "0.0.1",
+	"private": true,
+	"type": "module",
+	"imports": {
+		"#lib": "./src/lib/index.js",
+		"#lib/*": "./src/lib/*"
+	},
+	"scripts": {
+		"dev": "vite dev",
+		"build": "vite build",
+		"preview": "vite preview",
+		"prepare": "svelte-kit sync || echo ''",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
+		"lint": "prettier --check . && eslint .",
+		"format": "prettier --write .",
+		"test:unit": "vitest",
+		"test": "npm run test:unit -- --run",
+		"test:browser": "bun run build && bun scripts/browser-sudoku.ts",
+		"benchmark:sudoku": "bun scripts/benchmark-sudoku.ts",
+		"build:sudoku-wasm": "zig build-exe src/lib/sudoku/wasm/engine.zig -target wasm32-freestanding -mcpu=baseline -O ReleaseFast -fstrip -fno-entry -rdynamic --stack 32768 -femit-bin=src/lib/sudoku/wasm/engine.wasm"
+	},
+	"devDependencies": {
+		"@eslint/js": "^10.0.1",
+		"@fontsource-variable/nunito-sans": "^5.3.1",
+		"@internationalized/date": "^3.12.0",
+		"@lucide/svelte": "^1.89.0",
+		"@sveltejs/adapter-static": "^4.0.1",
+		"@sveltejs/kit": "^3.2.0",
+		"@sveltejs/vite-plugin-svelte": "^7.3.1",
+		"@tailwindcss/vite": "^4.3.5",
+		"@types/bun": "^1.4.5",
+		"@types/node": "^26",
+		"bits-ui": "^2.20.0",
+		"cn": "^0.5.0",
+		"eslint": "^10.15.0",
+		"eslint-config-prettier": "^10.1.8",
+		"eslint-plugin-svelte": "^3.24.1",
+		"globals": "^17.14.0",
+		"mode-watcher": "^1.1.0",
+		"playwright-core": "^1.65.2",
+		"prettier": "^3.10.1",
+		"prettier-plugin-svelte": "^4.1.1",
+		"prettier-plugin-tailwindcss": "^0.8.1",
+		"shadcn-svelte": "^1.8.2",
+		"svelte": "^5.57.3",
+		"svelte-check": "^4.7.8",
+		"svelte-sonner": "^1.2.0",
+		"tailwind-variants": "^3.3.0",
+		"tailwindcss": "^4.3.5",
+		"tw-animate-css": "^1.4.0",
+		"typescript": "^6.0.3",
+		"typescript-eslint": "^8.72.2",
+		"vaul-svelte": "^1.0.0-next.7",
+		"vite": "^8.3.8",
+		"vitest": "^5.1.0"
+	},
+	"dependencies": {
+		"@number-flow/svelte": "^0.4.2",
+		"fflate": "^0.8.4"
+	},
+	"patchedDependencies": {
+		"vaul-svelte@1.0.0-next.7": "patches/vaul-svelte@1.0.0-next.7.patch"
+	}
+}
