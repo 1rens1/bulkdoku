@@ -1,5 +1,5 @@
 import type { Puzzle } from '../sudoku/types';
-import { puzzlesPerPage } from './page-settings';
+import { planPage } from './puzzle-layout';
 import type { BookPuzzle, GeneratorSettings, PuzzleBook } from './types';
 
 function grid(board: Uint8Array): Uint8Array[] {
@@ -14,7 +14,7 @@ export function createPuzzleBook(settings: GeneratorSettings, puzzles: Puzzle[])
 }
 
 export function paginatePuzzles(settings: GeneratorSettings, puzzles: BookPuzzle[]): PuzzleBook {
-	const count = puzzlesPerPage(settings);
+	const { puzzleCount: count } = planPage(settings);
 	if (puzzles.length !== settings.pageCount * count)
 		throw new RangeError('A book requires one complete batch of puzzles.');
 	return {

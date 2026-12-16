@@ -119,16 +119,31 @@ if (import.meta.main) {
 		assert.deepEqual(await download(page, 'bulkdoku-1-page.pdf'), original);
 
 		await page.setViewportSize({ width: 820, height: 850 });
+		await choose(page, 'Puzzle layout', 'Large puzzles');
+		await page.getByText('2 × 3 grid (6 puzzles)', { exact: true }).waitFor();
+		await choose(page, 'Puzzle layout', 'Custom grid');
+		const columns = page.getByRole('spinbutton', { name: 'Columns' });
+		await columns.fill('2');
+		await columns.press('Tab');
+		const rows = page.getByRole('spinbutton', { name: 'Rows' });
+		await rows.fill('3');
+		await rows.press('Tab');
 		const puzzleCount = page.getByRole('spinbutton', { name: 'Puzzles per page' });
+		assert.equal(await puzzleCount.inputValue(), '6');
 		await puzzleCount.fill('5');
 		await puzzleCount.press('Tab');
-		await page.getByRole('button', { name: 'Increase puzzles per page' }).click();
-		await page.getByRole('button', { name: 'Decrease puzzles per page' }).click();
-		assert.equal(await puzzleCount.inputValue(), '5');
+		await choose(page, 'Puzzle layout', 'Auto');
+		await choose(page, 'Puzzle layout', 'Custom grid');
+		assert.deepEqual(
+			await Promise.all([columns.inputValue(), rows.inputValue(), puzzleCount.inputValue()]),
+			['2', '3', '5']
+		);
 		await spacing.click();
-		const columns = page.getByRole('spinbutton', { name: 'Columns' });
-		await columns.fill('3');
-		await columns.press('Tab');
+		const spacingContent = page.locator('[data-slot="accordion-content"][data-state="open"]');
+		assert.equal(
+			await spacingContent.evaluate((element) => getComputedStyle(element).paddingInlineStart),
+			'0px'
+		);
 		const width = page.getByRole('spinbutton', { name: 'Puzzle width' });
 		await width.fill('300');
 		await width.press('Tab');
@@ -137,7 +152,7 @@ if (import.meta.main) {
 		assert.equal(await width.inputValue(), '');
 		await spacing.click();
 		await page.getByRole('button', { name: 'Puzzle style' }).click();
-		await choose(page, 'Digit font', 'Source Serif 4');
+		await choose(page, 'Font', 'Comic Neue');
 		await page.waitForFunction(
 			() => document.querySelector('.paper-wrap [data-digits]')?.getAttribute('fill') === '#111111'
 		);
@@ -145,9 +160,9 @@ if (import.meta.main) {
 		const color = page.getByRole('textbox', { name: 'Hex color' });
 		await color.fill('#A02335');
 		await page.keyboard.press('Escape');
-		await page.getByRole('button', { name: 'Digits color' }).click();
+		await page.getByRole('button', { name: 'Digit color' }).click();
 		await page
-			.getByRole('dialog', { name: 'Digits color settings' })
+			.getByRole('dialog', { name: 'Digit color settings' })
 			.getByRole('combobox', { name: 'Color source' })
 			.click();
 		await page.getByRole('option', { name: 'Same as outer border', exact: true }).click();

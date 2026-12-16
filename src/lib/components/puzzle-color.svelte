@@ -14,7 +14,7 @@
 	import PageSelect from './page-select.svelte';
 
 	const names = {
-		digits: 'Digits',
+		digits: 'Digit',
 		border: 'Outer border',
 		dividers: '3×3 dividers',
 		guides: 'Cell guides'
@@ -83,7 +83,7 @@
 		<Popover.Trigger
 			{id}
 			{disabled}
-			class="flex min-h-10 min-w-0 items-center gap-2 rounded-md bg-input/50 px-3 text-left text-sm hover:bg-muted"
+			class="flex h-11.5 min-w-0 items-center gap-2 rounded-md bg-input/50 px-3 text-left text-sm not-md:h-12 hover:bg-muted"
 		>
 			<span
 				class="size-5 shrink-0 rounded-sm border border-border"

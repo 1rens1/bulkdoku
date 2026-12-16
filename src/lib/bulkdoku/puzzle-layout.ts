@@ -1,6 +1,11 @@
 import type { GeneratorSettings } from './types';
 import { getPaperDimensions } from './paper-sizes';
-import { DEFAULT_PAGE_SETTINGS, MM_PER_POINT, PUZZLES_PER_PAGE } from './page-settings';
+import {
+	DEFAULT_PAGE_SETTINGS,
+	MM_PER_POINT,
+	PUZZLES_PER_PAGE,
+	MAX_PUZZLES_PER_PAGE
+} from './page-settings';
 
 export function planPage(settings: GeneratorSettings) {
 	const style = settings.layout ?? DEFAULT_PAGE_SETTINGS;
@@ -30,9 +35,18 @@ export function planPage(settings: GeneratorSettings) {
 	const innerWidth = width - edges.left - edges.right - binding;
 	const innerHeight = height - edges.top - edges.bottom - footerBand;
 	const minimumWidth = Math.min(1, width / 35, height / 35);
-	const explicitColumns = style.columns;
+	const density = style.density;
+	const explicitColumns = density ? undefined : style.columns;
+	const explicitRows = density ? undefined : style.rows;
+	const capacity = explicitRows && explicitColumns ? explicitRows * explicitColumns : undefined;
+	const count = Math.min(style.puzzlesPerPage, capacity ?? MAX_PUZZLES_PER_PAGE);
+	const target = density
+		? (style.puzzleWidthMm ?? { auto: 33, large: 70, compact: 24 }[density])
+		: undefined;
 	const legacy =
 		!booklet &&
+		!density &&
+		!explicitRows &&
 		style.puzzlesPerPage === PUZZLES_PER_PAGE &&
 		explicitColumns === undefined &&
 		style.marginMm === undefined &&
@@ -41,24 +55,39 @@ export function planPage(settings: GeneratorSettings) {
 		style.verticalGapMm === undefined &&
 		!style.puzzleNumbers;
 	const firstColumnCount = explicitColumns ?? (legacy ? (landscape ? 7 : 5) : 1);
-	const lastColumnCount = explicitColumns ?? (legacy ? firstColumnCount : style.puzzlesPerPage);
+	const lastColumnCount =
+		explicitColumns ?? (legacy ? firstColumnCount : target ? MAX_PUZZLES_PER_PAGE : count);
 	let columns = firstColumnCount;
 	let maximum = -Infinity;
+	let puzzleCount = target ? 1 : count;
+	let rows = explicitRows ?? Math.ceil(puzzleCount / columns);
 	for (let candidate = firstColumnCount; candidate <= lastColumnCount; candidate++) {
-		const rows = Math.ceil(style.puzzlesPerPage / candidate);
+		const candidateRows = target
+			? Math.min(
+					Math.floor(MAX_PUZZLES_PER_PAGE / candidate),
+					Math.floor((innerHeight + gapY + 1e-7) / (target + gapY + labelBand))
+				)
+			: (explicitRows ?? Math.ceil(count / candidate));
+		if (candidateRows < 1) continue;
 		const available = Math.min(
 			(innerWidth - gapX * (candidate - 1)) / candidate,
-			(innerHeight - gapY * (rows - 1) - labelBand * rows) / rows
+			(innerHeight - gapY * (candidateRows - 1) - labelBand * candidateRows) / candidateRows
 		);
-		if (available > maximum) {
+		const candidateCount = target ? candidate * candidateRows : count;
+		if (target && (available + 1e-7 < target || candidateCount < puzzleCount)) continue;
+		if (candidateCount > puzzleCount || available > maximum) {
 			maximum = available;
 			columns = candidate;
+			rows = candidateRows;
+			puzzleCount = candidateCount;
 		}
 	}
-	const rows = Math.ceil(style.puzzlesPerPage / columns);
+	if (target && maximum === -Infinity) {
+		maximum = Math.min(innerWidth, innerHeight - labelBand);
+	}
 	const cell = style.puzzleWidthMm ?? maximum;
 	const problem =
-		columns > style.puzzlesPerPage
+		!capacity && columns > puzzleCount
 			? 'columns'
 			: maximum < minimumWidth
 				? 'space'
@@ -66,11 +95,14 @@ export function planPage(settings: GeneratorSettings) {
 					? 'width'
 					: undefined;
 	const numberHeight = Math.min(2.2, height / 90, Math.max(edges.bottom + footerBand, 2) / 2.5);
+	const spareHeight = innerHeight - rows * (cell + labelBand) - (rows - 1) * gapY;
 	const startY =
 		edges.top +
 		(style.placement === 'center'
-			? (innerHeight - rows * (cell + labelBand) - (rows - 1) * gapY) / 2
-			: 0);
+			? spareHeight / 2
+			: style.placement === 'bottom'
+				? spareHeight
+				: 0);
 
 	return {
 		style,
@@ -88,6 +120,7 @@ export function planPage(settings: GeneratorSettings) {
 		innerHeight,
 		numberHeight,
 		footerY: height - Math.max(edges.bottom + footerBand, numberHeight * 2) / 2,
+		puzzleCount,
 		columns,
 		rows,
 		cell,
@@ -137,10 +170,16 @@ export function pageFolios(
 export function puzzlePosition(plan: PagePlan, index: number, folio: number, offset: number) {
 	const row = Math.floor(index / plan.columns);
 	const column = index % plan.columns;
-	const rowCount = Math.min(plan.columns, plan.style.puzzlesPerPage - row * plan.columns);
+	const rowCount = Math.min(plan.columns, plan.puzzleCount - row * plan.columns);
 	const rowWidth = rowCount * plan.cell + (rowCount - 1) * plan.gapX;
 	const inset = plan.booklet && folio % 2 === 1 ? plan.binding : 0;
-	const align = plan.style.placement === 'left' ? 0 : (plan.innerWidth - rowWidth) / 2;
+	const spareWidth = plan.innerWidth - rowWidth;
+	const align =
+		plan.style.placement === 'left'
+			? 0
+			: plan.style.placement === 'right'
+				? spareWidth
+				: spareWidth / 2;
 	return {
 		x: offset + plan.edges.left + inset + align + column * (plan.cell + plan.gapX),
 		y: plan.startY + row * (plan.cell + plan.gapY + plan.labelBand)

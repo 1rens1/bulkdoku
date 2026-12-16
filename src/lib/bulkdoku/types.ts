@@ -38,7 +38,11 @@ export const COLOR_ROLES = ['digits', 'border', 'dividers', 'guides'] as const;
 export type ColorRole = (typeof COLOR_ROLES)[number];
 export type PuzzleColors = Record<ColorRole, string>;
 
+export type PageDensity = 'auto' | 'large' | 'compact';
+
 export interface PageSettings {
+	density?: PageDensity;
+	rows?: number;
 	puzzlesPerPage: number;
 	columns?: number;
 	puzzleWidthMm?: number;
@@ -46,8 +50,8 @@ export interface PageSettings {
 	edgeMargins?: { top: number; right: number; bottom: number; left: number };
 	horizontalGapMm?: number;
 	verticalGapMm?: number;
-	placement: 'top' | 'center' | 'left';
-	font: 'classic' | 'sans' | 'serif' | 'mono' | 'installed';
+	placement: 'top' | 'center' | 'left' | 'right' | 'bottom';
+	font: 'classic' | 'sans' | 'serif' | 'mono' | 'comic' | 'installed';
 	installedFont?: DigitFont;
 	colors: PuzzleColors;
 	borderPt?: number;

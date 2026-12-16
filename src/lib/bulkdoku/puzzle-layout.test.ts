@@ -27,7 +27,7 @@ for (const orientation of ['portrait', 'landscape'] as const) {
 			}))
 		];
 		for (const paper of cases) {
-			const plan = planPage({ ...DEFAULT_SETTINGS, ...paper, orientation });
+			const plan = planPage({ ...DEFAULT_SETTINGS, ...paper, orientation, layout: undefined });
 			const { width, height, columns, rows, cell, edges } = plan;
 			expect(plan.problem).toBeUndefined();
 			expect(columns * rows).toBe(35);
@@ -149,4 +149,23 @@ it('exports the same imposed sides in PDF and SVG and preserves a selected side'
 	});
 	expect(streams.at(-1)).toContain('0.1373 0.2706 0.4039 RG');
 	expect(streams.at(-1)?.match(/\/D[1-9] Do Q/g)).toHaveLength(18);
+});
+
+it('adapts presets to the actual sheet and fits a custom grid with unused spaces', () => {
+	const a4 = planPage(DEFAULT_SETTINGS);
+	const a5 = planPage({ ...DEFAULT_SETTINGS, paperSize: 'A5' });
+	expect(a5.puzzleCount).toBeLessThan(a4.puzzleCount);
+	expect(a5.cell).toBeGreaterThanOrEqual(33);
+	expect(
+		planPage({ ...DEFAULT_SETTINGS, layout: { ...DEFAULT_PAGE_SETTINGS, density: 'large' } })
+			.puzzleCount
+	).toBeLessThan(a4.puzzleCount);
+	const custom = planPage({
+		...DEFAULT_SETTINGS,
+		layout: { ...DEFAULT_PAGE_SETTINGS, rows: 3, columns: 2, puzzlesPerPage: 5, placement: 'right' }
+	});
+	expect([custom.columns, custom.rows, custom.puzzleCount]).toEqual([2, 3, 5]);
+	expect(puzzlePosition(custom, 4, 1, 0).x + custom.cell).toBeCloseTo(
+		custom.width - custom.edges.right
+	);
 });

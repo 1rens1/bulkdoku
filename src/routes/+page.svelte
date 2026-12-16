@@ -23,12 +23,7 @@
 		type PagePlan,
 		type PageView
 	} from '#lib/bulkdoku/puzzle-layout.js';
-	import {
-		DEFAULT_PAGE_SETTINGS,
-		MAX_PUZZLES_PER_PAGE,
-		normalizePageSettings,
-		puzzlesPerPage
-	} from '#lib/bulkdoku/page-settings.js';
+	import { DEFAULT_PAGE_SETTINGS, normalizePageSettings } from '#lib/bulkdoku/page-settings.js';
 	import { prepareCoverArtwork, prepareDigitFont } from '#lib/bulkdoku/page-fonts.js';
 	import type { CoverArtwork, DigitFont } from '#lib/bulkdoku/glyphs.js';
 	import { createPdf } from '#lib/bulkdoku/pdf.js';
@@ -256,8 +251,8 @@
 	let resizeStart: { clientY: number; paneSize: number; workspaceHeight: number } | undefined;
 	let pendingResizeClientY: number | undefined;
 	let resizeAnimationFrame: number | undefined;
-	const pageSettings = $derived(settings.layout ?? DEFAULT_PAGE_SETTINGS);
 	const draftPlan = $derived(planPage(settings));
+	const pageSettings = $derived(draftPlan.style);
 	const defaultPlan = planPage(DEFAULT_SETTINGS);
 	const previewPlan = $derived(draftPlan.problem ? (lastFittingPlan ?? defaultPlan) : draftPlan);
 	const completedPlan = $derived(completed ? planPage(completed.book.settings) : undefined);
@@ -279,7 +274,7 @@
 	const pendingDocumentSettings = $derived(
 		Boolean(completed && documentKey(settings) !== documentKey(completed.book.settings))
 	);
-	const puzzleCount = $derived(settings.pageCount * pageSettings.puzzlesPerPage);
+	const puzzleCount = $derived(settings.pageCount * draftPlan.puzzleCount);
 	const batchTooLarge = $derived(puzzleCount > MAX_PUZZLES_PER_BOOK);
 	const canApplyLayout = $derived(
 		pendingDocumentSettings &&
@@ -293,7 +288,7 @@
 	const paperRatio = $derived(`${paperWidthMm} / ${paperHeightMm}`);
 	const paperRatioValue = $derived(paperWidthMm / paperHeightMm);
 	const previewDrawing = $derived.by(() => {
-		const count = previewPlan.style.puzzlesPerPage;
+		const count = previewPlan.puzzleCount;
 		const sameDifficulty = completed?.book.settings.difficulty === settings.difficulty;
 		const available = sameDifficulty ? completedPuzzles : [];
 		return {
@@ -1201,7 +1196,7 @@
 		persistSettings();
 		const requested = $state.snapshot(settings);
 		const { minClues, maxClues } = DIFFICULTIES[requested.difficulty];
-		const total = requested.pageCount * puzzlesPerPage(requested);
+		const total = requested.pageCount * planPage(requested).puzzleCount;
 		const reusable = canApplyLayout ? completedPuzzles.slice(0, total) : undefined;
 		const startedAt = performance.now();
 		const controller = new AbortController();
@@ -2430,18 +2425,6 @@
 									/>
 								</Field.Field>
 								<Field.Field class={fieldRowClass}>
-									<Field.Label for="puzzle-count">Puzzles per page</Field.Label>
-									<CountInput
-										id="puzzle-count"
-										label="puzzles per page"
-										value={pageSettings.puzzlesPerPage}
-										max={MAX_PUZZLES_PER_PAGE}
-										disabled={isGenerating}
-										onChange={(puzzlesPerPage: number) =>
-											setPageSettings({ ...pageSettings, puzzlesPerPage })}
-									/>
-								</Field.Field>
-								<Field.Field class={fieldRowClass}>
 									<Field.Label for="difficulty">Difficulty</Field.Label>
 									<Select.Root
 										type="single"
@@ -2607,11 +2590,6 @@
 								onChange={setPageSettings}
 								onUnitChange={setCustomUnit}
 							/>
-							{#if pendingDocumentSettings}
-								<p class="mt-2 text-xs text-muted-foreground">
-									Downloads use the last generated book.
-								</p>
-							{/if}
 							{#if batchTooLarge}
 								<p class="mt-2 text-sm text-destructive" role="status">
 									A book can contain up to {MAX_PUZZLES_PER_BOOK.toLocaleString()} puzzles.

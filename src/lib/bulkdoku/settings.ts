@@ -1,4 +1,4 @@
-import { normalizePageSettings } from './page-settings';
+import { DEFAULT_PAGE_SETTINGS, normalizePageSettings } from './page-settings';
 import { DIFFICULTY_LEVELS } from '../sudoku/presets';
 import type { Difficulty } from '../sudoku/types';
 import type { GeneratorSettings, PaperSize, StandardPaperSize } from './types';
@@ -15,7 +15,8 @@ export const DEFAULT_SETTINGS: GeneratorSettings = {
 	difficulty: 'Hard',
 	paperSize: 'A4',
 	customPaperSize: { ...DEFAULT_CUSTOM_PAPER_SIZE },
-	orientation: 'portrait'
+	orientation: 'portrait',
+	layout: { ...DEFAULT_PAGE_SETTINGS, density: 'auto' }
 };
 
 const paperSizes = PAPER_SIZES.map(({ value }) => value);
@@ -26,7 +27,7 @@ export function readSettings(): GeneratorSettings {
 		if (!saved || typeof saved !== 'object') return { ...DEFAULT_SETTINGS };
 		const value = saved as Partial<GeneratorSettings>;
 		return {
-			layout: normalizePageSettings(value.layout),
+			layout: normalizePageSettings(value.layout) ?? DEFAULT_SETTINGS.layout,
 			unit: value.unit === 'in' || value.unit === 'mm' ? value.unit : undefined,
 			pageCount:
 				typeof value.pageCount === 'number'

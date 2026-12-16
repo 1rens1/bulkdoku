@@ -2,6 +2,7 @@ import type { Font, PathCommand as FontCommand } from 'fontkit';
 import sansUrl from '@fontsource-variable/nunito-sans/files/nunito-sans-latin-wght-normal.woff2?url';
 import serifUrl from '@fontsource/source-serif-4/files/source-serif-4-latin-400-normal.woff2?url';
 import monoUrl from '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2?url';
+import comicUrl from '@fontsource/comic-neue/files/comic-neue-latin-400-normal.woff2?url';
 import type { CoverArtwork, DigitFont, PathCommand } from './glyphs';
 import type { PageSettings } from './types';
 
@@ -11,9 +12,9 @@ export interface InstalledFontFace {
 	blob: () => Promise<Blob>;
 }
 
-export type BuiltinFont = 'sans' | 'serif' | 'mono';
+export type BuiltinFont = 'sans' | 'serif' | 'mono' | 'comic';
 
-const fonts = { sans: sansUrl, serif: serifUrl, mono: monoUrl };
+const fonts = { sans: sansUrl, serif: serifUrl, mono: monoUrl, comic: comicUrl };
 const loaded = new Map<BuiltinFont, Promise<Font>>();
 
 export function installedFontQuery() {

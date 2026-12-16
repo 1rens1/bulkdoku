@@ -86,6 +86,11 @@ export function normalizePageSettings(value: unknown): PageSettings | undefined 
 	const installedFont = normalizeDigitFont(saved.installedFont);
 	const font = saved.font;
 	return {
+		density:
+			saved.density === 'auto' || saved.density === 'large' || saved.density === 'compact'
+				? saved.density
+				: undefined,
+		rows: Number.isInteger(saved.rows) ? numberIn(saved.rows, MAX_PUZZLES_PER_PAGE, 1) : undefined,
 		puzzlesPerPage: Math.round(
 			numberIn(saved.puzzlesPerPage, MAX_PUZZLES_PER_PAGE, 1) ?? PUZZLES_PER_PAGE
 		),
@@ -98,11 +103,18 @@ export function normalizePageSettings(value: unknown): PageSettings | undefined 
 				: undefined,
 		horizontalGapMm: numberIn(saved.horizontalGapMm, 120),
 		verticalGapMm: numberIn(saved.verticalGapMm, 120),
-		placement: saved.placement === 'center' || saved.placement === 'left' ? saved.placement : 'top',
+		placement:
+			saved.placement === 'center' ||
+			saved.placement === 'left' ||
+			saved.placement === 'right' ||
+			saved.placement === 'bottom'
+				? saved.placement
+				: 'top',
 		font:
 			font === 'sans' ||
 			font === 'serif' ||
 			font === 'mono' ||
+			font === 'comic' ||
 			(font === 'installed' && installedFont)
 				? font
 				: 'classic',
@@ -118,8 +130,4 @@ export function normalizePageSettings(value: unknown): PageSettings | undefined 
 		coverTitle: typeof saved.coverTitle === 'string' ? saved.coverTitle.slice(0, 80) : 'Sudoku',
 		bindingMm: numberIn(saved.bindingMm, 20) ?? DEFAULT_PAGE_SETTINGS.bindingMm
 	};
-}
-
-export function puzzlesPerPage(settings: { layout?: PageSettings }): number {
-	return settings.layout?.puzzlesPerPage ?? PUZZLES_PER_PAGE;
 }

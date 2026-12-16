@@ -145,15 +145,21 @@ function numbers(
 	x: number,
 	y: number,
 	scale: number,
-	color: string
+	color: string,
+	font?: DigitFont
 ) {
-	const step = scale * 0.48;
+	const step = scale * (font ? 0.68 : 0.48);
 	const start = x - ((text.length - 1) * step) / 2;
-	const path = [...text].flatMap((digit, index) => {
-		const glyph = digit === '/' ? slash : classic[Number(digit)];
-		return clonePath(glyph, { x: start + index * step, y, scale });
-	});
-	painter.path(path, { color, stroke: scale * 0.063 });
+	const letters: PathCommand[] = [];
+	const separators: PathCommand[] = [];
+	for (const [index, digit] of [...text].entries()) {
+		const glyph = digit === '/' ? slash : (font?.glyphs ?? classic)[Number(digit)];
+		const path = clonePath(glyph, { x: start + index * step, y, scale });
+		if (digit === '/') separators.push(...path);
+		else letters.push(...path);
+	}
+	painter.path(letters, { color, stroke: font ? undefined : scale * 0.063 });
+	if (separators.length) painter.path(separators, { color, stroke: scale * 0.063 });
 }
 
 export interface Drawing {
@@ -237,7 +243,8 @@ export function drawPage(drawing: Drawing, painter: PagePainter): void {
 					x + cell / 2,
 					y + cell + plan.labelBand / 2,
 					2.9,
-					colors.digits
+					colors.digits,
+					drawing.digitFont
 				);
 		}
 		if (style.pageNumbers)
@@ -247,7 +254,8 @@ export function drawPage(drawing: Drawing, painter: PagePainter): void {
 				offset + width / 2,
 				plan.footerY,
 				plan.numberHeight * 1.5,
-				colors.digits
+				colors.digits,
+				drawing.digitFont
 			);
 	}
 	if (guides && plan.booklet && view !== 'reading')

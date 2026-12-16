@@ -6,7 +6,7 @@
 		loadInstalledDigits,
 		type InstalledFontFace
 	} from '#lib/bulkdoku/page-fonts.js';
-	import { MAX_COLUMNS } from '#lib/bulkdoku/page-settings.js';
+	import { MAX_PUZZLES_PER_PAGE } from '#lib/bulkdoku/page-settings.js';
 	import type { PagePlan } from '#lib/bulkdoku/puzzle-layout.js';
 	import {
 		COLOR_ROLES,
@@ -51,13 +51,27 @@
 		{ value: 'classic', label: 'Classic' },
 		{ value: 'sans', label: 'Nunito Sans' },
 		{ value: 'serif', label: 'Source Serif 4' },
-		{ value: 'mono', label: 'IBM Plex Mono' }
+		{ value: 'mono', label: 'IBM Plex Mono' },
+		{ value: 'comic', label: 'Comic Neue' }
 	];
 	const placements = [
 		{ value: 'top', label: 'Top center' },
 		{ value: 'center', label: 'Centered' },
-		{ value: 'left', label: 'Top left' }
+		{ value: 'left', label: 'Top left' },
+		{ value: 'right', label: 'Top right' },
+		{ value: 'bottom', label: 'Bottom center' }
 	];
+	const layouts = [
+		{ value: 'auto', label: 'Auto' },
+		{ value: 'large', label: 'Large puzzles' },
+		{ value: 'compact', label: 'Compact' },
+		{ value: 'custom', label: 'Custom grid' }
+	];
+	const headerClass =
+		'h-11.5 items-center rounded-md bg-input/50 px-3 py-0 font-normal hover:bg-input/70 hover:no-underline focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 not-md:h-12';
+	const switchRow = 'flex min-h-12 items-center justify-between gap-3';
+	const customColumns = $derived(layout.columns ?? plan.columns);
+	const customRows = $derived(layout.rows ?? plan.rows);
 	const guideChoices = [
 		{ value: 'lines', label: 'Solid lines' },
 		{ value: 'dots', label: 'Intersection dots' },
@@ -73,7 +87,7 @@
 	);
 	const fitError = $derived(
 		plan.problem === 'columns'
-			? 'Use fewer columns or choose Auto.'
+			? 'Adjust the grid size or select a layout preset.'
 			: plan.problem === 'space'
 				? 'Reduce margins, gaps or puzzles per page.'
 				: plan.problem === 'width'
@@ -87,6 +101,38 @@
 
 	function update(patch: Partial<PageSettings>) {
 		onChange({ ...layout, ...patch });
+	}
+
+	function chooseLayout(value: string) {
+		if (value === 'auto' || value === 'large' || value === 'compact') {
+			update({
+				density: value,
+				columns: layout.density ? layout.columns : customColumns,
+				rows: layout.density ? layout.rows : customRows,
+				puzzlesPerPage: layout.density ? layout.puzzlesPerPage : plan.puzzleCount,
+				puzzleWidthMm: undefined
+			});
+		} else if (value === 'custom') {
+			const hasCustomGrid = layout.columns !== undefined && layout.rows !== undefined;
+			update({
+				density: undefined,
+				columns: layout.columns ?? plan.columns,
+				rows: layout.rows ?? plan.rows,
+				puzzlesPerPage: hasCustomGrid ? layout.puzzlesPerPage : plan.puzzleCount
+			});
+		}
+	}
+
+	function resizeGrid(columns: number, rows: number) {
+		const capacity = Math.min(MAX_PUZZLES_PER_PAGE, columns * rows);
+		update({
+			columns,
+			rows,
+			puzzlesPerPage:
+				plan.puzzleCount === customColumns * customRows
+					? capacity
+					: Math.min(plan.puzzleCount, capacity)
+		});
 	}
 
 	async function showInstalledFonts() {
@@ -123,7 +169,56 @@
 </script>
 
 <fieldset {disabled} class="@container mt-5 min-w-0">
-	<div class="mb-3 grid min-w-0 gap-3">
+	<div class="mb-5 grid min-w-0 gap-4">
+		<div class="grid min-w-0 gap-3">
+			<PageSelect
+				label="Puzzle layout"
+				value={layout.density ?? 'custom'}
+				options={layouts}
+				onChange={chooseLayout}
+			/>
+			{#if layout.density}
+				<p class="text-xs text-muted-foreground" aria-live="polite">
+					{`${plan.columns} × ${plan.rows} grid (${plan.puzzleCount} ${plan.puzzleCount === 1 ? 'puzzle' : 'puzzles'})`}
+				</p>
+			{:else}
+				<div class="grid grid-cols-2 gap-3">
+					<PageNumberField
+						label="Columns"
+						required
+						value={customColumns}
+						fallback={customColumns}
+						min={1}
+						max={Math.floor(MAX_PUZZLES_PER_PAGE / customRows)}
+						onChange={(columns: number | undefined) =>
+							resizeGrid(columns ?? customColumns, customRows)}
+					/>
+					<PageNumberField
+						label="Rows"
+						required
+						value={customRows}
+						fallback={customRows}
+						min={1}
+						max={Math.floor(MAX_PUZZLES_PER_PAGE / customColumns)}
+						onChange={(rows: number | undefined) => resizeGrid(customColumns, rows ?? customRows)}
+					/>
+				</div>
+				<PageNumberField
+					label="Puzzles per page"
+					required
+					value={plan.puzzleCount}
+					fallback={plan.puzzleCount}
+					min={1}
+					max={Math.min(MAX_PUZZLES_PER_PAGE, customColumns * customRows)}
+					onChange={(puzzlesPerPage: number | undefined) =>
+						update({
+							columns: customColumns,
+							rows: customRows,
+							puzzlesPerPage: puzzlesPerPage ?? plan.puzzleCount
+						})}
+				/>
+			{/if}
+		</div>
 		<PageSelect
 			label="Output"
 			value={layout.output}
@@ -136,7 +231,7 @@
 			}}
 		/>
 		{#if plan.booklet}
-			<div class="flex items-center justify-between gap-2">
+			<div class={switchRow}>
 				<Field.Label for={coverId}>Include cover</Field.Label>
 				<Switch
 					id={coverId}
@@ -168,10 +263,14 @@
 			<p class="text-xs text-muted-foreground">Use double-sided printing in the print dialog.</p>
 		{/if}
 	</div>
-	<Accordion.Root type="multiple" bind:value={openSections} class="border-t border-border">
-		<Accordion.Item value="spacing" class="data-open:bg-transparent">
-			<Accordion.Trigger class="px-0 py-3">Spacing</Accordion.Trigger>
-			<Accordion.Content class="px-0 pb-3">
+	<Accordion.Root
+		type="multiple"
+		bind:value={openSections}
+		class="gap-3 overflow-visible rounded-none border-0 [&_[data-slot=accordion-content]]:px-0"
+	>
+		<Accordion.Item value="spacing" class="not-last:border-0 data-open:bg-transparent">
+			<Accordion.Trigger class={headerClass}>Spacing</Accordion.Trigger>
+			<Accordion.Content class="px-0 pt-4 pb-2">
 				<div class="mb-3 flex items-center justify-between gap-2">
 					<span class="text-sm font-medium">Units</span><MeasurementUnits
 						value={unit}
@@ -179,16 +278,6 @@
 					/>
 				</div>
 				<div class="grid min-w-0 gap-3 @min-[30rem]:grid-cols-2">
-					<PageNumberField
-						label="Columns"
-						value={layout.columns}
-						fallback={plan.columns}
-						min={1}
-						max={MAX_COLUMNS}
-						automatic
-						error={plan.problem === 'columns' ? fitError : undefined}
-						onChange={(columns: number | undefined) => update({ columns })}
-					/>
 					<PageNumberField
 						label="Puzzle width"
 						{unit}
@@ -223,7 +312,7 @@
 							onChange={(marginMm: number | undefined) => update({ marginMm })}
 						/>
 					{/if}
-					<div class="flex items-center justify-between gap-2">
+					<div class={switchRow}>
 						<Field.Label for={coverId + '-edges'}>Set each edge</Field.Label>
 						<Switch
 							id={coverId + '-edges'}
@@ -253,7 +342,13 @@
 						value={layout.placement}
 						options={placements}
 						onChange={(placement: string) => {
-							if (placement === 'top' || placement === 'center' || placement === 'left')
+							if (
+								placement === 'top' ||
+								placement === 'center' ||
+								placement === 'left' ||
+								placement === 'right' ||
+								placement === 'bottom'
+							)
 								update({ placement });
 						}}
 					/>
@@ -263,12 +358,12 @@
 				<p class="pb-3 text-xs text-destructive" role="status">{fitError}</p>
 			{/if}
 		</Accordion.Item>
-		<Accordion.Item value="puzzle-style" class="data-open:bg-transparent">
-			<Accordion.Trigger class="px-0 py-3">Puzzle style</Accordion.Trigger>
-			<Accordion.Content class="px-0 pb-3">
+		<Accordion.Item value="puzzle-style" class="not-last:border-0 data-open:bg-transparent">
+			<Accordion.Trigger class={headerClass}>Puzzle style</Accordion.Trigger>
+			<Accordion.Content class="px-0 pt-4 pb-2">
 				<div class="grid min-w-0 gap-3 @min-[30rem]:grid-cols-2">
 					<PageSelect
-						label="Digit font"
+						label="Font"
 						value={layout.font}
 						options={[
 							...fontChoices,
@@ -282,6 +377,7 @@
 								font === 'sans' ||
 								font === 'serif' ||
 								font === 'mono' ||
+								font === 'comic' ||
 								font === 'installed'
 							)
 								update({ font });
@@ -346,10 +442,10 @@
 				</div>
 			</Accordion.Content>
 		</Accordion.Item>
-		<Accordion.Item value="page-details" class="data-open:bg-transparent">
-			<Accordion.Trigger class="px-0 py-3">Page details</Accordion.Trigger>
-			<Accordion.Content class="grid gap-3 px-0 pb-3">
-				<div class="flex items-center justify-between gap-2">
+		<Accordion.Item value="page-details" class="not-last:border-0 data-open:bg-transparent">
+			<Accordion.Trigger class={headerClass}>Page details</Accordion.Trigger>
+			<Accordion.Content class="grid gap-3 px-0 pt-3 pb-2">
+				<div class={switchRow}>
 					<Field.Label for={coverId + '-puzzle-numbers'}>Puzzle numbers</Field.Label>
 					<Switch
 						id={coverId + '-puzzle-numbers'}
@@ -357,7 +453,7 @@
 						onCheckedChange={(puzzleNumbers: boolean) => update({ puzzleNumbers })}
 					/>
 				</div>
-				<div class="flex items-center justify-between gap-2">
+				<div class={switchRow}>
 					<Field.Label for={coverId + '-page-numbers'}>Page numbers</Field.Label>
 					<Switch
 						id={coverId + '-page-numbers'}
