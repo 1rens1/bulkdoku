@@ -1,6 +1,6 @@
 <script lang="ts">
 	import PreviewPage from '#lib/components/preview-page.svelte';
-	import { BLANK_PUZZLES, createPuzzleBook, PUZZLES_PER_PAGE } from '#lib/bulkdoku/book.js';
+	import { createPuzzleBook, paginatePuzzles, previewPuzzles } from '#lib/bulkdoku/book.js';
 	import {
 		createPagePng,
 		createPageSvg,
@@ -10,11 +10,27 @@
 	import { readLatestBook, saveLatestBook, type CompletedBook } from '#lib/bulkdoku/latest-book.js';
 	import {
 		DEFAULT_CUSTOM_PAPER_SIZE,
-		getPaperDimensions,
+		formatDimension,
+		paperUnit,
 		isCustomPaperSize,
 		PAPER_SIZE_GROUPS
 	} from '#lib/bulkdoku/paper-sizes.js';
-	import { getPuzzleLayout } from '#lib/bulkdoku/puzzle-layout.js';
+	import {
+		pageFolios,
+		planPage,
+		viewDimensions,
+		viewPageCount,
+		type PagePlan,
+		type PageView
+	} from '#lib/bulkdoku/puzzle-layout.js';
+	import {
+		DEFAULT_PAGE_SETTINGS,
+		MAX_PUZZLES_PER_PAGE,
+		normalizePageSettings,
+		puzzlesPerPage
+	} from '#lib/bulkdoku/page-settings.js';
+	import { prepareCoverArtwork, prepareDigitFont } from '#lib/bulkdoku/page-fonts.js';
+	import type { CoverArtwork, DigitFont } from '#lib/bulkdoku/glyphs.js';
 	import { createPdf } from '#lib/bulkdoku/pdf.js';
 	import {
 		DEFAULT_SETTINGS,
@@ -23,7 +39,12 @@
 		readSettings,
 		saveSettings
 	} from '#lib/bulkdoku/settings.js';
-	import type { BookPuzzle, GeneratorSettings, PaperSize } from '#lib/bulkdoku/types.js';
+	import type {
+		GeneratorSettings,
+		MeasurementUnit,
+		PageSettings,
+		PaperSize
+	} from '#lib/bulkdoku/types.js';
 	import {
 		readSelectedPresetId,
 		readUserPresets,
@@ -33,6 +54,9 @@
 	} from '#lib/bulkdoku/user-presets.js';
 	import Logotype from '#lib/components/brand/logotype.svelte';
 	import DownloadActions from '#lib/components/download-actions.svelte';
+	import CountInput from '#lib/components/count-input.svelte';
+	import MeasurementUnits from '#lib/components/measurement-units.svelte';
+	import PageLayoutSettings from '#lib/components/page-layout-settings.svelte';
 	import LoadingScreen from '#lib/components/loading-screen.svelte';
 	import ThemeToggle from '#lib/components/theme-toggle.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -41,7 +65,6 @@
 	import * as Drawer from '#lib/components/ui/drawer/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
-	import * as InputGroup from '#lib/components/ui/input-group/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import * as Popover from '#lib/components/ui/popover/index.js';
 	import { Progress } from '#lib/components/ui/progress/index.js';
@@ -51,6 +74,8 @@
 	import * as Tooltip from '#lib/components/ui/tooltip/index.js';
 	import { DIFFICULTIES, DIFFICULTY_LEVELS } from '#lib/sudoku/presets.js';
 	import { resolve } from '$app/paths';
+	import BookOpen from '@lucide/svelte/icons/book-open';
+	import Scan from '@lucide/svelte/icons/scan';
 	import Ban from '@lucide/svelte/icons/ban';
 	import Check from '@lucide/svelte/icons/check';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
@@ -77,27 +102,7 @@
 	import { flip } from 'svelte/animate';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { SvelteMap } from 'svelte/reactivity';
-	import { fade, fly, scale } from 'svelte/transition';
-
-	const PUZZLE_GRID_SIZE = 1000;
-	const PUZZLE_CELL_SIZE = PUZZLE_GRID_SIZE / 9;
-	const PUZZLE_LIGHT_STROKE_WIDTH = PUZZLE_CELL_SIZE / 32;
-	const PUZZLE_HEAVY_STROKE_WIDTH = PUZZLE_CELL_SIZE / 16;
-	const PUZZLE_OUTER_INSET = PUZZLE_HEAVY_STROKE_WIDTH / 2;
-	const puzzleGridCoordinate = (line: number) => (PUZZLE_GRID_SIZE * line) / 9;
-	const puzzleLightGridPath = [1, 2, 4, 5, 7, 8]
-		.flatMap((line) => {
-			const coordinate = puzzleGridCoordinate(line);
-			return [`M${coordinate} 0V${PUZZLE_GRID_SIZE}`, `M0 ${coordinate}H${PUZZLE_GRID_SIZE}`];
-		})
-		.join(' ');
-	const puzzleHeavyGridPath = [
-		`M${PUZZLE_OUTER_INSET} ${PUZZLE_OUTER_INSET}H${PUZZLE_GRID_SIZE - PUZZLE_OUTER_INSET}V${PUZZLE_GRID_SIZE - PUZZLE_OUTER_INSET}H${PUZZLE_OUTER_INSET}Z`,
-		...[3, 6].flatMap((line) => {
-			const coordinate = puzzleGridCoordinate(line);
-			return [`M${coordinate} 0V${PUZZLE_GRID_SIZE}`, `M0 ${coordinate}H${PUZZLE_GRID_SIZE}`];
-		})
-	].join(' ');
+	import { fade, fly } from 'svelte/transition';
 
 	let settingsReady = $state(false);
 	let initialLoadComplete = $state(false);
@@ -105,13 +110,23 @@
 	let settingsPanel = $state<HTMLElement | null>(null);
 	let generatorImport: Promise<typeof import('#lib/sudoku/pool.js')> | undefined;
 	let settings = $state<GeneratorSettings>({ ...DEFAULT_SETTINGS });
-	let customUnit = $state<'mm' | 'in'>('mm');
+	let customPaperSizeDialogOpen = $state(false);
+	const customUnit = $derived(
+		settings.unit ?? paperUnit(customPaperSizeDialogOpen ? 'Custom' : settings.paperSize)
+	);
+	let customWidthMm = $state(210);
+	let customHeightMm = $state(297);
+	let guides = $state(false);
+	let previewView = $state<PageView>('print');
+	let lastFittingPlan = $state.raw<PagePlan>();
+	let draftFont = $state.raw<{ choice: PageSettings['font']; data?: DigitFont }>({
+		choice: 'classic'
+	});
+	let draftCover = $state.raw<{ title: string; data?: CoverArtwork }>();
+	const MAX_PUZZLES_PER_BOOK = 35_000;
 	let customWidthInput = $state<string | number | undefined>('210');
 	let customHeightInput = $state<string | number | undefined>('297');
 	let paperSizePickerOpen = $state(false);
-	let customPaperSizeDialogOpen = $state(false);
-	let paperSizeBeforeCustomDialog = $state<PaperSize>('A4');
-	let customPaperSizeCommitted = false;
 	let userPresets = $state<UserPreset[]>([]);
 	let selectedPresetId = $state<string | null>(null);
 	let presetMenuOpen = $state(false);
@@ -206,6 +221,7 @@
 	let stage = $state<'preparing' | 'generating' | 'pdf'>('preparing');
 	let pdfProgress = $state({ completed: 0, total: 1 });
 	let activeRun = $state.raw<AbortController>();
+	let savingBook = $state(false);
 	type GenerationNotice =
 		| {
 				status: 'complete';
@@ -240,74 +256,155 @@
 	let resizeStart: { clientY: number; paneSize: number; workspaceHeight: number } | undefined;
 	let pendingResizeClientY: number | undefined;
 	let resizeAnimationFrame: number | undefined;
-	const paperSize = $derived(completed?.book.settings.paperSize ?? settings.paperSize);
-	const orientation = $derived(completed?.book.settings.orientation ?? settings.orientation);
-	const selectedPaperSize = $derived(
-		getPaperDimensions(
-			paperSize,
-			completed?.book.settings.customPaperSize ?? settings.customPaperSize
-		)
+	const pageSettings = $derived(settings.layout ?? DEFAULT_PAGE_SETTINGS);
+	const draftPlan = $derived(planPage(settings));
+	const defaultPlan = planPage(DEFAULT_SETTINGS);
+	const previewPlan = $derived(draftPlan.problem ? (lastFittingPlan ?? defaultPlan) : draftPlan);
+	const completedPlan = $derived(completed ? planPage(completed.book.settings) : undefined);
+	const completedPuzzles = $derived(completed?.book.pages.flatMap((page) => page.puzzles) ?? []);
+	const previewPageCount = $derived(settings.pageCount);
+	const pageCount = $derived(viewPageCount(previewPlan, previewPageCount, previewView));
+	const exportPageCount = $derived(
+		completedPlan && completed ? viewPageCount(completedPlan, completed.book.pages.length) : 0
 	);
+	const exportPageNumber = $derived.by(() => {
+		if (!completed || !completedPlan) return 1;
+		if (previewView === 'reading' && completedPlan.booklet && !pendingDocumentSettings) {
+			for (let side = 0; side < exportPageCount; side++)
+				if (pageFolios(completedPlan, completed.book.pages.length, side).includes(pageNumber))
+					return side + 1;
+		}
+		return Math.max(1, Math.min(pageNumber, exportPageCount));
+	});
+	const pendingDocumentSettings = $derived(
+		Boolean(completed && documentKey(settings) !== documentKey(completed.book.settings))
+	);
+	const puzzleCount = $derived(settings.pageCount * pageSettings.puzzlesPerPage);
+	const batchTooLarge = $derived(puzzleCount > MAX_PUZZLES_PER_BOOK);
+	const canApplyLayout = $derived(
+		pendingDocumentSettings &&
+			completed?.book.settings.difficulty === settings.difficulty &&
+			completedPuzzles.length >= puzzleCount
+	);
+	const bookletSide = $derived(previewPlan.booklet && previewView === 'print');
+	const { width: paperWidthMm, height: paperHeightMm } = $derived(
+		viewDimensions(previewPlan, previewView)
+	);
+	const paperRatio = $derived(`${paperWidthMm} / ${paperHeightMm}`);
+	const paperRatioValue = $derived(paperWidthMm / paperHeightMm);
+	const previewDrawing = $derived.by(() => {
+		const count = previewPlan.style.puzzlesPerPage;
+		const sameDifficulty = completed?.book.settings.difficulty === settings.difficulty;
+		const available = sameDifficulty ? completedPuzzles : [];
+		return {
+			plan: previewPlan,
+			puzzlePageCount: previewPageCount,
+			index: Math.min(pageNumber, pageCount) - 1,
+			view: previewView,
+			puzzles: (index: number) => previewPuzzles(count, index * count, available),
+			digitFont:
+				previewPlan.style.font === 'installed'
+					? previewPlan.style.installedFont
+					: draftFont.choice === previewPlan.style.font
+						? draftFont.data
+						: undefined,
+			coverArtwork:
+				draftCover?.title === previewPlan.style.coverTitle ? draftCover?.data : undefined,
+			guides
+		};
+	});
 	const customPaperDimensionsLabel = $derived.by(() => {
-		const dimensions = settings.customPaperSize ?? DEFAULT_CUSTOM_PAPER_SIZE;
-		const [widthMm, heightMm] =
-			settings.orientation === 'landscape'
-				? [dimensions.heightMm, dimensions.widthMm]
-				: [dimensions.widthMm, dimensions.heightMm];
-		return `${formatCustomDimension(widthMm, customUnit)} × ${formatCustomDimension(
-			heightMm,
-			customUnit
-		)} ${customUnit}`;
+		const { widthMm, heightMm } = settings.customPaperSize ?? DEFAULT_CUSTOM_PAPER_SIZE;
+		const { sheetWidth, sheetHeight } = draftPlan;
+		const [width, height] =
+			settings.paperSize === 'Custom' ? [sheetWidth, sheetHeight] : [widthMm, heightMm];
+		return `${formatDimension(width, customUnit)} × ${formatDimension(height, customUnit)} ${customUnit}`;
 	});
 	const customPaperSizeTriggerLabel = $derived(
 		settings.paperSize === 'Custom' ? `Custom (${customPaperDimensionsLabel})` : settings.paperSize
 	);
 	const customWidthDraftValid = $derived(
-		isCustomPaperSize({
-			widthMm: Number(customWidthInput) * (customUnit === 'in' ? 25.4 : 1),
-			heightMm: DEFAULT_CUSTOM_PAPER_SIZE.heightMm
-		})
+		isCustomPaperSize({ widthMm: customWidthMm, heightMm: 210 })
 	);
 	const customHeightDraftValid = $derived(
-		isCustomPaperSize({
-			widthMm: DEFAULT_CUSTOM_PAPER_SIZE.widthMm,
-			heightMm: Number(customHeightInput) * (customUnit === 'in' ? 25.4 : 1)
-		})
+		isCustomPaperSize({ widthMm: 210, heightMm: customHeightMm })
 	);
 	const customPaperSizeDraftValid = $derived(customWidthDraftValid && customHeightDraftValid);
-	const paperWidthMm = $derived(
-		orientation === 'landscape' ? selectedPaperSize.heightMm : selectedPaperSize.widthMm
-	);
-	const paperHeightMm = $derived(
-		orientation === 'landscape' ? selectedPaperSize.widthMm : selectedPaperSize.heightMm
-	);
-	const paperRatio = $derived(`${paperWidthMm} / ${paperHeightMm}`);
-	const paperRatioValue = $derived(paperWidthMm / paperHeightMm);
-	const pageCount = $derived(
-		completed?.book.pages.length ?? normalizePageCount(settings.pageCount)
-	);
-	const currentPage = $derived(completed?.book.pages[pageNumber - 1]);
+
+	function documentKey(value: GeneratorSettings) {
+		return JSON.stringify([
+			value.pageCount,
+			value.difficulty,
+			value.paperSize,
+			value.paperSize === 'Custom' ? value.customPaperSize : undefined,
+			value.orientation,
+			normalizePageSettings(value.layout ?? DEFAULT_PAGE_SETTINGS)
+		]);
+	}
+
+	let requestedFont: PageSettings['font'] | undefined;
+	let requestedCover: string | undefined;
+
+	function refreshPreview() {
+		if (!draftPlan.problem) lastFittingPlan = draftPlan;
+		const { font, output, cover, coverTitle } = previewPlan.style;
+		if (font !== requestedFont) {
+			requestedFont = font;
+			if (font !== 'classic' && font !== 'installed') {
+				void prepareDigitFont({ ...DEFAULT_PAGE_SETTINGS, font })
+					.then((data) => {
+						if (requestedFont === font) draftFont = { choice: font, data };
+					})
+					.catch(() => {
+						if (requestedFont !== font) return;
+						requestedFont = undefined;
+						toast.error('Could not preview the selected font.');
+					});
+			}
+		}
+		const title = output === 'booklet' && cover ? coverTitle : undefined;
+		if (title !== requestedCover) {
+			requestedCover = title;
+			if (title !== undefined) {
+				void prepareCoverArtwork({ ...DEFAULT_PAGE_SETTINGS, output, cover, coverTitle })
+					.then((data) => {
+						if (requestedCover === title) draftCover = { title, data };
+					})
+					.catch(() => {
+						if (requestedCover !== title) return;
+						requestedCover = undefined;
+						toast.error('Could not preview the cover.');
+					});
+			}
+		}
+	}
+
+	function setPageSettings(layout: PageSettings) {
+		if (layout.output !== pageSettings.output) previewView = 'print';
+		settings.layout = layout;
+		persistSettings();
+	}
+
+	function switchPreviewView() {
+		previewView = previewView === 'print' ? 'reading' : 'print';
+		goToPage(1);
+		void tick().then(alignMobilePreview);
+	}
 
 	const printStyleId = 'bulkdoku-print-page-size';
 
-	function formatCustomDimension(valueMm: number, unit: 'mm' | 'in'): string {
-		const value = unit === 'mm' ? valueMm : valueMm / 25.4;
-		return Number(value.toFixed(unit === 'mm' ? 1 : 4)).toString();
-	}
-
 	function syncCustomDimensionInputs() {
 		const dimensions = settings.customPaperSize ?? DEFAULT_CUSTOM_PAPER_SIZE;
-		const [widthMm, heightMm] =
+		[customWidthMm, customHeightMm] =
 			settings.orientation === 'landscape'
 				? [dimensions.heightMm, dimensions.widthMm]
 				: [dimensions.widthMm, dimensions.heightMm];
-		customWidthInput = formatCustomDimension(widthMm, customUnit);
-		customHeightInput = formatCustomDimension(heightMm, customUnit);
+		customWidthInput = formatDimension(customWidthMm, customUnit);
+		customHeightInput = formatDimension(customHeightMm, customUnit);
 	}
 
-	function customDimensionToMm(value: string | number | undefined): number {
-		const parsed = Number(value);
-		return customUnit === 'in' ? parsed * 25.4 : parsed;
+	function customDimensionToMm(value: number): number {
+		return customUnit === 'in' ? value * 25.4 : value;
 	}
 
 	function selectPaperSize(value: PaperSize) {
@@ -321,52 +418,32 @@
 	}
 
 	function openCustomPaperSizeDialog() {
-		paperSizeBeforeCustomDialog = settings.paperSize;
-		customPaperSizeCommitted = false;
-		syncCustomDimensionInputs();
-		settings.paperSize = 'Custom';
 		customPaperSizeDialogOpen = true;
+		syncCustomDimensionInputs();
 	}
 
 	function handleCustomPaperSizeDialogOpenChange(open: boolean) {
 		customPaperSizeDialogOpen = open;
-		if (!open && !customPaperSizeCommitted && paperSizeBeforeCustomDialog !== 'Custom') {
-			settings.paperSize = paperSizeBeforeCustomDialog;
-		}
 	}
 
 	function saveCustomPaperSize() {
-		const widthMm = customDimensionToMm(customWidthInput);
-		const heightMm = customDimensionToMm(customHeightInput);
 		const dimensions =
 			settings.orientation === 'landscape'
-				? { widthMm: heightMm, heightMm: widthMm }
-				: { widthMm, heightMm };
+				? { widthMm: customHeightMm, heightMm: customWidthMm }
+				: { widthMm: customWidthMm, heightMm: customHeightMm };
 		if (!isCustomPaperSize(dimensions)) return;
 		settings.customPaperSize = dimensions;
 		settings.paperSize = 'Custom';
-		customPaperSizeCommitted = true;
 		persistSettings();
 		handleCustomPaperSizeDialogOpenChange(false);
 	}
 
-	function convertCustomDimensionInput(
-		value: string | number | undefined,
-		from: 'mm' | 'in',
-		to: 'mm' | 'in'
-	) {
-		const draft = String(value ?? '');
-		const parsed = Number(draft);
-		if (!draft.trim() || !Number.isFinite(parsed)) return draft;
-		const millimeters = from === 'in' ? parsed * 25.4 : parsed;
-		return formatCustomDimension(millimeters, to);
-	}
-
-	function setCustomUnit(unit: 'mm' | 'in') {
+	function setCustomUnit(unit: MeasurementUnit) {
 		if (unit === customUnit) return;
-		customWidthInput = convertCustomDimensionInput(customWidthInput, customUnit, unit);
-		customHeightInput = convertCustomDimensionInput(customHeightInput, customUnit, unit);
-		customUnit = unit;
+		settings.unit = unit;
+		if (Number.isFinite(customWidthMm)) customWidthInput = formatDimension(customWidthMm, unit);
+		if (Number.isFinite(customHeightMm)) customHeightInput = formatDimension(customHeightMm, unit);
+		persistSettings();
 	}
 
 	function setPrintPageStyles() {
@@ -376,7 +453,8 @@
 			style.id = printStyleId;
 			document.head.append(style);
 		}
-		style.textContent = `@page bulkdoku { margin: 0; size: ${paperWidthMm}mm ${paperHeightMm}mm; }`;
+		if (!completedPlan) return;
+		style.textContent = `@page bulkdoku { margin: 0; size: ${completedPlan.sheetWidth}mm ${completedPlan.sheetHeight}mm; }`;
 		document.documentElement.style.setProperty('page', 'bulkdoku');
 	}
 
@@ -418,6 +496,7 @@
 	onMount(() => {
 		settings = readSettings();
 		syncCustomDimensionInputs();
+		refreshPreview();
 		userPresets = readUserPresets();
 		const savedPresetId = readSelectedPresetId();
 		selectedPresetId = userPresets.some((preset) => preset.id === savedPresetId)
@@ -580,7 +659,9 @@
 
 	function persistSettings() {
 		settings.pageCount = normalizePageCount(settings.pageCount || 1);
-		if (!completed) goToPage(Math.min(pageNumber, settings.pageCount));
+		refreshPreview();
+		goToPage(pageNumber);
+		if (isMobilePreview) void tick().then(alignMobilePreview);
 		saveSettings(settings);
 		if (selectedPreset) {
 			const presetIndex = userPresets.findIndex((preset) => preset.id === selectedPreset.id);
@@ -599,13 +680,7 @@
 	}
 
 	function snapshotSettings(): GeneratorSettings {
-		return {
-			pageCount: normalizePageCount(settings.pageCount || 1),
-			difficulty: settings.difficulty,
-			paperSize: settings.paperSize,
-			customPaperSize: settings.customPaperSize,
-			orientation: settings.orientation
-		};
+		return $state.snapshot(settings);
 	}
 
 	function selectPreset(preset: UserPreset) {
@@ -614,6 +689,7 @@
 			customPaperSize: preset.settings.customPaperSize ?? settings.customPaperSize
 		};
 		syncCustomDimensionInputs();
+		previewView = 'print';
 		selectedPresetId = preset.id;
 		saveSelectedPresetId(preset.id);
 		persistSettings();
@@ -1060,6 +1136,7 @@
 
 	function resetSettingsToDefaults() {
 		settings = { ...DEFAULT_SETTINGS };
+		previewView = 'print';
 		selectedPresetId = null;
 		saveSelectedPresetId(null);
 		persistSettings();
@@ -1114,14 +1191,9 @@
 		});
 	}
 
-	function adjustPageCount(delta: number) {
-		settings.pageCount = normalizePageCount((settings.pageCount || 1) + delta);
-		persistSettings();
-	}
-
 	async function generate() {
-		if (isGenerating) return;
-		if (settings.paperSize === 'Custom' && !customPaperSizeDraftValid) {
+		if (isGenerating || draftPlan.problem || batchTooLarge) return;
+		if (customPaperSizeDialogOpen && !customPaperSizeDraftValid) {
 			toast.error('Enter a valid custom width and height before generating.');
 			return;
 		}
@@ -1129,7 +1201,8 @@
 		persistSettings();
 		const requested = $state.snapshot(settings);
 		const { minClues, maxClues } = DIFFICULTIES[requested.difficulty];
-		const total = requested.pageCount * PUZZLES_PER_PAGE;
+		const total = requested.pageCount * puzzlesPerPage(requested);
+		const reusable = canApplyLayout ? completedPuzzles.slice(0, total) : undefined;
 		const startedAt = performance.now();
 		const controller = new AbortController();
 		const progressDelay = window.setTimeout(
@@ -1152,24 +1225,34 @@
 		etaSeconds = null;
 		stage = 'preparing';
 		try {
-			const { generateBulk } = await loadGenerator();
+			const style = requested.layout ?? DEFAULT_PAGE_SETTINGS;
+			const artwork = await Promise.all([prepareDigitFont(style), prepareCoverArtwork(style)]);
 			if (controller.signal.aborted) return;
-			stage = 'generating';
-			const puzzles = await generateBulk(
-				{
-					count: total,
-					minClues,
-					maxClues,
-					symmetry: 'none',
-					requireSinglesSolvable: requested.difficulty === 'Beginner',
-					difficulty: requested.difficulty,
-					maxAttemptsPerPuzzle: 6000
-				},
-				{
-					signal: controller.signal,
-					onProgress: (value) => (latestProgress = value)
-				}
-			);
+			let book;
+			if (reusable) {
+				book = paginatePuzzles(requested, reusable);
+			} else {
+				const { generateBulk } = await loadGenerator();
+				if (controller.signal.aborted) return;
+				stage = 'generating';
+				const puzzles = await generateBulk(
+					{
+						count: total,
+						minClues,
+						maxClues,
+						symmetry: 'none',
+						requireSinglesSolvable: requested.difficulty === 'Beginner',
+						difficulty: requested.difficulty,
+						maxAttemptsPerPuzzle: 6000
+					},
+					{
+						signal: controller.signal,
+						onProgress: (value) => (latestProgress = value)
+					}
+				);
+				book = createPuzzleBook(requested, puzzles);
+			}
+			[book.digitFont, book.coverArtwork] = artwork;
 			window.clearInterval(progressInterval);
 			progress = { completed: total, total };
 			etaSeconds = null;
@@ -1178,13 +1261,14 @@
 			pdfProgressDelay = window.setTimeout(() => (stage = 'pdf'), PROGRESS_STATUS_DELAY_MS);
 			await new Promise((resolve) => window.setTimeout(resolve, 0));
 			if (controller.signal.aborted) return;
-			const book = createPuzzleBook(requested, puzzles);
 			const pdf = await createPdf(book, (completedCount, totalCount) => {
+				controller.signal.throwIfAborted();
 				pdfProgress = { completed: completedCount, total: totalCount };
 			});
 			window.clearTimeout(pdfProgressDelay);
 			if (controller.signal.aborted) return;
 			const result = { book, pdf };
+			savingBook = true;
 			await saveLatestBook(result, performance.timeOrigin + performance.now()).catch(
 				(error: unknown) => {
 					if (!controller.signal.aborted && error instanceof Error)
@@ -1212,6 +1296,7 @@
 			window.clearInterval(progressInterval);
 			showProgressStatus = false;
 			activeRun = undefined;
+			savingBook = false;
 			if (controller.signal.aborted) showCancelledNotice();
 		}
 	}
@@ -1646,51 +1731,52 @@
 
 	async function downloadBook(pageNumbers: number[], format: DownloadFormat = 'pdf') {
 		const result = completed;
-		if (!result) return;
+		if (!result || !completedPlan) return;
+		const count = viewPageCount(completedPlan, result.book.pages.length);
+		const pages = pageNumbers.filter(
+			(number) => Number.isInteger(number) && number >= 1 && number <= count
+		);
+		if (!pages.length) return;
 		try {
-			const pages = pageNumbers
-				.map((pageNumber) => result.book.pages[pageNumber - 1])
-				.filter((page) => page !== undefined);
-			if (format !== 'pdf') {
+			let output: Blob;
+			let filename: string;
+			const unit = completedPlan.booklet ? 'sheet-side' : 'page';
+			const pagesLabel = pages.length === 1 ? unit : unit + 's';
+			if (format === 'pdf') {
+				const whole =
+					pages.length === count && pages.every((number, index) => number === index + 1);
+				output = whole
+					? result.pdf
+					: await createPdf(
+							result.book,
+							undefined,
+							pages.map((number) => number - 1)
+						);
+				filename = `bulkdoku-${pages.length}-${pagesLabel}.pdf`;
+			} else {
 				const files: { name: string; blob: Blob }[] = [];
-				for (const page of pages) {
+				for (const number of pages) {
 					const blob =
 						format === 'svg'
-							? new Blob([createPageSvg(result.book, page)], {
+							? new Blob([createPageSvg(result.book, number - 1)], {
 									type: 'image/svg+xml;charset=utf-8'
 								})
-							: await createPagePng(result.book, page);
-					const extension = format === 'svg' ? 'svg' : 'png';
+							: await createPagePng(result.book, number - 1);
 					files.push({
-						name: `bulkdoku-page-${String(page.pageNumber).padStart(String(result.book.pages.length).length, '0')}.${extension}`,
+						name: `bulkdoku-${unit}-${String(number).padStart(String(count).length, '0')}.${format}`,
 						blob
 					});
 				}
-				const output = files.length === 1 ? files[0].blob : await createZip(files);
-				const filename =
-					files.length === 1 ? files[0].name : `bulkdoku-${files.length}-pages-${format}.zip`;
-				const blobUrl = URL.createObjectURL(output);
-				const link = document.createElement('a');
-				link.href = blobUrl;
-				link.download = filename;
-				link.click();
-				window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
-				return;
+				output = files.length === 1 ? files[0].blob : await createZip(files);
+				filename =
+					files.length === 1
+						? files[0].name
+						: `bulkdoku-${files.length}-${pagesLabel}-${format}.zip`;
 			}
-			const isWholeBook =
-				pageNumbers.length === result.book.pages.length &&
-				pageNumbers.every((page, index) => page === index + 1);
-			const pdf = isWholeBook
-				? result.pdf
-				: await createPdf({
-						...result.book,
-						pages
-					});
-			const blobUrl = URL.createObjectURL(pdf);
+			const blobUrl = URL.createObjectURL(output);
 			const link = document.createElement('a');
 			link.href = blobUrl;
-			const pageWord = pageNumbers.length === 1 ? 'page' : 'pages';
-			link.download = `bulkdoku-${pageNumbers.length}-${pageWord}.pdf`;
+			link.download = filename;
 			link.click();
 			window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
 		} catch (cause) {
@@ -1719,54 +1805,6 @@
 		printReady = false;
 	}}
 />
-
-{#snippet puzzleGrid(puzzles: BookPuzzle[])}
-	{@const { columns, rows } = getPuzzleLayout(orientation)}
-	<div
-		class="grid h-full w-full gap-x-[2.5%] gap-y-[1.8%]"
-		style={`grid-template-columns: repeat(${columns}, minmax(0, 1fr)); grid-template-rows: repeat(${rows}, minmax(0, 1fr));`}
-	>
-		{#each puzzles as puzzle (puzzle.index)}
-			<div class="grid min-h-0 min-w-0 place-items-center" aria-label={`Puzzle ${puzzle.index}`}>
-				<div class="@container relative aspect-[1] w-[96%]">
-					<div class="grid h-full w-full grid-rows-9">
-						{#each puzzle.grid as row, rowIndex (rowIndex)}
-							<div class="grid grid-cols-9">
-								{#each row as cell, cellIndex (cellIndex)}
-									<span
-										class="grid min-h-0 min-w-0 place-items-center text-[6cqw] leading-none font-[650] text-black"
-									>
-										{cell || ''}
-									</span>
-								{/each}
-							</div>
-						{/each}
-					</div>
-					<svg
-						class="pointer-events-none absolute inset-0 z-10 h-full w-full"
-						viewBox={`0 0 ${PUZZLE_GRID_SIZE} ${PUZZLE_GRID_SIZE}`}
-						preserveAspectRatio="none"
-						aria-hidden="true"
-					>
-						<path
-							d={puzzleLightGridPath}
-							fill="none"
-							stroke="#000"
-							stroke-opacity=".2"
-							stroke-width={PUZZLE_LIGHT_STROKE_WIDTH}
-						/>
-						<path
-							d={puzzleHeavyGridPath}
-							fill="none"
-							stroke="#000"
-							stroke-width={PUZZLE_HEAVY_STROKE_WIDTH}
-						/>
-					</svg>
-				</div>
-			</div>
-		{/each}
-	</div>
-{/snippet}
 
 {#snippet presetSelectorButton(triggerProps: PresetTriggerProps)}
 	<Button
@@ -2087,11 +2125,12 @@
 				{#if isMobilePreview}
 					<div class="flex items-center gap-1.5 not-sm:gap-1">
 						<DownloadActions
-							{pageCount}
-							{pageNumber}
+							pageCount={exportPageCount}
+							pageNumber={exportPageNumber}
 							mobile
 							compact
 							disabled={!completed}
+							booklet={completedPlan?.booklet ?? false}
 							bind:pageScope={exportPageScope}
 							bind:customPageRange={exportCustomPageRange}
 							onPrint={printBook}
@@ -2378,39 +2417,29 @@
 							>
 								<Field.Field class={fieldRowClass}>
 									<Field.Label for="page-count">Page count</Field.Label>
-									<InputGroup.Root
-										class={['h-11.5 rounded-md not-md:h-12', isGenerating && 'bg-muted']}
-									>
-										<InputGroup.Input
-											id="page-count"
-											type="number"
-											min="1"
-											max={MAX_PAGE_COUNT}
-											step="1"
-											bind:value={settings.pageCount}
-											onchange={persistSettings}
-											disabled={isGenerating}
-											class="[appearance:textfield] px-1 text-center [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-										/>
-										<InputGroup.Button
-											size="icon-sm"
-											class="order-first h-auto w-11 self-stretch rounded-none rounded-l-md"
-											aria-label="Decrease page count"
-											onclick={() => adjustPageCount(-1)}
-											disabled={isGenerating || settings.pageCount <= 1}
-										>
-											<Minus size={16} />
-										</InputGroup.Button>
-										<InputGroup.Button
-											size="icon-sm"
-											class="order-last h-auto w-11 self-stretch rounded-none rounded-r-md"
-											aria-label="Increase page count"
-											onclick={() => adjustPageCount(1)}
-											disabled={isGenerating || settings.pageCount >= MAX_PAGE_COUNT}
-										>
-											<Plus size={16} />
-										</InputGroup.Button>
-									</InputGroup.Root>
+									<CountInput
+										id="page-count"
+										label="page count"
+										value={settings.pageCount}
+										max={MAX_PAGE_COUNT}
+										disabled={isGenerating}
+										onChange={(count: number) => {
+											settings.pageCount = count;
+											persistSettings();
+										}}
+									/>
+								</Field.Field>
+								<Field.Field class={fieldRowClass}>
+									<Field.Label for="puzzle-count">Puzzles per page</Field.Label>
+									<CountInput
+										id="puzzle-count"
+										label="puzzles per page"
+										value={pageSettings.puzzlesPerPage}
+										max={MAX_PUZZLES_PER_PAGE}
+										disabled={isGenerating}
+										onChange={(puzzlesPerPage: number) =>
+											setPageSettings({ ...pageSettings, puzzlesPerPage })}
+									/>
 								</Field.Field>
 								<Field.Field class={fieldRowClass}>
 									<Field.Label for="difficulty">Difficulty</Field.Label>
@@ -2486,7 +2515,7 @@
 										</Popover.Trigger>
 										<Popover.Content
 											class="max-h-(--bits-popover-content-available-height) w-(--bits-popover-anchor-width) gap-0 overflow-hidden rounded-lg p-px ring-1 ring-foreground/5 ring-inset dark:ring-foreground/10"
-											onCloseAutoFocus={(event) => {
+											onCloseAutoFocus={(event: Event) => {
 												if (customPaperSizeDialogOpen) event.preventDefault();
 											}}
 										>
@@ -2543,14 +2572,14 @@
 									<ToggleGroup.Root
 										type="single"
 										bind:value={
-											() => settings.orientation,
+											() => (draftPlan.booklet ? 'landscape' : settings.orientation),
 											(value) => {
 												if (value !== 'portrait' && value !== 'landscape') return;
 												settings.orientation = value;
 												persistSettings();
 											}
 										}
-										disabled={isGenerating}
+										disabled={isGenerating || draftPlan.booklet}
 										aria-labelledby="page-orientation-label"
 										spacing={1}
 										class="h-11.5 w-full gap-1 rounded-md border border-transparent bg-input/50 p-1 not-md:h-12 data-disabled:bg-muted"
@@ -2570,6 +2599,24 @@
 									</ToggleGroup.Root>
 								</Field.Field>
 							</Field.Group>
+							<PageLayoutSettings
+								layout={pageSettings}
+								plan={draftPlan}
+								unit={customUnit}
+								disabled={isGenerating}
+								onChange={setPageSettings}
+								onUnitChange={setCustomUnit}
+							/>
+							{#if pendingDocumentSettings}
+								<p class="mt-2 text-xs text-muted-foreground">
+									Downloads use the last generated book.
+								</p>
+							{/if}
+							{#if batchTooLarge}
+								<p class="mt-2 text-sm text-destructive" role="status">
+									A book can contain up to {MAX_PUZZLES_PER_BOOK.toLocaleString()} puzzles.
+								</p>
+							{/if}
 						{:else}
 							<div
 								class="mt-5 grid gap-5 not-md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] not-md:gap-x-4 not-md:gap-y-4.5 max-[480px]:grid-cols-[max-content_minmax(0,1fr)]"
@@ -2632,6 +2679,7 @@
 										size="icon-sm"
 										class="shrink-0 rounded-full"
 										aria-label="Cancel generation"
+										disabled={savingBook}
 										onclick={() => activeRun?.abort()}
 									>
 										<X size={16} />
@@ -2704,9 +2752,13 @@
 							size="lg"
 							class="w-full not-md:h-13.5 not-md:text-[15px]"
 							onclick={generate}
-							disabled={!settingsReady || !initialLoadComplete || isGenerating}
+							disabled={!settingsReady ||
+								!initialLoadComplete ||
+								isGenerating ||
+								Boolean(draftPlan.problem) ||
+								batchTooLarge}
 						>
-							{isGenerating ? 'Generating…' : 'Generate'}
+							{isGenerating ? 'Generating…' : canApplyLayout ? 'Apply layout' : 'Generate'}
 						</Button>
 					</div>
 				</div>
@@ -2764,12 +2816,7 @@
 												: 'Fit page to preview'
 											: 'Zoom in on page'}
 									>
-										<PreviewPage
-											puzzles={currentPage?.puzzles ?? BLANK_PUZZLES}
-											widthMm={paperWidthMm}
-											heightMm={paperHeightMm}
-											{orientation}
-										/>
+										<PreviewPage drawing={previewDrawing} />
 									</button>
 								</div>
 							</div>
@@ -2783,10 +2830,10 @@
 						class="not-md:absolute not-md:inset-x-0 not-md:bottom-6 not-md:z-10"
 					>
 						<div
-							class="grid grid-cols-[minmax(0,1fr)_auto] items-center bg-background not-md:mx-auto not-md:h-12 not-md:w-fit not-md:max-w-[calc(100vw-3rem)] not-md:grid-cols-[minmax(0,1fr)] not-md:overflow-hidden not-md:rounded-full not-md:border not-md:border-border/60 not-md:bg-background/75 not-md:px-1 not-md:shadow-2xl not-md:backdrop-blur-md md:h-17.5 md:gap-4.5 md:px-6"
+							class="grid grid-cols-[minmax(0,1fr)_auto] items-center bg-background not-md:mx-auto not-md:h-12 not-md:w-fit not-md:max-w-[calc(100vw-1rem)] not-md:grid-cols-[minmax(0,1fr)] not-md:overflow-hidden not-md:rounded-full not-md:border not-md:border-border/60 not-md:bg-background/75 not-md:px-1 not-md:shadow-2xl not-md:backdrop-blur-md md:h-17.5 md:gap-2 md:px-3 lg:gap-4.5 lg:px-6"
 						>
 							<div
-								class="flex items-center gap-4.5 tabular-nums not-md:gap-1.5 not-md:justify-self-center not-md:[grid-area:1/1]"
+								class="flex items-center gap-1 tabular-nums not-md:justify-self-center not-md:[grid-area:1/1] lg:gap-3"
 							>
 								<div class="flex items-center gap-1 not-md:gap-0.5">
 									<Tooltip.Root>
@@ -2796,8 +2843,8 @@
 													{...props}
 													variant="ghost"
 													size="icon-sm"
-													class="relative not-md:size-10 not-md:rounded-full after:absolute after:-inset-1 after:content-['']"
-													aria-label="Previous page"
+													class="relative not-md:size-9 not-md:rounded-full after:absolute after:-inset-1 after:content-['']"
+													aria-label={bookletSide ? 'Previous sheet side' : 'Previous page'}
 													onclick={() => goToPage(pageNumber - 1)}
 													disabled={pageNumber <= 1}
 												>
@@ -2805,12 +2852,14 @@
 												</Button>
 											{/snippet}
 										</Tooltip.Trigger>
-										<Tooltip.Content>Previous page</Tooltip.Content>
+										<Tooltip.Content>
+											{bookletSide ? 'Previous sheet side' : 'Previous page'}
+										</Tooltip.Content>
 									</Tooltip.Root>
 									<label>
 										<span class="sr-only">Current page</span><Input
-											aria-label="Current page"
-											class="h-8.5 w-14 px-1 text-center"
+											aria-label={bookletSide ? 'Current sheet side' : 'Current page'}
+											class="h-8.5 w-12 px-1 text-center not-md:w-10"
 											type="text"
 											inputmode="numeric"
 											pattern="[0-9]*"
@@ -2828,8 +2877,8 @@
 													{...props}
 													variant="ghost"
 													size="icon-sm"
-													class="relative not-md:size-10 not-md:rounded-full after:absolute after:-inset-1 after:content-['']"
-													aria-label="Next page"
+													class="relative not-md:size-9 not-md:rounded-full after:absolute after:-inset-1 after:content-['']"
+													aria-label={bookletSide ? 'Next sheet side' : 'Next page'}
 													onclick={() => goToPage(pageNumber + 1)}
 													disabled={pageNumber >= pageCount}
 												>
@@ -2837,10 +2886,70 @@
 												</Button>
 											{/snippet}
 										</Tooltip.Trigger>
-										<Tooltip.Content>Next page</Tooltip.Content>
+										<Tooltip.Content>
+											{bookletSide ? 'Next sheet side' : 'Next page'}
+										</Tooltip.Content>
 									</Tooltip.Root>
 								</div>
-								<div class="flex items-center justify-start not-md:hidden">
+								<div class="flex items-center gap-0.5">
+									<Tooltip.Root>
+										<Tooltip.Trigger>
+											{#snippet child({ props })}
+												<Button
+													{...props}
+													variant={guides ? 'secondary' : 'ghost'}
+													size="icon-sm"
+													class="not-md:size-9 not-md:rounded-full"
+													aria-label="Margin guides"
+													aria-pressed={guides}
+													onclick={() => (guides = !guides)}
+												>
+													<Scan size={16} />
+												</Button>
+											{/snippet}
+										</Tooltip.Trigger>
+										<Tooltip.Content>Margin guides</Tooltip.Content>
+									</Tooltip.Root>
+									{#if previewPlan.booklet}
+										<Tooltip.Root>
+											<Tooltip.Trigger>
+												{#snippet child({ props })}
+													<Button
+														{...props}
+														variant={bookletSide ? 'secondary' : 'ghost'}
+														size="icon-sm"
+														class="not-md:size-9 not-md:rounded-full"
+														aria-label={bookletSide ? 'Show reading order' : 'Show imposed sheets'}
+														onclick={switchPreviewView}
+													>
+														<BookOpen size={16} />
+													</Button>
+												{/snippet}
+											</Tooltip.Trigger>
+											<Tooltip.Content>
+												{bookletSide ? 'Show reading order' : 'Show imposed sheets'}
+											</Tooltip.Content>
+										</Tooltip.Root>
+										{#if bookletSide}
+											<span class="px-1 text-xs text-muted-foreground" aria-live="polite">
+												{pageNumber % 2 ? 'Front' : 'Back'}
+											</span>
+										{/if}
+									{/if}
+									{#if isMobilePreview && wheelZoomTarget > 100}
+										<Button
+											variant="ghost"
+											size="icon-sm"
+											class="size-9 rounded-full"
+											aria-label="Fit width to preview"
+											onclick={() => animateToZoom(100)}
+										>
+											<Minimize2 size={16} />
+										</Button>
+									{/if}
+								</div>
+
+								<div class="hidden items-center justify-start min-[64rem]:flex">
 									<Tooltip.Root>
 										<Tooltip.Trigger>
 											{#snippet child({ props })}
@@ -2899,9 +3008,10 @@
 
 							<div class="flex items-center gap-2 justify-self-end not-md:hidden">
 								<DownloadActions
-									{pageCount}
-									{pageNumber}
+									pageCount={exportPageCount}
+									pageNumber={exportPageNumber}
 									disabled={!completed}
+									booklet={completedPlan?.booklet ?? false}
 									bind:pageScope={exportPageScope}
 									bind:customPageRange={exportCustomPageRange}
 									onPrint={printBook}
@@ -2910,42 +3020,27 @@
 							</div>
 						</div>
 					</div>
-					{#if settingsReady && wheelZoomTarget > 100}
-						<div
-							class="pointer-events-auto absolute right-2.5 bottom-7 z-20 hidden size-11 items-center justify-center rounded-full border border-border/60 shadow-2xl backdrop-blur-md not-md:flex md:hidden"
-							transition:scale={{ start: 0.88, duration: prefersReducedMotion.current ? 0 : 160 }}
-							style="background-color: color-mix(in srgb, var(--background) 75%, transparent)"
-						>
-							<Tooltip.Root>
-								<Tooltip.Trigger>
-									{#snippet child({ props })}
-										<Button
-											{...props}
-											variant="ghost"
-											size="icon-sm"
-											class="size-10.5 rounded-full text-foreground ring-inset focus-visible:ring-inset"
-											aria-label={isMobilePreview ? 'Fit width to preview' : 'Fit page to preview'}
-											onclick={() => animateToZoom(100)}
-										>
-											<Minimize2 size={16} />
-										</Button>
-									{/snippet}
-								</Tooltip.Trigger>
-								<Tooltip.Content>{isMobilePreview ? 'Fit width' : 'Fit page'}</Tooltip.Content>
-							</Tooltip.Root>
-						</div>
-					{/if}
 				{/if}
 			</section>
 		</main>
-		{#if completed && printReady}
+		{#if completed && completedPlan && printReady}
 			<div class="hidden print:block" aria-hidden="true">
-				{#each completed.book.pages as page (page.pageNumber)}
+				{#each Array.from({ length: exportPageCount }, (_, index) => index) as side (side)}
 					<article
-						class="@container relative h-auto w-(--paper-width) break-after-page overflow-hidden bg-white p-[5.2%] text-black print:aspect-(--paper-ratio) print:border-0 print:shadow-none print:last:break-after-auto"
-						style={`--paper-ratio: ${paperRatio}; --paper-width: ${paperWidthMm}mm;`}
+						class="break-after-page overflow-hidden bg-white print:last:break-after-auto"
+						style:width={completedPlan.sheetWidth + 'mm'}
+						style:height={completedPlan.sheetHeight + 'mm'}
 					>
-						{@render puzzleGrid(page.puzzles)}
+						<PreviewPage
+							drawing={{
+								plan: completedPlan,
+								puzzlePageCount: completed.book.pages.length,
+								index: side,
+								puzzles: (page: number) => completed?.book.pages[page].puzzles ?? [],
+								digitFont: completed.book.digitFont,
+								coverArtwork: completed.book.coverArtwork
+							}}
+						/>
 					</article>
 				{/each}
 			</div>
@@ -2964,32 +3059,7 @@
 				>
 					<div class="col-span-2 flex flex-col gap-1.5 sm:col-span-1">
 						<span class="text-sm font-medium">Units</span>
-						<div
-							class="flex h-10 gap-0.5 rounded-md bg-muted p-0.5"
-							role="group"
-							aria-label="Dimension units"
-						>
-							<Button
-								type="button"
-								variant={customUnit === 'mm' ? 'secondary' : 'ghost'}
-								size="sm"
-								aria-pressed={customUnit === 'mm'}
-								class="h-full min-w-12 px-3"
-								onclick={() => setCustomUnit('mm')}
-							>
-								mm
-							</Button>
-							<Button
-								type="button"
-								variant={customUnit === 'in' ? 'secondary' : 'ghost'}
-								size="sm"
-								aria-pressed={customUnit === 'in'}
-								class="h-full min-w-12 px-3"
-								onclick={() => setCustomUnit('in')}
-							>
-								in
-							</Button>
-						</div>
+						<MeasurementUnits value={customUnit} onChange={setCustomUnit} />
 					</div>
 					<label class="grid min-w-0 gap-1.5 text-sm font-medium" for="custom-width">
 						Width
@@ -2999,6 +3069,8 @@
 								type="number"
 								step="any"
 								bind:value={customWidthInput}
+								oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
+									(customWidthMm = customDimensionToMm(event.currentTarget.valueAsNumber))}
 								aria-invalid={!customWidthDraftValid}
 								aria-describedby={!customWidthDraftValid ? 'custom-width-error' : undefined}
 								class="custom-dimension-input h-10 pr-10"
@@ -3026,6 +3098,8 @@
 								type="number"
 								step="any"
 								bind:value={customHeightInput}
+								oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
+									(customHeightMm = customDimensionToMm(event.currentTarget.valueAsNumber))}
 								aria-invalid={!customHeightDraftValid}
 								aria-describedby={!customHeightDraftValid ? 'custom-height-error' : undefined}
 								class="custom-dimension-input h-10 pr-10"

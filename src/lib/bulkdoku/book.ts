@@ -1,31 +1,40 @@
 import type { Puzzle } from '../sudoku/types';
-import type { GeneratorSettings, PuzzleBook } from './types';
-
-export const PUZZLES_PER_PAGE = 35;
+import { puzzlesPerPage } from './page-settings';
+import type { BookPuzzle, GeneratorSettings, PuzzleBook } from './types';
 
 function grid(board: Uint8Array): Uint8Array[] {
 	return Array.from({ length: 9 }, (_, row) => board.subarray(row * 9, row * 9 + 9));
 }
 
 export function createPuzzleBook(settings: GeneratorSettings, puzzles: Puzzle[]): PuzzleBook {
-	if (puzzles.length !== settings.pageCount * PUZZLES_PER_PAGE) {
+	return paginatePuzzles(
+		settings,
+		puzzles.map(({ puzzle }, index) => ({ index: index + 1, grid: grid(puzzle) }))
+	);
+}
+
+export function paginatePuzzles(settings: GeneratorSettings, puzzles: BookPuzzle[]): PuzzleBook {
+	const count = puzzlesPerPage(settings);
+	if (puzzles.length !== settings.pageCount * count)
 		throw new RangeError('A book requires one complete batch of puzzles.');
-	}
 	return {
-		settings: { ...settings },
+		settings,
 		createdAt: new Date().toISOString(),
 		pages: Array.from({ length: settings.pageCount }, (_, pageIndex) => ({
 			pageNumber: pageIndex + 1,
-			puzzles: Array.from({ length: PUZZLES_PER_PAGE }, (_, puzzleIndex) => {
-				const index = pageIndex * PUZZLES_PER_PAGE + puzzleIndex;
-				return { index: index + 1, grid: grid(puzzles[index].puzzle) };
-			})
+			puzzles: puzzles.slice(pageIndex * count, (pageIndex + 1) * count)
 		}))
 	};
 }
 
 const blankGrid = grid(new Uint8Array(81));
-export const BLANK_PUZZLES = Array.from({ length: PUZZLES_PER_PAGE }, (_, index) => ({
-	index: index + 1,
-	grid: blankGrid
-}));
+export function previewPuzzles(
+	count: number,
+	start: number,
+	available: BookPuzzle[] = []
+): BookPuzzle[] {
+	return Array.from(
+		{ length: count },
+		(_, index) => available[start + index] ?? { index: start + index + 1, grid: blankGrid }
+	);
+}

@@ -1,0 +1,299 @@
+import type { CoverArtwork, DigitFont, PathCommand } from './glyphs';
+import { MM_PER_POINT, resolveColor } from './page-settings';
+import {
+	logicalPages,
+	pageFolios,
+	puzzlePosition,
+	viewDimensions,
+	type PagePlan,
+	type PageView
+} from './puzzle-layout';
+import type { BookPuzzle } from './types';
+
+const classic: PathCommand[][] = [
+	[
+		['M', 0, -0.28],
+		['C', -0.23, -0.28, -0.23, 0.28, 0, 0.28],
+		['C', 0.23, 0.28, 0.23, -0.28, 0, -0.28]
+	],
+	[
+		['M', -0.14, -0.16],
+		['L', 0.01, -0.28],
+		['L', 0.01, 0.28],
+		['M', -0.14, 0.28],
+		['L', 0.16, 0.28]
+	],
+	[
+		['M', -0.16, -0.15],
+		['C', -0.16, -0.35, 0.23, -0.33, 0.15, -0.11],
+		['C', 0.12, -0.02, -0.04, 0.08, -0.16, 0.28],
+		['L', 0.17, 0.28]
+	],
+	[
+		['M', -0.16, -0.22],
+		['C', 0.15, -0.42, 0.28, -0.05, 0, -0.02],
+		['C', 0.29, -0.02, 0.22, 0.41, -0.17, 0.25]
+	],
+	[
+		['M', 0.1, 0.28],
+		['L', 0.1, -0.28],
+		['L', -0.18, 0.12],
+		['L', 0.2, 0.12]
+	],
+	[
+		['M', 0.15, -0.28],
+		['L', -0.13, -0.28],
+		['L', -0.15, -0.02],
+		['C', 0.26, -0.19, 0.28, 0.43, -0.16, 0.24]
+	],
+	[
+		['M', 0.12, -0.28],
+		['C', -0.24, -0.28, -0.28, 0.32, 0.04, 0.28],
+		['C', 0.24, 0.27, 0.21, -0.11, -0.15, 0.02]
+	],
+	[
+		['M', -0.17, -0.28],
+		['L', 0.18, -0.28],
+		['L', -0.07, 0.28]
+	],
+	[
+		['M', 0, -0.02],
+		['C', -0.25, -0.05, -0.18, -0.3, 0, -0.28],
+		['C', 0.18, -0.3, 0.25, -0.05, 0, -0.02],
+		['C', -0.28, 0.03, -0.18, 0.33, 0, 0.28],
+		['C', 0.18, 0.33, 0.28, 0.03, 0, -0.02]
+	],
+	[
+		['M', -0.12, 0.28],
+		['C', 0.24, 0.28, 0.28, -0.32, -0.04, -0.28],
+		['C', -0.24, -0.27, -0.21, 0.11, 0.15, -0.02]
+	]
+];
+const slash: PathCommand[] = [
+	['M', -0.12, 0.28],
+	['L', 0.12, -0.28]
+];
+const majorLines = [3, 6];
+const minorLines = [1, 2, 4, 5, 7, 8];
+const round = (value: number) => Number(value.toFixed(4)).toString();
+
+type Paint = { color: string; stroke?: number };
+type Digit = { value: number; x: number; y: number; scale: number };
+type Transform = { x: number; y: number; scale: number };
+
+export interface PagePainter {
+	path(commands: PathCommand[], paint: Paint, transform?: Transform): void;
+	digits(items: Digit[], color: string): void;
+}
+
+function rect(x: number, y: number, width: number, height: number): PathCommand[] {
+	return [
+		['M', x, y],
+		['L', x + width, y],
+		['L', x + width, y + height],
+		['L', x, y + height],
+		['Z']
+	];
+}
+
+function lines(indices: number[], x: number, y: number, cell: number): PathCommand[] {
+	return indices.flatMap((line): PathCommand[] => {
+		const offset = (cell * line) / 9;
+		return [
+			['M', x + offset, y],
+			['L', x + offset, y + cell],
+			['M', x, y + offset],
+			['L', x + cell, y + offset]
+		];
+	});
+}
+
+function dots(x: number, y: number, cell: number): PathCommand[] {
+	const r = cell / 240;
+	const s = r * 0.552285;
+	return minorLines.flatMap((row) =>
+		minorLines
+			.map((column): PathCommand[] => {
+				const cx = x + (column * cell) / 9;
+				const cy = y + (row * cell) / 9;
+				return [
+					['M', cx + r, cy],
+					['C', cx + r, cy + s, cx + s, cy + r, cx, cy + r],
+					['C', cx - s, cy + r, cx - r, cy + s, cx - r, cy],
+					['C', cx - r, cy - s, cx - s, cy - r, cx, cy - r],
+					['C', cx + s, cy - r, cx + r, cy - s, cx + r, cy],
+					['Z']
+				];
+			})
+			.flat()
+	);
+}
+
+function clonePath(path: PathCommand[], { x, y, scale }: Transform): PathCommand[] {
+	return path.map(
+		([action, ...coords]) =>
+			[
+				action,
+				...coords.map((coordinate, index) => coordinate * scale + (index % 2 === 0 ? x : y))
+			] as PathCommand
+	);
+}
+
+function numbers(
+	painter: PagePainter,
+	text: string,
+	x: number,
+	y: number,
+	scale: number,
+	color: string
+) {
+	const step = scale * 0.48;
+	const start = x - ((text.length - 1) * step) / 2;
+	const path = [...text].flatMap((digit, index) => {
+		const glyph = digit === '/' ? slash : classic[Number(digit)];
+		return clonePath(glyph, { x: start + index * step, y, scale });
+	});
+	painter.path(path, { color, stroke: scale * 0.063 });
+}
+
+export interface Drawing {
+	plan: PagePlan;
+	puzzlePageCount: number;
+	index: number;
+	view?: PageView;
+	puzzles: (index: number) => BookPuzzle[];
+	digitFont?: DigitFont;
+	coverArtwork?: CoverArtwork;
+	guides?: boolean;
+}
+
+export function drawPage(drawing: Drawing, painter: PagePainter): void {
+	const { plan, puzzlePageCount, index, view, puzzles, coverArtwork, guides } = drawing;
+	const { style, cell, width, height, edges, binding, innerWidth, innerHeight } = plan;
+	const cover = plan.booklet && style.cover;
+	const count = logicalPages(plan, puzzlePageCount);
+	const colors = {
+		border: resolveColor(style.colors, 'border'),
+		dividers: resolveColor(style.colors, 'dividers'),
+		guides: resolveColor(style.colors, 'guides'),
+		digits: resolveColor(style.colors, 'digits')
+	};
+	for (const [side, folio] of pageFolios(plan, puzzlePageCount, index, view).entries()) {
+		const offset = side * width;
+		const contentLeft = offset + edges.left + (plan.booklet && folio % 2 === 1 ? binding : 0);
+		if (guides && innerWidth > 0 && innerHeight > 0)
+			painter.path(rect(contentLeft, edges.top, innerWidth, innerHeight), {
+				color: '#7285b3',
+				stroke: 0.18
+			});
+		if (folio > count) continue;
+		if (cover && folio === 1) {
+			if (!coverArtwork) continue;
+			const scale = Math.min(18, width / 9, innerWidth / coverArtwork.width);
+			painter.path(
+				coverArtwork.path,
+				{ color: colors.digits },
+				{
+					x: contentLeft + (innerWidth - coverArtwork.width * scale) / 2,
+					y: height * 0.37 + (coverArtwork.height * scale) / 2,
+					scale
+				}
+			);
+			continue;
+		}
+		const border = style.borderPt === undefined ? cell / 150 : style.borderPt * MM_PER_POINT;
+		for (const [i, puzzle] of puzzles(folio - 1 - Number(cover)).entries()) {
+			const { x, y } = puzzlePosition(plan, i, folio, offset);
+			if (style.cellGuides === 'lines')
+				painter.path(lines(minorLines, x, y, cell), { color: colors.guides, stroke: cell / 325 });
+			else if (style.cellGuides === 'dots')
+				painter.path(dots(x, y, cell), { color: colors.guides });
+			painter.path(lines(majorLines, x, y, cell), { color: colors.dividers, stroke: cell / 150 });
+			if (border > 0) {
+				const stroke = Math.min(border, cell / 2);
+				painter.path(rect(x + stroke / 2, y + stroke / 2, cell - stroke, cell - stroke), {
+					color: colors.border,
+					stroke
+				});
+			}
+			const digits: Digit[] = [];
+			const square = cell / 9;
+			for (const [row, values] of puzzle.grid.entries()) {
+				for (const [column, value] of values.entries()) {
+					if (value)
+						digits.push({
+							value,
+							x: x + (column + 0.5) * square,
+							y: y + (row + 0.5) * square,
+							scale: square
+						});
+				}
+			}
+			if (digits.length) painter.digits(digits, colors.digits);
+			if (style.puzzleNumbers)
+				numbers(
+					painter,
+					String(puzzle.index),
+					x + cell / 2,
+					y + cell + plan.labelBand / 2,
+					2.9,
+					colors.digits
+				);
+		}
+		if (style.pageNumbers)
+			numbers(
+				painter,
+				folio + '/' + count,
+				offset + width / 2,
+				plan.footerY,
+				plan.numberHeight * 1.5,
+				colors.digits
+			);
+	}
+	if (guides && plan.booklet && view !== 'reading')
+		painter.path(
+			[
+				['M', width, 0],
+				['L', width, height]
+			],
+			{ color: '#7285b3', stroke: 0.18 }
+		);
+}
+
+export function digitGlyphs(font?: DigitFont) {
+	return font ? { paths: font.glyphs, stroke: undefined } : { paths: classic, stroke: 0.081 };
+}
+
+function svgPath(commands: PathCommand[]): string {
+	return commands.map(([command, ...coords]) => command + coords.map(round).join(' ')).join('');
+}
+
+export function pageSvgBody(drawing: Drawing): string {
+	const parts: string[] = [];
+	const glyphs = digitGlyphs(drawing.digitFont);
+	drawPage(drawing, {
+		path(commands, { color, stroke }, transform) {
+			const paint =
+				stroke === undefined
+					? `fill="${color}"`
+					: `fill="none" stroke="${color}" stroke-width="${round(stroke)}" stroke-linecap="round" stroke-linejoin="round"`;
+			parts.push(
+				`<path ${paint} d="${svgPath(transform ? clonePath(commands, transform) : commands)}"/>`
+			);
+		},
+		digits(items, color) {
+			const paint =
+				glyphs.stroke === undefined
+					? `fill="${color}"`
+					: `fill="none" stroke="${color}" stroke-width="${round(items[0].scale * glyphs.stroke)}" stroke-linecap="round" stroke-linejoin="round"`;
+			const commands = items.flatMap((digit) => clonePath(glyphs.paths[digit.value], digit));
+			parts.push(`<path data-digits="" ${paint} d="${svgPath(commands)}"/>`);
+		}
+	});
+	return parts.join('');
+}
+
+export function serializePageSvg(drawing: Drawing): string {
+	const { width, height } = viewDimensions(drawing.plan, drawing.view);
+	return `<svg xmlns="http://www.w3.org/2000/svg" width="${round(width)}mm" height="${round(height)}mm" viewBox="0 0 ${width} ${height}"><rect width="${width}" height="${height}" fill="#fff"/>${pageSvgBody(drawing)}</svg>`;
+}

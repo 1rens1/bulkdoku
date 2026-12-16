@@ -1,25 +1,148 @@
-import type { PageOrientation } from './types';
+import type { GeneratorSettings } from './types';
+import { getPaperDimensions } from './paper-sizes';
+import { DEFAULT_PAGE_SETTINGS, MM_PER_POINT, PUZZLES_PER_PAGE } from './page-settings';
 
-export function getPuzzleLayout(orientation: PageOrientation) {
-	return orientation === 'landscape' ? { columns: 7, rows: 5 } : { columns: 5, rows: 7 };
+export function planPage(settings: GeneratorSettings) {
+	const style = settings.layout ?? DEFAULT_PAGE_SETTINGS;
+	const booklet = style.output === 'booklet';
+	const paper = getPaperDimensions(settings.paperSize, settings.customPaperSize);
+	const landscape = settings.orientation === 'landscape';
+	const sheetWidth = booklet
+		? Math.max(paper.widthMm, paper.heightMm)
+		: landscape
+			? paper.heightMm
+			: paper.widthMm;
+	const sheetHeight = booklet
+		? Math.min(paper.widthMm, paper.heightMm)
+		: landscape
+			? paper.widthMm
+			: paper.heightMm;
+	const width = booklet ? sheetWidth / 2 : sheetWidth;
+	const height = sheetHeight;
+	const unit = Math.min(MM_PER_POINT, width / 240, height / 240);
+	const margin = style.marginMm ?? 30 * unit;
+	const edges = style.edgeMargins ?? { top: margin, right: margin, bottom: margin, left: margin };
+	const gapX = style.horizontalGapMm ?? 12 * unit;
+	const gapY = style.verticalGapMm ?? 12 * unit;
+	const binding = booklet ? style.bindingMm : 0;
+	const labelBand = style.puzzleNumbers ? 4 : 0;
+	const footerBand = style.pageNumbers ? Math.max(0, 9 * unit - edges.bottom) : 0;
+	const innerWidth = width - edges.left - edges.right - binding;
+	const innerHeight = height - edges.top - edges.bottom - footerBand;
+	const minimumWidth = Math.min(1, width / 35, height / 35);
+	const explicitColumns = style.columns;
+	const legacy =
+		!booklet &&
+		style.puzzlesPerPage === PUZZLES_PER_PAGE &&
+		explicitColumns === undefined &&
+		style.marginMm === undefined &&
+		!style.edgeMargins &&
+		style.horizontalGapMm === undefined &&
+		style.verticalGapMm === undefined &&
+		!style.puzzleNumbers;
+	const firstColumnCount = explicitColumns ?? (legacy ? (landscape ? 7 : 5) : 1);
+	const lastColumnCount = explicitColumns ?? (legacy ? firstColumnCount : style.puzzlesPerPage);
+	let columns = firstColumnCount;
+	let maximum = -Infinity;
+	for (let candidate = firstColumnCount; candidate <= lastColumnCount; candidate++) {
+		const rows = Math.ceil(style.puzzlesPerPage / candidate);
+		const available = Math.min(
+			(innerWidth - gapX * (candidate - 1)) / candidate,
+			(innerHeight - gapY * (rows - 1) - labelBand * rows) / rows
+		);
+		if (available > maximum) {
+			maximum = available;
+			columns = candidate;
+		}
+	}
+	const rows = Math.ceil(style.puzzlesPerPage / columns);
+	const cell = style.puzzleWidthMm ?? maximum;
+	const problem =
+		columns > style.puzzlesPerPage
+			? 'columns'
+			: maximum < minimumWidth
+				? 'space'
+				: cell > maximum + 1e-7
+					? 'width'
+					: undefined;
+	const numberHeight = Math.min(2.2, height / 90, Math.max(edges.bottom + footerBand, 2) / 2.5);
+	const startY =
+		edges.top +
+		(style.placement === 'center'
+			? (innerHeight - rows * (cell + labelBand) - (rows - 1) * gapY) / 2
+			: 0);
+
+	return {
+		style,
+		width,
+		height,
+		sheetWidth,
+		sheetHeight,
+		booklet,
+		binding,
+		edges,
+		gapX,
+		gapY,
+		labelBand,
+		innerWidth,
+		innerHeight,
+		numberHeight,
+		footerY: height - Math.max(edges.bottom + footerBand, numberHeight * 2) / 2,
+		columns,
+		rows,
+		cell,
+		maximum,
+		problem,
+		startY
+	};
 }
 
-// Dimensions are already oriented. Keep the original 30 pt margins and 12 pt
-// gutters, scaling them down together on unusually small custom sheets.
-export function pageLayout(
-	width: number,
-	height: number,
-	orientation: PageOrientation,
-	unitsPerPoint: number
-) {
-	const { columns, rows } = getPuzzleLayout(orientation);
-	const unit = Math.min(unitsPerPoint, width / 240, height / 240);
-	const margin = 30 * unit;
-	const gap = 12 * unit;
-	const cell = Math.min(
-		(width - 2 * margin - gap * (columns - 1)) / columns,
-		(height - 2 * margin - gap * (rows - 1)) / rows
-	);
-	const startX = (width - columns * cell - (columns - 1) * gap) / 2;
-	return { columns, rows, cell, gap, startX, margin };
+export type PagePlan = ReturnType<typeof planPage>;
+export type PageView = 'print' | 'reading';
+
+export function logicalPages(plan: PagePlan, puzzlePageCount: number): number {
+	return puzzlePageCount + Number(plan.booklet && plan.style.cover);
+}
+
+export function viewPageCount(
+	plan: PagePlan,
+	puzzlePageCount: number,
+	view: PageView = 'print'
+): number {
+	const count = logicalPages(plan, puzzlePageCount);
+	return plan.booklet && view === 'print' ? Math.ceil(count / 4) * 2 : count;
+}
+
+export function viewDimensions(plan: PagePlan, view: PageView = 'print') {
+	return {
+		width: view === 'print' ? plan.sheetWidth : plan.width,
+		height: plan.height
+	};
+}
+
+export function pageFolios(
+	plan: PagePlan,
+	puzzlePageCount: number,
+	index: number,
+	view: PageView = 'print'
+): number[] {
+	if (!plan.booklet || view === 'reading') return [index + 1];
+	const total = viewPageCount(plan, puzzlePageCount) * 2;
+	const sheet = Math.floor(index / 2);
+	return index % 2 === 0
+		? [total - sheet * 2, 1 + sheet * 2]
+		: [2 + sheet * 2, total - 1 - sheet * 2];
+}
+
+export function puzzlePosition(plan: PagePlan, index: number, folio: number, offset: number) {
+	const row = Math.floor(index / plan.columns);
+	const column = index % plan.columns;
+	const rowCount = Math.min(plan.columns, plan.style.puzzlesPerPage - row * plan.columns);
+	const rowWidth = rowCount * plan.cell + (rowCount - 1) * plan.gapX;
+	const inset = plan.booklet && folio % 2 === 1 ? plan.binding : 0;
+	const align = plan.style.placement === 'left' ? 0 : (plan.innerWidth - rowWidth) / 2;
+	return {
+		x: offset + plan.edges.left + inset + align + column * (plan.cell + plan.gapX),
+		y: plan.startY + row * (plan.cell + plan.gapY + plan.labelBand)
+	};
 }

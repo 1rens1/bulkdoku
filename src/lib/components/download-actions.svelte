@@ -19,6 +19,7 @@
 		pageNumber,
 		mobile = false,
 		compact = false,
+		booklet = false,
 		disabled = false,
 		pageScope = $bindable<PageScope>('all'),
 		customPageRange = $bindable(''),
@@ -29,6 +30,7 @@
 		pageNumber: number;
 		mobile?: boolean;
 		compact?: boolean;
+		booklet?: boolean;
 		disabled?: boolean;
 		pageScope?: PageScope;
 		customPageRange?: string;
@@ -48,14 +50,15 @@
 		return parsePageRange(customPageRange, pageCount);
 	});
 	const draftPages = $derived(parsePageRange(rangeDraft, pageCount));
-	const pageCountLabel = (count: number) => `${count} ${count === 1 ? 'page' : 'pages'}`;
+	const pageLabel = $derived(booklet ? 'sheet side' : 'page');
+	const pageCountLabel = (count: number) => `${count} ${pageLabel}${count === 1 ? '' : 's'}`;
 	const mobileSelectedPages = $derived.by(() => {
 		if (mobilePageScope === 'all')
 			return Array.from({ length: pageCount }, (_, index) => index + 1);
 		if (mobilePageScope === 'current') return [pageNumber];
 		return draftPages;
 	});
-	const currentPageLabel = $derived(`Current page (page ${pageNumber})`);
+	const currentPageLabel = $derived(`Current ${pageLabel} (${pageNumber})`);
 	const primaryDownloadLabel = $derived(
 		selectedFormat === 'pdf'
 			? mobile
@@ -143,12 +146,12 @@
 				? 'h-12 w-12 justify-center'
 				: 'h-10 gap-1.5 px-4'}
 		onclick={onPrint}
-		aria-label={mobile ? 'Print' : undefined}
+		aria-label="Print"
 		title={mobile ? 'Print' : undefined}
 		{disabled}
 	>
 		<Printer class="size-4" />
-		{#if !mobile}<span>Print</span>{/if}
+		{#if !mobile}<span class="hidden min-[69rem]:inline">Print</span>{/if}
 	</Button>
 	<div class="flex min-w-0">
 		<Button
@@ -160,10 +163,19 @@
 					? 'h-12 gap-2 rounded-r-none px-3 text-[13px]'
 					: 'h-10 gap-1.5 rounded-r-none px-4'}
 			onclick={() => void startDownload()}
+			aria-label={downloading ? 'Preparing download' : primaryDownloadLabel}
 			disabled={disabled || !selectedPages?.length || downloading}
 		>
-			{#if mobile}<Download class={compact ? 'size-3.5 not-sm:hidden' : 'size-4'} />{/if}
-			<span>{downloading ? 'Preparing…' : primaryDownloadLabel}</span>
+			<Download
+				class={mobile
+					? compact
+						? 'size-3.5 not-sm:hidden'
+						: 'size-4'
+					: 'size-4 min-[69rem]:hidden'}
+			/>
+			<span class={mobile ? undefined : 'hidden min-[69rem]:inline'}>
+				{downloading ? 'Preparing…' : primaryDownloadLabel}
+			</span>
 		</Button>
 		{#if mobile}
 			<Drawer.Root open={optionsOpen} onOpenChange={handleOptionsOpenChange} direction="bottom">
@@ -201,7 +213,7 @@
 									for="download-all-pages"
 									class="flex min-h-12 flex-1 cursor-pointer items-center font-normal"
 								>
-									All pages
+									All {pageLabel}s
 								</Field.Label>
 								<RadioGroup.Item id="download-all-pages" value="all" class="size-5" />
 							</Field.Field>
@@ -230,7 +242,7 @@
 										for="download-custom-pages"
 										class="flex min-h-12 flex-1 cursor-pointer items-center font-normal"
 									>
-										Choose pages…
+										Choose {pageLabel}s…
 									</Field.Label>
 									<RadioGroup.Item id="download-custom-pages" value="custom" class="size-5" />
 								</Field.Field>
@@ -241,13 +253,13 @@
 											class="h-10"
 											bind:value={rangeDraft}
 											placeholder="e.g. 1-3, 6, 9-12"
-											aria-label="Pages to include"
+											aria-label={booklet ? 'Sheet sides to include' : 'Pages to include'}
 											aria-invalid={!!rangeDraft && !draftPages}
 											inputmode="text"
 										/>
 										{#if rangeDraft && !draftPages}
 											<Field.Error>
-												Check the range. Pages must be between 1 and {pageCount}.
+												Enter {pageLabel} numbers between 1 and {pageCount}.
 											</Field.Error>
 										{/if}
 									</div>
@@ -336,16 +348,14 @@
 							else pageScope = value as PageScope;
 						}}
 					>
-						<DropdownMenu.RadioItem value="all" closeOnSelect={false}>All pages</DropdownMenu.RadioItem>
+						<DropdownMenu.RadioItem value="all" closeOnSelect={false}>
+							All {pageLabel}s
+						</DropdownMenu.RadioItem>
 						<DropdownMenu.RadioItem value="current" closeOnSelect={false} disabled={pageCount < 2}>
 							{currentPageLabel}
 						</DropdownMenu.RadioItem>
-						<DropdownMenu.RadioItem
-							value="custom"
-							closeOnSelect={false}
-							onSelect={openCustomRange}
-						>
-							Choose pages…
+						<DropdownMenu.RadioItem value="custom" closeOnSelect={false} onSelect={openCustomRange}>
+							Choose {pageLabel}s…
 						</DropdownMenu.RadioItem>
 					</DropdownMenu.RadioGroup>
 					{#if pageScope === 'custom'}
@@ -355,22 +365,22 @@
 								class="h-9"
 								bind:value={customPageRange}
 								placeholder="e.g. 1-3, 6, 9-12"
-								aria-label="Pages to include"
+								aria-label={booklet ? 'Sheet sides to include' : 'Pages to include'}
 								aria-invalid={!!customPageRange && !parsePageRange(customPageRange, pageCount)}
 								inputmode="text"
 							/>
 							{#if customPageRange && !parsePageRange(customPageRange, pageCount)}
 								<p class="mt-1 text-xs text-destructive">
-									Check the range. Pages must be between 1 and {pageCount}.
+									Enter {pageLabel} numbers between 1 and {pageCount}.
 								</p>
 							{/if}
 						</div>
 					{/if}
 					<DropdownMenu.Separator class="my-1" />
 					<DropdownMenu.RadioGroup value={selectedFormat} onValueChange={handleFormatChange}>
-						<DropdownMenu.RadioItem value="pdf">PDF</DropdownMenu.RadioItem>
-						<DropdownMenu.RadioItem value="svg">SVG</DropdownMenu.RadioItem>
-						<DropdownMenu.RadioItem value="png">PNG</DropdownMenu.RadioItem>
+						<DropdownMenu.RadioItem value="pdf" closeOnSelect>PDF</DropdownMenu.RadioItem>
+						<DropdownMenu.RadioItem value="svg" closeOnSelect>SVG</DropdownMenu.RadioItem>
+						<DropdownMenu.RadioItem value="png" closeOnSelect>PNG</DropdownMenu.RadioItem>
 					</DropdownMenu.RadioGroup>
 				</DropdownMenu.Content>
 			</DropdownMenu.Root>

@@ -195,3 +195,24 @@ export function getPaperDimensions(
 		? { widthMm: standardSize.widthMm, heightMm: standardSize.heightMm }
 		: { ...DEFAULT_CUSTOM_PAPER_SIZE };
 }
+
+const imperialSizes = new Set<PaperSize>([
+	'Letter',
+	'Legal',
+	'Tabloid',
+	'Executive',
+	'Statement',
+	'Super B',
+	'Folio',
+	'Foolscap',
+	'4 × 6 in',
+	'5 × 7 in'
+]);
+
+export function paperUnit(size: PaperSize): 'in' | 'mm' {
+	return imperialSizes.has(size) ? 'in' : 'mm';
+}
+
+export function formatDimension(mm: number, unit: 'mm' | 'in'): string {
+	return Number((unit === 'mm' ? mm : mm / 25.4).toFixed(unit === 'mm' ? 2 : 4)).toString();
+}

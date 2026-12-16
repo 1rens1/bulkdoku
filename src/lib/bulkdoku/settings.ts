@@ -1,3 +1,4 @@
+import { normalizePageSettings } from './page-settings';
 import { DIFFICULTY_LEVELS } from '../sudoku/presets';
 import type { Difficulty } from '../sudoku/types';
 import type { GeneratorSettings, PaperSize, StandardPaperSize } from './types';
@@ -25,6 +26,8 @@ export function readSettings(): GeneratorSettings {
 		if (!saved || typeof saved !== 'object') return { ...DEFAULT_SETTINGS };
 		const value = saved as Partial<GeneratorSettings>;
 		return {
+			layout: normalizePageSettings(value.layout),
+			unit: value.unit === 'in' || value.unit === 'mm' ? value.unit : undefined,
 			pageCount:
 				typeof value.pageCount === 'number'
 					? normalizePageCount(value.pageCount)

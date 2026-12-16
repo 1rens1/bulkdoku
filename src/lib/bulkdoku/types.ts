@@ -1,4 +1,5 @@
 import type { Difficulty } from '../sudoku/types';
+import type { CoverArtwork, DigitFont } from './glyphs';
 
 export type StandardPaperSize =
 	| 'A3'
@@ -31,6 +32,33 @@ export type StandardPaperSize =
 	| '5 × 7 in';
 export type PaperSize = StandardPaperSize | 'Custom';
 export type PageOrientation = 'portrait' | 'landscape';
+export type MeasurementUnit = 'mm' | 'in';
+
+export const COLOR_ROLES = ['digits', 'border', 'dividers', 'guides'] as const;
+export type ColorRole = (typeof COLOR_ROLES)[number];
+export type PuzzleColors = Record<ColorRole, string>;
+
+export interface PageSettings {
+	puzzlesPerPage: number;
+	columns?: number;
+	puzzleWidthMm?: number;
+	marginMm?: number;
+	edgeMargins?: { top: number; right: number; bottom: number; left: number };
+	horizontalGapMm?: number;
+	verticalGapMm?: number;
+	placement: 'top' | 'center' | 'left';
+	font: 'classic' | 'sans' | 'serif' | 'mono' | 'installed';
+	installedFont?: DigitFont;
+	colors: PuzzleColors;
+	borderPt?: number;
+	cellGuides: 'lines' | 'dots' | 'off';
+	puzzleNumbers: boolean;
+	pageNumbers: boolean;
+	output: 'pages' | 'booklet';
+	cover: boolean;
+	coverTitle: string;
+	bindingMm: number;
+}
 
 export interface CustomPaperSize {
 	widthMm: number;
@@ -43,6 +71,8 @@ export interface GeneratorSettings {
 	paperSize: PaperSize;
 	customPaperSize?: CustomPaperSize;
 	orientation: PageOrientation;
+	unit?: MeasurementUnit;
+	layout?: PageSettings;
 }
 
 export interface BookPuzzle {
@@ -59,4 +89,6 @@ export interface PuzzleBook {
 	settings: GeneratorSettings;
 	pages: PuzzlePage[];
 	createdAt: string;
+	digitFont?: DigitFont;
+	coverArtwork?: CoverArtwork;
 }

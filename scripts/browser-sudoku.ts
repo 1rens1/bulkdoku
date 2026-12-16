@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join, resolve, sep } from 'node:path';
-import { chromium } from 'playwright-core';
+import { chromium, type Page } from 'playwright-core';
 
 export function serveStatic(directory: string) {
 	const root = resolve(directory);
@@ -24,11 +24,30 @@ export async function launchBrowser() {
 	return chromium.launch({ headless: true });
 }
 
+async function choose(page: Page, label: string, option: string | RegExp) {
+	await page.getByRole('combobox', { name: label, exact: true }).click();
+	await page.getByRole('option', { name: option, exact: typeof option === 'string' }).click();
+}
+
+async function download(
+	page: Page,
+	filename: string,
+	action: string | RegExp = /^(Download PDF|Download as PDF)$/
+) {
+	const [file] = await Promise.all([
+		page.waitForEvent('download'),
+		page.getByRole('button', { name: action, exact: typeof action === 'string' }).click()
+	]);
+	assert.equal(file.suggestedFilename(), filename);
+	return readFile(await file.path());
+}
+
 if (import.meta.main) {
 	const server = serveStatic('build');
 	const browser = await launchBrowser();
 	try {
 		const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+		page.setDefaultTimeout(12_000);
 		const context = page.context();
 		const errors: string[] = [];
 		let workers = 0;
@@ -39,58 +58,40 @@ if (import.meta.main) {
 			if (localStorage.getItem('bulkdoku.settings.v1')) return;
 			localStorage.setItem(
 				'bulkdoku.settings.v1',
-				JSON.stringify({
-					pageCount: 1,
-					difficulty: 'Beginner',
-					paperSize: 'Letter'
-				})
+				JSON.stringify({ pageCount: 1, difficulty: 'Beginner', paperSize: 'Letter' })
 			);
 		});
 		await page.goto(server.url.href);
 		await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
 		await context.setOffline(true);
-		const difficulty = page.getByRole('combobox', { name: 'Difficulty' });
-		await difficulty.getByText('Beginner').waitFor();
-		await difficulty.click();
-		await page.getByRole('option', { name: /Expert/ }).waitFor();
-		assert.equal(await page.getByRole('option').count(), 5);
-		await page.keyboard.press('Escape');
-		await page.getByRole('button', { name: 'Generate', exact: true }).click();
-		const completion = page.getByRole('button', { name: 'Download' }).and(page.locator(':enabled'));
-		const failure = page.getByRole('alert');
-		await completion.or(failure).first().waitFor();
+		const generate = page.getByRole('button', { name: 'Generate', exact: true });
+		const spacing = page.getByRole('button', { name: 'Spacing', exact: true });
+		await spacing.click();
 		assert.equal(
-			await failure.count(),
-			0,
-			await failure.allTextContents().then((text) => text.join(' '))
+			await page.getByRole('button', { name: 'Inches' }).getAttribute('aria-pressed'),
+			'true'
 		);
+		await page.getByRole('button', { name: 'Millimeters' }).click();
+		assert.equal(
+			await page.getByRole('button', { name: 'Millimeters' }).getAttribute('aria-pressed'),
+			'true'
+		);
+		await spacing.click();
+
+		await generate.click();
+		const digits = page.locator('.paper-wrap [data-digits]');
+		await digits.first().waitFor();
+		assert.equal(await digits.count(), 35);
 		assert.ok(workers > 0, 'The static build used a real Web Worker');
-		const first = await page.locator('.paper .mini-grid').first().innerText();
-		assert.ok(first.replace(/\D/g, '').length >= 40);
-
-		async function download(pageCount = 1) {
-			const [file] = await Promise.all([
-				page.waitForEvent('download'),
-				page.getByRole('button', { name: 'Download' }).click()
-			]);
-			const pageWord = pageCount === 1 ? 'page' : 'pages';
-			assert.equal(file.suggestedFilename(), `bulkdoku-${pageCount}-${pageWord}.pdf`);
-			const path = await file.path();
-			return readFile(path);
-		}
-
-		const original = await download();
-		assert.match(original.toString(), /\/MediaBox \[0 0 612(?:\.0+1)? 792\]/);
-		assert.match(original.toString(), /\([1-9]\) Tj/);
+		const first = await digits.first().getAttribute('d');
+		const original = await download(page, 'bulkdoku-1-page.pdf');
+		assert.match(original.toString(), /\/MediaBox \[0 0 612 792\]/);
+		assert.match(original.toString(), /\/Count 1\b/);
 		const printed = await page.pdf({ preferCSSPageSize: true });
 		assert.match(printed.toString(), /\/MediaBox \[0 0 612(?:\.0+1)? 792\]/);
-		assert.match(original.toString(), /\/Count 1\b/);
 		assert.match(printed.toString(), /\/Count 1\b/);
 
-		await page.getByRole('tab', { name: 'Settings' }).click();
-		await difficulty.click();
-		await page.getByRole('option', { name: /Hard/ }).click();
-		await difficulty.getByText('Hard').waitFor();
+		await choose(page, 'Difficulty', /Hard/);
 		const pageCount = page.getByRole('spinbutton', { name: 'Page count' });
 		await pageCount.fill('1000');
 		await pageCount.press('Tab');
@@ -99,40 +100,102 @@ if (import.meta.main) {
 			const timer = setInterval(() => count++, 10);
 			return { read: () => count, stop: () => clearInterval(timer) };
 		});
-		await page.getByRole('button', { name: 'Generate', exact: true }).click();
+		await generate.click();
 		const progress = page.getByRole('progressbar', { name: 'Puzzles generated' });
 		await progress.waitFor();
 		assert.equal(await progress.getAttribute('aria-valuemax'), '35000');
 		await page.waitForFunction((timer) => timer.read() >= 10, heartbeat);
 		await page.getByRole('button', { name: 'Cancel generation', exact: true }).click();
 		await heartbeat.evaluate((timer) => timer.stop());
-		await page.getByText('Generation canceled.').waitFor();
-		assert.equal(await page.locator('.paper .mini-grid').first().innerText(), first);
-		assert.deepEqual(await download(), original);
+		await page.getByText('Generation canceled', { exact: true }).waitFor();
+		assert.deepEqual(await download(page, 'bulkdoku-1-page.pdf'), original);
 
-		await page.reload();
-		await page.getByRole('tab', { name: 'Preview' }).click();
-		assert.equal(await page.locator('.paper .mini-grid').first().innerText(), first);
-		assert.deepEqual(await download(), original);
-
-		await page.setViewportSize({ width: 1280, height: 800 });
-		await difficulty.getByText('Hard').waitFor();
-		assert.ok(await difficulty.isVisible(), 'Desktop settings stay visible on the Preview tab');
-		assert.ok(await page.locator('.paper').isVisible());
-		await difficulty.click();
-		await page.getByRole('option', { name: /Easy/ }).click();
-		await pageCount.fill('2');
+		await choose(page, 'Difficulty', /Beginner/);
+		await pageCount.fill('1');
 		await pageCount.press('Tab');
-		await page.getByRole('button', { name: 'Generate', exact: true }).click();
-		await page.getByRole('button', { name: 'Next page' }).and(page.locator(':enabled')).waitFor();
-		await page.getByRole('button', { name: 'Next page' }).click();
-		assert.equal(await page.getByRole('textbox', { name: 'Current page' }).inputValue(), '2');
-		assert.ok((await page.locator('.paper .mini-grid').first().innerText()) !== first);
-		const replacement = await download(2);
-		const printedReplacement = await page.pdf({ preferCSSPageSize: true });
-		assert.match(printedReplacement.toString(), /\/Count 2\b/);
 		await page.reload();
-		assert.deepEqual(await download(2), replacement);
+		await digits.first().waitFor();
+		assert.equal(await digits.first().getAttribute('d'), first);
+		assert.deepEqual(await download(page, 'bulkdoku-1-page.pdf'), original);
+
+		await page.setViewportSize({ width: 820, height: 850 });
+		const puzzleCount = page.getByRole('spinbutton', { name: 'Puzzles per page' });
+		await puzzleCount.fill('5');
+		await puzzleCount.press('Tab');
+		await page.getByRole('button', { name: 'Increase puzzles per page' }).click();
+		await page.getByRole('button', { name: 'Decrease puzzles per page' }).click();
+		assert.equal(await puzzleCount.inputValue(), '5');
+		await spacing.click();
+		const columns = page.getByRole('spinbutton', { name: 'Columns' });
+		await columns.fill('3');
+		await columns.press('Tab');
+		const width = page.getByRole('spinbutton', { name: 'Puzzle width' });
+		await width.fill('300');
+		await width.press('Tab');
+		await page.getByText(/Maximum width is/).waitFor();
+		await page.getByRole('button', { name: 'Use automatic puzzle width' }).click();
+		assert.equal(await width.inputValue(), '');
+		await spacing.click();
+		await page.getByRole('button', { name: 'Puzzle style' }).click();
+		await choose(page, 'Digit font', 'Source Serif 4');
+		await page.waitForFunction(
+			() => document.querySelector('.paper-wrap [data-digits]')?.getAttribute('fill') === '#111111'
+		);
+		await page.getByRole('button', { name: 'Outer border color' }).click();
+		const color = page.getByRole('textbox', { name: 'Hex color' });
+		await color.fill('#A02335');
+		await page.keyboard.press('Escape');
+		await page.getByRole('button', { name: 'Digits color' }).click();
+		await page
+			.getByRole('dialog', { name: 'Digits color settings' })
+			.getByRole('combobox', { name: 'Color source' })
+			.click();
+		await page.getByRole('option', { name: 'Same as outer border', exact: true }).click();
+		await page.keyboard.press('Escape');
+		await page.locator('.paper-wrap [data-digits][fill="#a02335"]').first().waitFor();
+
+		await choose(page, 'Output', 'Folded booklet');
+		await page.getByRole('switch', { name: 'Include cover' }).click();
+		await page.getByRole('button', { name: 'Show reading order' }).click();
+		await page.getByRole('button', { name: 'Show imposed sheets' }).click();
+		await page.getByRole('button', { name: 'Apply layout', exact: true }).click();
+		await generate.and(page.locator(':enabled')).waitFor();
+		const booklet = await download(page, 'bulkdoku-2-sheet-sides.pdf');
+		assert.match(booklet.toString(), /\/MediaBox \[0 0 792 612\]/);
+		assert.match(booklet.toString(), /\/Count 2\b/);
+		const bookletPrint = await page.pdf({ preferCSSPageSize: true });
+		assert.match(bookletPrint.toString(), /\/Count 2\b/);
+		await page.reload();
+		assert.deepEqual(await download(page, 'bulkdoku-2-sheet-sides.pdf'), booklet);
+		assert.equal(await puzzleCount.inputValue(), '5');
+		const toolbar = page.locator('[data-preview-island]');
+		for (const width of [320, 390, 768, 820, 1280]) {
+			await page.setViewportSize({ width, height: 850 });
+			await toolbar.getByRole('button', { name: 'Margin guides' }).waitFor();
+			const nav = await toolbar.getByRole('button', { name: 'Show reading order' }).boundingBox();
+			assert.ok(nav && nav.x >= 0 && nav.x + nav.width <= width);
+			if (width >= 768) {
+				const print = await toolbar
+					.getByRole('button', { name: 'Print', exact: true })
+					.boundingBox();
+				assert.ok(
+					print && nav.x + nav.width < print.x,
+					`Preview and print controls overlap at ${width}px`
+				);
+			}
+		}
+		await toolbar.getByRole('button', { name: 'Next sheet side' }).click();
+		await toolbar.getByRole('button', { name: 'Download options' }).click();
+		await page.getByRole('menuitemradio', { name: 'Current sheet side (2)', exact: true }).click();
+		await page.getByRole('menuitemradio', { name: 'SVG', exact: true }).click();
+		const svg = await download(page, 'bulkdoku-sheet-side-2.svg', 'Download SVGs');
+		assert.match(svg.toString(), /viewBox="0 0 279.4 215.9"/);
+		assert.match(svg.toString(), /data-digits="" fill="#a02335"/);
+		await toolbar.getByRole('button', { name: 'Download options' }).click();
+		await page.getByRole('menuitemradio', { name: 'PNG', exact: true }).click();
+		const png = await download(page, 'bulkdoku-sheet-side-2.png', 'Download PNGs');
+		assert.deepEqual([...png.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+		assert.ok(png.readUInt32BE(16) > png.readUInt32BE(20));
 		assert.deepEqual(errors, []);
 
 		const local = await browser.newPage();
@@ -140,15 +203,40 @@ if (import.meta.main) {
 			Object.defineProperty(globalThis, 'Worker', { value: undefined });
 			localStorage.setItem(
 				'bulkdoku.settings.v1',
-				JSON.stringify({ pageCount: 1, difficulty: 'Easy', paperSize: 'A4' })
+				JSON.stringify({
+					pageCount: 1,
+					difficulty: 'Easy',
+					paperSize: 'A4',
+					layout: { puzzlesPerPage: 2 }
+				})
 			);
 		});
 		await local.goto(server.url.href);
-		await local.getByRole('combobox', { name: 'Difficulty' }).getByText('Easy').waitFor();
+		const localSpacing = local.getByRole('button', { name: 'Spacing', exact: true });
+		await localSpacing.click();
+		assert.equal(
+			await local.getByRole('button', { name: 'Millimeters' }).getAttribute('aria-pressed'),
+			'true'
+		);
+		await local.locator('#paper-size').click();
+		await local.getByRole('option', { name: /^Letter\b/ }).click();
+		assert.equal(
+			await local.getByRole('button', { name: 'Inches' }).getAttribute('aria-pressed'),
+			'true'
+		);
+		await local.locator('#paper-size').click();
+		await local.getByRole('option', { name: /Custom/ }).click();
+		const custom = local.getByRole('dialog', { name: 'Custom page size' });
+		await custom.getByRole('button', { name: 'Inches' }).click();
+		assert.equal(await custom.getByRole('spinbutton', { name: 'Width' }).inputValue(), '8.2677');
+		await custom.getByRole('button', { name: 'Millimeters' }).click();
+		assert.equal(await custom.getByRole('spinbutton', { name: 'Width' }).inputValue(), '210');
+		await custom.getByRole('button', { name: 'Use size', exact: true }).click();
 		await local.getByRole('button', { name: 'Generate', exact: true }).click();
-		await local.getByRole('button', { name: 'Download' }).and(local.locator(':enabled')).waitFor();
+		await local.locator('.paper-wrap [data-digits]').first().waitFor();
+		assert.equal(await local.locator('.paper-wrap [data-digits]').count(), 2);
 		console.log(
-			'Static Chromium integration passed for offline generation, book restoration, and the main-thread fallback.'
+			'Static Chromium integration passed for offline generation, page settings, booklet export, printing, restoration and main-thread generation.'
 		);
 	} finally {
 		await browser.close();
