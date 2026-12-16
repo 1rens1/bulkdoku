@@ -8,7 +8,7 @@ import {
 } from './page-settings';
 
 export function planPage(settings: GeneratorSettings) {
-	const style = settings.layout ?? DEFAULT_PAGE_SETTINGS;
+	const style = settings.layout ?? { ...DEFAULT_PAGE_SETTINGS, placement: 'top' as const };
 	const booklet = style.output === 'booklet';
 	const paper = getPaperDimensions(settings.paperSize, settings.customPaperSize);
 	const landscape = settings.orientation === 'landscape';
@@ -31,9 +31,11 @@ export function planPage(settings: GeneratorSettings) {
 	const gapY = style.verticalGapMm ?? 12 * unit;
 	const binding = booklet ? style.bindingMm : 0;
 	const labelBand = style.puzzleNumbers ? 4 : 0;
-	const footerBand = style.pageNumbers ? Math.max(0, 9 * unit - edges.bottom) : 0;
+	const topPageNumber = style.pageNumberStyle?.edge === 'top';
+	const numberMargin = topPageNumber ? edges.top : edges.bottom;
+	const pageNumberBand = style.pageNumbers ? Math.max(0, 9 * unit - numberMargin) : 0;
 	const innerWidth = width - edges.left - edges.right - binding;
-	const innerHeight = height - edges.top - edges.bottom - footerBand;
+	const innerHeight = height - edges.top - edges.bottom - pageNumberBand;
 	const minimumWidth = Math.min(1, width / 35, height / 35);
 	const density = style.density;
 	const explicitColumns = density ? undefined : style.columns;
@@ -94,10 +96,11 @@ export function planPage(settings: GeneratorSettings) {
 				: cell > maximum + 1e-7
 					? 'width'
 					: undefined;
-	const numberHeight = Math.min(2.2, height / 90, Math.max(edges.bottom + footerBand, 2) / 2.5);
+	const numberHeight = Math.min(2.2, height / 90, (numberMargin + pageNumberBand) / 2.5);
 	const spareHeight = innerHeight - rows * (cell + labelBand) - (rows - 1) * gapY;
 	const startY =
 		edges.top +
+		(topPageNumber ? pageNumberBand : 0) +
 		(style.placement === 'center'
 			? spareHeight / 2
 			: style.placement === 'bottom'
@@ -119,7 +122,9 @@ export function planPage(settings: GeneratorSettings) {
 		innerWidth,
 		innerHeight,
 		numberHeight,
-		footerY: height - Math.max(edges.bottom + footerBand, numberHeight * 2) / 2,
+		pageNumberY: topPageNumber
+			? Math.max(numberMargin + pageNumberBand, numberHeight * 2) / 2
+			: height - Math.max(numberMargin + pageNumberBand, numberHeight * 2) / 2,
 		puzzleCount,
 		columns,
 		rows,
@@ -182,6 +187,9 @@ export function puzzlePosition(plan: PagePlan, index: number, folio: number, off
 				: spareWidth / 2;
 	return {
 		x: offset + plan.edges.left + inset + align + column * (plan.cell + plan.gapX),
-		y: plan.startY + row * (plan.cell + plan.gapY + plan.labelBand)
+		y:
+			plan.startY +
+			row * (plan.cell + plan.gapY + plan.labelBand) +
+			(plan.style.puzzleNumberStyle?.edge === 'top' ? plan.labelBand : 0)
 	};
 }

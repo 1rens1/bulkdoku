@@ -49,6 +49,7 @@ it('uses the exact count and centers the partial row between independent margins
 			...DEFAULT_PAGE_SETTINGS,
 			puzzlesPerPage: 5,
 			columns: 3,
+			placement: 'top-center' as const,
 			edgeMargins: { top: 12, right: 16, bottom: 20, left: 24 },
 			horizontalGapMm: 8,
 			verticalGapMm: 10
@@ -168,4 +169,45 @@ it('adapts presets to the actual sheet and fits a custom grid with unused spaces
 	expect(puzzlePosition(custom, 4, 1, 0).x + custom.cell).toBeCloseTo(
 		custom.width - custom.edges.right
 	);
+});
+
+it('centers adaptive layouts on large and numbered sheets', () => {
+	for (const [paperSize, numbered] of [
+		['A0', false],
+		['A4', true]
+	] as const) {
+		for (const orientation of ['portrait', 'landscape'] as const) {
+			const plan = planPage({
+				...DEFAULT_SETTINGS,
+				paperSize,
+				orientation,
+				layout: {
+					...DEFAULT_PAGE_SETTINGS,
+					density: 'auto',
+					puzzleNumbers: numbered,
+					pageNumbers: numbered
+				}
+			});
+			const used = plan.rows * (plan.cell + plan.labelBand) + (plan.rows - 1) * plan.gapY;
+			expect(plan.problem).toBeUndefined();
+			expect(plan.startY - plan.edges.top).toBeCloseTo((plan.innerHeight - used) / 2);
+		}
+	}
+});
+
+it('reserves space for numbers above puzzles and across the top of a page', () => {
+	const plan = planPage({
+		...DEFAULT_SETTINGS,
+		layout: {
+			...DEFAULT_PAGE_SETTINGS,
+			density: 'auto',
+			marginMm: 0,
+			puzzleNumbers: true,
+			pageNumbers: true,
+			puzzleNumberStyle: { font: 'default', edge: 'top', align: 'left' },
+			pageNumberStyle: { font: 'digits', edge: 'top', align: 'right' }
+		}
+	});
+	expect(plan.pageNumberY).toBeLessThan(plan.startY);
+	expect(puzzlePosition(plan, 0, 1, 0).y).toBeCloseTo(plan.startY + plan.labelBand);
 });

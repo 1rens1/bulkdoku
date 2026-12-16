@@ -40,6 +40,13 @@ export type PuzzleColors = Record<ColorRole, string>;
 
 export type PageDensity = 'auto' | 'large' | 'compact';
 
+export interface NumberAppearance {
+	font: 'digits' | 'default';
+	color?: string;
+	edge: 'top' | 'bottom';
+	align: 'left' | 'center' | 'right';
+}
+
 export interface PageSettings {
 	density?: PageDensity;
 	rows?: number;
@@ -50,7 +57,7 @@ export interface PageSettings {
 	edgeMargins?: { top: number; right: number; bottom: number; left: number };
 	horizontalGapMm?: number;
 	verticalGapMm?: number;
-	placement: 'top' | 'center' | 'left' | 'right' | 'bottom';
+	placement: 'top' | 'top-center' | 'center' | 'left' | 'right' | 'bottom';
 	font: 'classic' | 'sans' | 'serif' | 'mono' | 'comic' | 'installed';
 	installedFont?: DigitFont;
 	colors: PuzzleColors;
@@ -58,6 +65,8 @@ export interface PageSettings {
 	cellGuides: 'lines' | 'dots' | 'off';
 	puzzleNumbers: boolean;
 	pageNumbers: boolean;
+	puzzleNumberStyle?: NumberAppearance;
+	pageNumberStyle?: NumberAppearance;
 	output: 'pages' | 'booklet';
 	cover: boolean;
 	coverTitle: string;

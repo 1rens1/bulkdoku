@@ -1,4 +1,4 @@
-import { normalizePageSettings } from './page-settings';
+import { DEFAULT_PAGE_SETTINGS, normalizePageSettings } from './page-settings';
 import { DIFFICULTY_LEVELS } from '../sudoku/presets';
 import type { Difficulty } from '../sudoku/types';
 import type { GeneratorSettings, PaperSize, StandardPaperSize } from './types';
@@ -30,7 +30,7 @@ function readPresetSettings(value: unknown): GeneratorSettings | null {
 	if (paperSize === 'Custom' && !isCustomPaperSize(customPaperSize)) return null;
 	if (orientation !== 'portrait' && orientation !== 'landscape') return null;
 	return {
-		layout: normalizePageSettings(value.layout),
+		layout: normalizePageSettings(value.layout) ?? DEFAULT_PAGE_SETTINGS,
 		unit: value.unit === 'in' || value.unit === 'mm' ? value.unit : undefined,
 		pageCount:
 			typeof value.pageCount === 'number'

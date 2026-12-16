@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button } from '#lib/components/ui/button/index.js';
+	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import type { MeasurementUnit } from '#lib/bulkdoku/types.js';
 
 	let {
@@ -12,22 +12,25 @@
 	const units = ['mm', 'in'] as const;
 </script>
 
-<div
-	class="flex h-10 w-fit gap-0.5 rounded-md bg-muted p-0.5"
-	role="group"
+<ToggleGroup.Root
+	type="single"
+	spacing={1}
 	aria-label="Measurement units"
+	class="h-10 w-fit rounded-md bg-input/50 p-1"
+	bind:value={
+		() => value,
+		(unit: string) => {
+			if (unit === 'mm' || unit === 'in') onChange(unit);
+		}
+	}
 >
 	{#each units as unit (unit)}
-		<Button
-			type="button"
-			variant={value === unit ? 'secondary' : 'ghost'}
-			size="sm"
+		<ToggleGroup.Item
+			value={unit}
 			aria-label={unit === 'mm' ? 'Millimeters' : 'Inches'}
-			aria-pressed={value === unit}
-			class="h-full min-w-12 px-3"
-			onclick={() => onChange(unit)}
+			class="h-full min-w-11 rounded-sm px-2 font-normal text-muted-foreground data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
 		>
 			{unit}
-		</Button>
+		</ToggleGroup.Item>
 	{/each}
-</div>
+</ToggleGroup.Root>

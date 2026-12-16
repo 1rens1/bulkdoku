@@ -1,4 +1,10 @@
-import { COLOR_ROLES, type ColorRole, type PageSettings, type PuzzleColors } from './types';
+import {
+	COLOR_ROLES,
+	type ColorRole,
+	type NumberAppearance,
+	type PageSettings,
+	type PuzzleColors
+} from './types';
 import { normalizeDigitFont } from './glyphs';
 
 export const MAX_PUZZLES_PER_PAGE = 99;
@@ -11,9 +17,15 @@ export const DEFAULT_COLORS: PuzzleColors = {
 	dividers: '#404040',
 	guides: '#adadad'
 };
+export const DEFAULT_NUMBER_APPEARANCE: NumberAppearance = {
+	font: 'digits',
+	edge: 'bottom',
+	align: 'center'
+};
+
 export const DEFAULT_PAGE_SETTINGS: PageSettings = {
 	puzzlesPerPage: PUZZLES_PER_PAGE,
-	placement: 'top',
+	placement: 'center',
 	font: 'classic',
 	colors: DEFAULT_COLORS,
 	cellGuides: 'lines',
@@ -66,6 +78,17 @@ export function resolveColor(colors: PuzzleColors, role: ColorRole): string {
 	return normalizeHex(current) ?? DEFAULT_COLORS[role];
 }
 
+function normalizeNumberAppearance(value: unknown): NumberAppearance | undefined {
+	if (!value || typeof value !== 'object') return;
+	const { font, color, edge, align } = record(value);
+	return {
+		font: font === 'default' ? 'default' : 'digits',
+		color: normalizeHex(color),
+		edge: edge === 'top' ? 'top' : 'bottom',
+		align: align === 'left' || align === 'right' ? align : 'center'
+	};
+}
+
 export function normalizePageSettings(value: unknown): PageSettings | undefined {
 	if (!value || typeof value !== 'object') return;
 	const saved = record(value);
@@ -104,12 +127,13 @@ export function normalizePageSettings(value: unknown): PageSettings | undefined 
 		horizontalGapMm: numberIn(saved.horizontalGapMm, 120),
 		verticalGapMm: numberIn(saved.verticalGapMm, 120),
 		placement:
+			saved.placement === 'top-center' ||
 			saved.placement === 'center' ||
 			saved.placement === 'left' ||
 			saved.placement === 'right' ||
 			saved.placement === 'bottom'
 				? saved.placement
-				: 'top',
+				: 'center',
 		font:
 			font === 'sans' ||
 			font === 'serif' ||
@@ -125,6 +149,8 @@ export function normalizePageSettings(value: unknown): PageSettings | undefined 
 			saved.cellGuides === 'dots' || saved.cellGuides === 'off' ? saved.cellGuides : 'lines',
 		puzzleNumbers: saved.puzzleNumbers === true,
 		pageNumbers: saved.pageNumbers !== false,
+		puzzleNumberStyle: normalizeNumberAppearance(saved.puzzleNumberStyle),
+		pageNumberStyle: normalizeNumberAppearance(saved.pageNumberStyle),
 		output: saved.output === 'booklet' ? 'booklet' : 'pages',
 		cover: saved.cover === true,
 		coverTitle: typeof saved.coverTitle === 'string' ? saved.coverTitle.slice(0, 80) : 'Sudoku',

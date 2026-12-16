@@ -1,5 +1,5 @@
 import type { CoverArtwork, DigitFont, PathCommand } from './glyphs';
-import { MM_PER_POINT, resolveColor } from './page-settings';
+import { DEFAULT_NUMBER_APPEARANCE, MM_PER_POINT, resolveColor } from './page-settings';
 import {
 	logicalPages,
 	pageFolios,
@@ -8,7 +8,7 @@ import {
 	type PagePlan,
 	type PageView
 } from './puzzle-layout';
-import type { BookPuzzle } from './types';
+import type { BookPuzzle, NumberAppearance } from './types';
 
 const classic: PathCommand[][] = [
 	[
@@ -139,6 +139,10 @@ function clonePath(path: PathCommand[], { x, y, scale }: Transform): PathCommand
 	);
 }
 
+function numberAnchor(x: number, width: number, align: NumberAppearance['align']) {
+	return x + (align === 'left' ? 0 : align === 'right' ? width : width / 2);
+}
+
 function numbers(
 	painter: PagePainter,
 	text: string,
@@ -146,10 +150,13 @@ function numbers(
 	y: number,
 	scale: number,
 	color: string,
-	font?: DigitFont
+	font: DigitFont | undefined,
+	align: NumberAppearance['align']
 ) {
 	const step = scale * (font ? 0.68 : 0.48);
-	const start = x - ((text.length - 1) * step) / 2;
+	const span = (text.length - 1) * step;
+	const start =
+		align === 'left' ? x + step / 2 : align === 'right' ? x - span - step / 2 : x - span / 2;
 	const letters: PathCommand[] = [];
 	const separators: PathCommand[] = [];
 	for (const [index, digit] of [...text].entries()) {
@@ -178,6 +185,8 @@ export function drawPage(drawing: Drawing, painter: PagePainter): void {
 	const { style, cell, width, height, edges, binding, innerWidth, innerHeight } = plan;
 	const cover = plan.booklet && style.cover;
 	const count = logicalPages(plan, puzzlePageCount);
+	const puzzleNumber = style.puzzleNumberStyle ?? DEFAULT_NUMBER_APPEARANCE;
+	const pageNumber = style.pageNumberStyle ?? DEFAULT_NUMBER_APPEARANCE;
 	const colors = {
 		border: resolveColor(style.colors, 'border'),
 		dividers: resolveColor(style.colors, 'dividers'),
@@ -240,22 +249,24 @@ export function drawPage(drawing: Drawing, painter: PagePainter): void {
 				numbers(
 					painter,
 					String(puzzle.index),
-					x + cell / 2,
-					y + cell + plan.labelBand / 2,
-					2.9,
-					colors.digits,
-					drawing.digitFont
+					numberAnchor(x, cell, puzzleNumber.align),
+					puzzleNumber.edge === 'top' ? y - plan.labelBand / 2 : y + cell + plan.labelBand / 2,
+					Math.min(2.9, cell / Math.max(1, String(puzzle.index).length * 0.68)),
+					puzzleNumber.color ?? colors.digits,
+					puzzleNumber.font === 'digits' ? drawing.digitFont : undefined,
+					puzzleNumber.align
 				);
 		}
 		if (style.pageNumbers)
 			numbers(
 				painter,
 				folio + '/' + count,
-				offset + width / 2,
-				plan.footerY,
+				numberAnchor(contentLeft, innerWidth, pageNumber.align),
+				plan.pageNumberY,
 				plan.numberHeight * 1.5,
-				colors.digits,
-				drawing.digitFont
+				pageNumber.color ?? colors.digits,
+				pageNumber.font === 'digits' ? drawing.digitFont : undefined,
+				pageNumber.align
 			);
 	}
 	if (guides && plan.booklet && view !== 'reading')

@@ -79,7 +79,6 @@
 	import Copy from '@lucide/svelte/icons/copy';
 	import Download from '@lucide/svelte/icons/download';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
-	import GripVertical from '@lucide/svelte/icons/grip-vertical';
 	import Minimize2 from '@lucide/svelte/icons/minimize-2';
 	import Minus from '@lucide/svelte/icons/minus';
 	import Pencil from '@lucide/svelte/icons/pencil';
@@ -118,7 +117,6 @@
 		choice: 'classic'
 	});
 	let draftCover = $state.raw<{ title: string; data?: CoverArtwork }>();
-	const MAX_PUZZLES_PER_BOOK = 35_000;
 	let customWidthInput = $state<string | number | undefined>('210');
 	let customHeightInput = $state<string | number | undefined>('297');
 	let paperSizePickerOpen = $state(false);
@@ -275,8 +273,7 @@
 		Boolean(completed && documentKey(settings) !== documentKey(completed.book.settings))
 	);
 	const puzzleCount = $derived(settings.pageCount * draftPlan.puzzleCount);
-	const batchTooLarge = $derived(puzzleCount > MAX_PUZZLES_PER_BOOK);
-	const canApplyLayout = $derived(
+	const canReusePuzzles = $derived(
 		pendingDocumentSettings &&
 			completed?.book.settings.difficulty === settings.difficulty &&
 			completedPuzzles.length >= puzzleCount
@@ -333,6 +330,7 @@
 			value.paperSize,
 			value.paperSize === 'Custom' ? value.customPaperSize : undefined,
 			value.orientation,
+			value.layout?.placement,
 			normalizePageSettings(value.layout ?? DEFAULT_PAGE_SETTINGS)
 		]);
 	}
@@ -761,11 +759,7 @@
 	}
 
 	function beginPresetPointerGesture(event: PointerEvent, presetId: string) {
-		if (event.pointerType === 'mouse') {
-			event.stopPropagation();
-			if (!(event.target instanceof Element) || !event.target.closest('[data-preset-drag-handle]'))
-				return;
-		}
+		if (event.pointerType === 'mouse') event.stopPropagation();
 		if (event.button !== 0 || (event.pointerType !== 'touch' && presetSearch.trim())) return;
 		const target = event.currentTarget as HTMLElement;
 		const row = target.closest<HTMLElement>('[data-preset-id]');
@@ -1187,7 +1181,7 @@
 	}
 
 	async function generate() {
-		if (isGenerating || draftPlan.problem || batchTooLarge) return;
+		if (isGenerating || draftPlan.problem) return;
 		if (customPaperSizeDialogOpen && !customPaperSizeDraftValid) {
 			toast.error('Enter a valid custom width and height before generating.');
 			return;
@@ -1197,7 +1191,7 @@
 		const requested = $state.snapshot(settings);
 		const { minClues, maxClues } = DIFFICULTIES[requested.difficulty];
 		const total = requested.pageCount * planPage(requested).puzzleCount;
-		const reusable = canApplyLayout ? completedPuzzles.slice(0, total) : undefined;
+		const reusable = canReusePuzzles ? completedPuzzles.slice(0, total) : undefined;
 		const startedAt = performance.now();
 		const controller = new AbortController();
 		const progressDelay = window.setTimeout(
@@ -1968,13 +1962,6 @@
 									selectPreset(preset);
 								}}
 							>
-								<span
-									data-preset-drag-handle
-									class="flex size-4 shrink-0 cursor-grab items-center justify-center text-muted-foreground opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 active:cursor-grabbing"
-									aria-hidden="true"
-								>
-									<GripVertical class="size-4" />
-								</span>
 								<span class="min-w-0 flex-1 truncate">{preset.name}</span>
 								{#if selectedPresetId === preset.id}
 									<Check class="size-4 text-muted-foreground" aria-hidden="true" />
@@ -2001,6 +1988,7 @@
 							<DropdownMenu.Item
 								class={[
 									'min-w-0 flex-1 touch-none focus:bg-transparent',
+									draggingPresetId ? 'cursor-grabbing' : 'cursor-pointer',
 									selectedPresetId === preset.id ? 'pr-3' : 'pr-10'
 								]}
 								aria-current={selectedPresetId === preset.id ? 'true' : undefined}
@@ -2015,13 +2003,6 @@
 									selectPreset(preset);
 								}}
 							>
-								<span
-									data-preset-drag-handle
-									class="flex size-4 shrink-0 cursor-grab items-center justify-center text-muted-foreground opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 active:cursor-grabbing"
-									aria-hidden="true"
-								>
-									<GripVertical class="size-4" />
-								</span>
 								<span class="min-w-0 flex-1 truncate">{preset.name}</span>
 								{#if selectedPresetId === preset.id}
 									<Check class="size-4 text-muted-foreground" aria-hidden="true" />
@@ -2200,6 +2181,7 @@
 												{/snippet}
 											</Drawer.Trigger>
 											<Drawer.Content
+												showHandle={false}
 												aria-label="Choose a profile"
 												class="h-[70dvh] max-h-[80dvh] gap-0 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
 												onkeydown={(event: KeyboardEvent) => {
@@ -2211,6 +2193,7 @@
 													{@render presetOptions()}
 													<Drawer.NestedRoot bind:open={presetItemActionsOpen} direction="bottom">
 														<Drawer.Content
+															showHandle={false}
 															class="gap-1 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
 														>
 															{#if presetItemActionTarget}
@@ -2284,6 +2267,7 @@
 																	data-checked={selectedPresetId === preset.id}
 																	class={[
 																		'group relative min-w-0 flex-1 touch-none focus:bg-transparent',
+																		draggingPresetId ? 'cursor-grabbing' : 'cursor-pointer',
 																		selectedPresetId === preset.id ? 'pr-3' : 'pr-10'
 																	]}
 																	aria-current={selectedPresetId === preset.id ? 'true' : undefined}
@@ -2300,13 +2284,6 @@
 																		selectPreset(preset);
 																	}}
 																>
-																	<span
-																		data-preset-drag-handle
-																		class="flex size-4 shrink-0 cursor-grab items-center justify-center text-muted-foreground opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 active:cursor-grabbing"
-																		aria-hidden="true"
-																	>
-																		<GripVertical class="size-4" />
-																	</span>
 																	<span class="min-w-0 flex-1 truncate">{preset.name}</span>
 																	{#if selectedPresetId !== preset.id}
 																		<DropdownMenu.Root
@@ -2369,7 +2346,10 @@
 											{@render profileActionsTrigger(props as PresetTriggerProps)}
 										{/snippet}
 									</Drawer.Trigger>
-									<Drawer.Content class="gap-1 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+									<Drawer.Content
+										showHandle={false}
+										class="gap-1 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+									>
 										<Drawer.Header class="px-1 pb-2 text-left">
 											<Drawer.Title class="truncate">
 												{selectedPreset?.name ?? 'Profile actions'}
@@ -2590,11 +2570,6 @@
 								onChange={setPageSettings}
 								onUnitChange={setCustomUnit}
 							/>
-							{#if batchTooLarge}
-								<p class="mt-2 text-sm text-destructive" role="status">
-									A book can contain up to {MAX_PUZZLES_PER_BOOK.toLocaleString()} puzzles.
-								</p>
-							{/if}
 						{:else}
 							<div
 								class="mt-5 grid gap-5 not-md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] not-md:gap-x-4 not-md:gap-y-4.5 max-[480px]:grid-cols-[max-content_minmax(0,1fr)]"
@@ -2733,10 +2708,9 @@
 							disabled={!settingsReady ||
 								!initialLoadComplete ||
 								isGenerating ||
-								Boolean(draftPlan.problem) ||
-								batchTooLarge}
+								Boolean(draftPlan.problem)}
 						>
-							{isGenerating ? 'Generating…' : canApplyLayout ? 'Apply layout' : 'Generate'}
+							{isGenerating ? 'Generating…' : 'Generate'}
 						</Button>
 					</div>
 				</div>

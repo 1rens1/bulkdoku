@@ -7,7 +7,7 @@ Blazingly fast, customizable, browser-only bulk generator for printable Sudoku p
 Bulkdoku runs in the browser. It fits puzzles to the selected paper size by
 default. You can choose a density preset or set your own grid and puzzle count,
 then export single pages or a folded booklet.
-Each book supports up to 1,000 puzzle pages and 35,000 puzzles.
+Each book supports up to 1,000 puzzle pages.
 The Zig engine generates solved grids, removes clues, verifies uniqueness, and
 rates the puzzles in WebAssembly. TypeScript manages scheduling, cancellation,
 and the UI. The same engine runs in Web Workers and locally. The API supports
