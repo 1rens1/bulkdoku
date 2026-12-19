@@ -58,12 +58,18 @@ async function checkLanguages(browser: Browser, url: string) {
 		const { generate } = await Bun.file(`messages/${locale}.json`).json();
 		const firstVisit = await browser.newContext({ locale: preference, serviceWorkers: 'block' });
 		try {
-			// The inline language selection runs, but the app cannot hydrate.
+			// Verify both entry points before the app can hydrate.
 			await firstVisit.route('**/_app/**', (route) => route.abort());
 			const page = await firstVisit.newPage();
 			page.setDefaultTimeout(12_000);
 			await page.goto(url);
-			await page.waitForURL(`**/${locale}/`);
+			assert.equal(page.url(), url);
+			assert.equal(await page.locator('html').getAttribute('lang'), 'en');
+			assert.equal(
+				await page.getByRole('button', { name: 'Generate', exact: true }).isVisible(),
+				true
+			);
+			await page.goto(new URL(`${locale}/`, url).href);
 			assert.equal(await page.locator('html').getAttribute('lang'), locale);
 			assert.equal(
 				await page.getByRole('button', { name: generate, exact: true }).isVisible(),
@@ -75,7 +81,7 @@ async function checkLanguages(browser: Browser, url: string) {
 	}
 
 	const context = await browser.newContext({
-		locale: 'en-US',
+		locale: 'pt-PT',
 		viewport: { width: 390, height: 844 }
 	});
 	try {
@@ -86,6 +92,14 @@ async function checkLanguages(browser: Browser, url: string) {
 		await page.goto(url);
 		await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
 		await page.getByRole('button', { name: 'Change language', exact: true }).press('Enter');
+		const languageOptions = page.getByRole('menuitemradio');
+		const firstOptions = await languageOptions.locator('span[lang]').allTextContents();
+		assert.deepEqual(firstOptions, [
+			'English',
+			'Português (Brasil)',
+			...localizedPages.filter(({ locale }) => locale !== 'pt-BR').map(({ name }) => name)
+		]);
+		assert.equal(await languageOptions.first().getAttribute('aria-checked'), 'true');
 		for (const { name } of localizedPages) {
 			await page.getByRole('menuitemradio', { name, exact: true }).waitFor();
 		}
@@ -99,6 +113,12 @@ async function checkLanguages(browser: Browser, url: string) {
 		await page.goto(url);
 		await page.waitForURL('**/id/');
 		await page.getByRole('button', { name: 'Ganti bahasa', exact: true }).click();
+		for (const name of ['English', ...localizedPages.map((locale) => locale.name)]) {
+			await page
+				.getByRole('menuitemradio', { name, exact: true })
+				.locator('svg[aria-hidden="true"]:has(+ span[lang])')
+				.waitFor();
+		}
 		await page.getByRole('menuitemradio', { name: '日本語', exact: true }).click();
 		await page.waitForURL('**/ja/');
 		await page.waitForFunction(() => document.documentElement.lang === 'ja');
@@ -157,7 +177,8 @@ if (import.meta.main) {
 		await generate.click();
 		const digits = page.locator('.paper-wrap [data-digits]');
 		await digits.first().waitFor();
-		assert.equal(await digits.count(), 35);
+		// Letter with the default Auto layout fits five columns and six rows.
+		assert.equal(await digits.count(), 30);
 		assert.ok(workers > 0, 'The static build used a real Web Worker');
 		const first = await digits.first().getAttribute('d');
 		const original = await download(page, 'bulkdoku-1-page.pdf');
@@ -213,22 +234,23 @@ if (import.meta.main) {
 		await page.keyboard.press('Escape');
 		const customCount = page.getByRole('spinbutton', { name: 'Puzzles per page' });
 		assert.equal(await customCount.inputValue(), '6');
-		assert.match(await editGrid.locator('[aria-hidden=true]').first().innerText(), /2 × 3/);
+		assert.equal(await editGrid.innerText(), '2 columns by 3 rows');
 		await customCount.fill('7');
 		await customCount.press('Tab');
-		assert.match(await editGrid.locator('[aria-hidden=true]').first().innerText(), /2 × 4/);
+		assert.equal(await editGrid.innerText(), '3 columns by 3 rows');
 		await editGrid.click();
-		await rows.fill('3');
-		await rows.press('Tab');
+		await columns.fill('2');
+		await columns.press('Tab');
 		await page.keyboard.press('Escape');
 		await customCount.fill('5');
 		await customCount.press('Tab');
 		assert.equal(await customCount.inputValue(), '5');
-		assert.match(await editGrid.locator('[aria-hidden=true]').first().innerText(), /2 × 3/);
+		assert.equal(await editGrid.innerText(), '2 columns by 3 rows');
 		await choose(page, 'Puzzle layout', 'Auto');
 		await choose(page, 'Puzzle layout', 'Custom grid');
 		assert.equal(await customCount.inputValue(), '5');
 		await spacing.click();
+		await page.getByRole('button', { name: 'Margin guides' }).waitFor();
 		const spacingContent = page.locator('[data-slot="accordion-content"][data-state="open"]');
 		assert.equal(
 			await spacingContent.evaluate((element) => getComputedStyle(element).paddingInlineStart),
@@ -265,7 +287,7 @@ if (import.meta.main) {
 		await page.locator('.paper-wrap [data-digits][fill="#a02335"]').first().waitFor();
 
 		await page.getByRole('button', { name: 'Page details' }).click();
-		await page.getByRole('button', { name: 'Style page numbers' }).click();
+		await page.getByRole('button', { name: 'Page numbers style' }).click();
 		const numberStyle = page.getByRole('dialog', { name: 'Page numbers style' });
 		await numberStyle.getByRole('combobox', { name: 'Position' }).click();
 		await page.getByRole('option', { name: 'Top right', exact: true }).click();
@@ -290,8 +312,9 @@ if (import.meta.main) {
 		const toolbar = page.locator('[data-preview-island]');
 		for (const width of [320, 390, 768, 820, 1280]) {
 			await page.setViewportSize({ width, height: 850 });
-			await toolbar.getByRole('button', { name: 'Margin guides' }).waitFor();
-			const nav = await toolbar.getByRole('button', { name: 'Show reading order' }).boundingBox();
+			const readingOrder = toolbar.getByRole('button', { name: 'Show reading order' });
+			await readingOrder.waitFor();
+			const nav = await readingOrder.boundingBox();
 			assert.ok(nav && nav.x >= 0 && nav.x + nav.width <= width);
 			if (width >= 768) {
 				const print = await toolbar

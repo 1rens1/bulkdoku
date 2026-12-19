@@ -26,6 +26,8 @@
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
 		"@fontsource-variable/nunito-sans": "^5.3.1",
+		"@iconify-icons/circle-flags": "^2.0.5",
+		"@iconify/svelte": "^5.2.5",
 		"@inlang/paraglide-js": "^3.5.1",
 		"@inlang/plugin-message-format": "^4.6.4",
 		"@internationalized/date": "^3.12.0",

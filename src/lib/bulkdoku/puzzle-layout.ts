@@ -25,26 +25,9 @@ export function planPage(settings: GeneratorSettings) {
 	const width = booklet ? sheetWidth / 2 : sheetWidth;
 	const height = sheetHeight;
 	const unit = Math.min(MM_PER_POINT, width / 240, height / 240);
-	const margin = style.marginMm ?? 10;
-	const edges = style.edgeMargins ?? { top: margin, right: margin, bottom: margin, left: margin };
-	const gapX = style.horizontalGapMm ?? 5;
-	const gapY = style.verticalGapMm ?? 5;
-	const binding = booklet ? style.bindingMm : 0;
-	const labelBand = style.puzzleNumbers ? 4 : 0;
-	const topPageNumber = style.pageNumberStyle?.edge === 'top';
-	const numberMargin = topPageNumber ? edges.top : edges.bottom;
-	const pageNumberBand = style.pageNumbers ? Math.max(0, 9 * unit - numberMargin) : 0;
-	const innerWidth = width - edges.left - edges.right - binding;
-	const innerHeight = height - edges.top - edges.bottom - pageNumberBand;
-	const minimumWidth = Math.min(1, width / 35, height / 35);
 	const density = style.density;
 	const explicitColumns = density ? undefined : style.columns;
 	const explicitRows = density ? undefined : style.rows;
-	const capacity = explicitRows && explicitColumns ? explicitRows * explicitColumns : undefined;
-	const count = Math.min(style.puzzlesPerPage, capacity ?? MAX_PUZZLES_PER_PAGE);
-	const target = density
-		? (style.puzzleWidthMm ?? { auto: 33, large: 70, compact: 24 }[density])
-		: undefined;
 	const legacy =
 		!booklet &&
 		!density &&
@@ -56,6 +39,23 @@ export function planPage(settings: GeneratorSettings) {
 		style.horizontalGapMm === undefined &&
 		style.verticalGapMm === undefined &&
 		!style.puzzleNumbers;
+	const margin = style.marginMm ?? (legacy ? 30 * unit : 10);
+	const edges = style.edgeMargins ?? { top: margin, right: margin, bottom: margin, left: margin };
+	const gapX = style.horizontalGapMm ?? (legacy ? 12 * unit : 5);
+	const gapY = style.verticalGapMm ?? (legacy ? 12 * unit : 5);
+	const binding = booklet ? style.bindingMm : 0;
+	const labelBand = style.puzzleNumbers ? 4 : 0;
+	const topPageNumber = style.pageNumberStyle?.edge === 'top';
+	const numberMargin = topPageNumber ? edges.top : edges.bottom;
+	const pageNumberBand = style.pageNumbers ? Math.max(0, 9 * unit - numberMargin) : 0;
+	const innerWidth = width - edges.left - edges.right - binding;
+	const innerHeight = height - edges.top - edges.bottom - pageNumberBand;
+	const minimumWidth = Math.min(1, width / 35, height / 35);
+	const capacity = explicitRows && explicitColumns ? explicitRows * explicitColumns : undefined;
+	const count = Math.min(style.puzzlesPerPage, capacity ?? MAX_PUZZLES_PER_PAGE);
+	const target = density
+		? (style.puzzleWidthMm ?? { auto: 33, large: 70, compact: 24 }[density])
+		: undefined;
 	const firstColumnCount = explicitColumns ?? (legacy ? (landscape ? 7 : 5) : 1);
 	const lastColumnCount =
 		explicitColumns ?? (legacy ? firstColumnCount : target ? MAX_PUZZLES_PER_PAGE : count);
