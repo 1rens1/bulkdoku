@@ -1,4 +1,6 @@
 <script lang="ts">
+	import * as m from '#lib/i18n/generated/messages.js';
+	import { getLanguage } from '#lib/i18n/locale.svelte.js';
 	import MonitorIcon from '@lucide/svelte/icons/monitor';
 	import MoonIcon from '@lucide/svelte/icons/moon';
 	import SunIcon from '@lucide/svelte/icons/sun';
@@ -7,13 +9,15 @@
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import * as Tooltip from '#lib/components/ui/tooltip/index.js';
 
+	const { t } = getLanguage();
+
 	type Mode = 'light' | 'dark' | 'system';
 
-	const modes: { value: Mode; label: string; icon: typeof SunIcon }[] = [
-		{ value: 'light', label: 'Light', icon: SunIcon },
-		{ value: 'dark', label: 'Dark', icon: MoonIcon },
-		{ value: 'system', label: 'System', icon: MonitorIcon }
-	];
+	const modes = [
+		{ value: 'light', label: m.light, icon: SunIcon },
+		{ value: 'dark', label: m.dark, icon: MoonIcon },
+		{ value: 'system', label: m.system, icon: MonitorIcon }
+	] as const;
 
 	const current = $derived(userPrefersMode.current);
 	const activeMode = $derived(
@@ -32,7 +36,7 @@
 							{...dropdownProps}
 							variant="ghost"
 							size="icon-sm"
-							aria-label="Change theme"
+							aria-label={t(m.change_theme)}
 						>
 							{#if activeMode === 'dark'}
 								<MoonIcon class="size-4" />
@@ -49,11 +53,11 @@
 				{#each modes as { value, label, icon: Icon } (value)}
 					<DropdownMenu.RadioItem {value} closeOnSelect>
 						<Icon class="size-4" />
-						{label}
+						{t(label)}
 					</DropdownMenu.RadioItem>
 				{/each}
 			</DropdownMenu.RadioGroup>
 		</DropdownMenu.Content>
 	</DropdownMenu.Root>
-	<Tooltip.Content>Change theme</Tooltip.Content>
+	<Tooltip.Content>{t(m.change_theme)}</Tooltip.Content>
 </Tooltip.Root>

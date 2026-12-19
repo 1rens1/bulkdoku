@@ -58,6 +58,7 @@ export interface PageSettings {
 	horizontalGapMm?: number;
 	verticalGapMm?: number;
 	placement: 'top' | 'top-center' | 'center' | 'left' | 'right' | 'bottom';
+	puzzleStyle?: 'default' | 'dots' | 'empty';
 	font: 'classic' | 'sans' | 'serif' | 'mono' | 'comic' | 'installed';
 	installedFont?: DigitFont;
 	colors: PuzzleColors;

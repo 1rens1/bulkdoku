@@ -43,15 +43,24 @@ function readPresetSettings(value: unknown): GeneratorSettings | null {
 	};
 }
 
+export function parseUserPreset(value: unknown): UserPreset | null {
+	if (!isRecord(value) || typeof value.name !== 'string') return null;
+	const settings = readPresetSettings(value.settings);
+	if (!settings) return null;
+	return {
+		id: typeof value.id === 'string' ? value.id : '',
+		name: value.name.trim() || 'Preset',
+		settings
+	};
+}
+
 export function readUserPresets(): UserPreset[] {
 	try {
 		const saved: unknown = JSON.parse(localStorage.getItem(PRESETS_KEY) ?? '[]');
 		if (!Array.isArray(saved)) return [];
 		return saved.flatMap((value): UserPreset[] => {
-			if (!isRecord(value) || typeof value.id !== 'string' || typeof value.name !== 'string')
-				return [];
-			const settings = readPresetSettings(value.settings);
-			return settings ? [{ id: value.id, name: value.name.trim() || 'Preset', settings }] : [];
+			const preset = parseUserPreset(value);
+			return preset?.id ? [preset] : [];
 		});
 	} catch {
 		return [];

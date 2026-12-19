@@ -1,7 +1,11 @@
 <script lang="ts">
+	import * as m from '#lib/i18n/generated/messages.js';
+	import { getLanguage } from '#lib/i18n/locale.svelte.js';
 	import Minus from '@lucide/svelte/icons/minus';
 	import Plus from '@lucide/svelte/icons/plus';
 	import * as InputGroup from '#lib/components/ui/input-group/index.js';
+
+	const { t } = getLanguage();
 
 	let {
 		id,
@@ -30,7 +34,7 @@
 	<InputGroup.Button
 		size="icon-sm"
 		class="h-auto w-11 self-stretch rounded-none rounded-l-md"
-		aria-label="Decrease {label}"
+		aria-label={t(m.decrease_label, { label })}
 		onclick={() => commit(value - 1)}
 		disabled={disabled || value <= 1}
 	>
@@ -52,7 +56,7 @@
 	<InputGroup.Button
 		size="icon-sm"
 		class="h-auto w-11 self-stretch rounded-none rounded-r-md"
-		aria-label="Increase {label}"
+		aria-label={t(m.increase_label, { label })}
 		onclick={() => commit(value + 1)}
 		disabled={disabled || value >= max}
 	>

@@ -36,13 +36,15 @@ function pageDrawing(book: PuzzleBook, plan: ReturnType<typeof planPage>, index:
 			coverArtwork: book.coverArtwork
 		},
 		{
-			path(path, { color, stroke }, transform) {
+			path(path, { color, stroke, lineCap }, transform) {
 				if (transform)
 					commands.push(
 						`q ${fixed(transform.scale)} 0 0 ${fixed(transform.scale)} ${fixed(transform.x)} ${fixed(transform.y)} cm`
 					);
 				commands.push(
-					stroke === undefined ? `${rgb(color)} rg` : `${rgb(color)} RG ${fixed(stroke)} w`
+					stroke === undefined
+						? `${rgb(color)} rg`
+						: `${rgb(color)} RG ${fixed(stroke)} w ${lineCap === 'butt' ? '0' : '1'} J`
 				);
 				commands.push(pdfPath(path), stroke === undefined ? 'f' : 'S');
 				if (transform) commands.push('Q');

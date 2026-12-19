@@ -1,9 +1,13 @@
 <script lang="ts">
+	import * as m from '#lib/i18n/generated/messages.js';
+	import { getLanguage } from '#lib/i18n/locale.svelte.js';
 	import type { Snippet } from 'svelte';
 	import { formatDimension } from '#lib/bulkdoku/paper-sizes.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
 	import * as InputGroup from '#lib/components/ui/input-group/index.js';
+
+	const { t } = getLanguage();
 
 	let {
 		label,
@@ -79,10 +83,10 @@
 					class="h-7 px-2"
 					variant={value === undefined ? 'secondary' : 'ghost'}
 					aria-pressed={value === undefined}
-					aria-label={'Automatic ' + label.toLowerCase()}
+					aria-label={t(m.automatic_label, { label: label.toLowerCase() })}
 					onclick={toggleAutomatic}
 				>
-					Auto
+					{t(m.auto)}
 				</Button>
 			{/if}
 		</div>{/if}

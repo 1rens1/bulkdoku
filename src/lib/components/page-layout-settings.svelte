@@ -1,9 +1,13 @@
 <script lang="ts">
+	import * as m from '#lib/i18n/generated/messages.js';
+	import type { Message } from '#lib/i18n/locale.svelte.js';
+	import { getLanguage } from '#lib/i18n/locale.svelte.js';
 	import { onMount } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { slide } from 'svelte/transition';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
-	import Grid2X2 from '@lucide/svelte/icons/grid-2x2';
+	import Grid2X2 from '@lucide/svelte/icons/grid-2-x-2';
+	import GridLines from '@lucide/svelte/icons/grid-lines';
 	import Link2 from '@lucide/svelte/icons/link-2';
 	import Unlink2 from '@lucide/svelte/icons/unlink-2';
 	import { formatDimension } from '#lib/bulkdoku/paper-sizes.js';
@@ -34,19 +38,25 @@
 	import PageSelect from './page-select.svelte';
 	import PuzzleColor from './puzzle-color.svelte';
 
+	const { t } = getLanguage();
+
 	let {
 		layout,
 		plan,
+		guides,
 		unit,
 		disabled,
 		onChange,
+		onGuidesChange,
 		onUnitChange
 	}: {
 		layout: PageSettings;
 		plan: PagePlan;
+		guides: boolean;
 		unit: MeasurementUnit;
 		disabled: boolean;
 		onChange: (layout: PageSettings) => void;
+		onGuidesChange: (guides: boolean) => void;
 		onUnitChange: (unit: MeasurementUnit) => void;
 	} = $props();
 
@@ -57,38 +67,44 @@
 	let canQueryFonts = $state(false);
 	let installedFaces = $state<InstalledFontFace[]>([]);
 	let loadingFonts = $state(false);
-	let fontFeedback = $state('');
-	const fontChoices = [
-		{ value: 'classic', label: 'Default' },
+	let fontFeedback = $state<Message>();
+	const fontChoices = $derived([
+		{ value: 'classic', label: t(m.default_option) },
 		{ value: 'sans', label: 'Nunito Sans' },
 		{ value: 'serif', label: 'Source Serif 4' },
 		{ value: 'mono', label: 'IBM Plex Mono' },
 		{ value: 'comic', label: 'Comic Neue' }
-	];
-	const placements = [
-		{ value: 'top-center', label: 'Top center' },
-		{ value: 'center', label: 'Centered' },
-		{ value: 'left', label: 'Top left' },
-		{ value: 'right', label: 'Top right' },
-		{ value: 'bottom', label: 'Bottom center' }
-	];
-	const layouts = [
-		{ value: 'auto', label: 'Auto' },
-		{ value: 'large', label: 'Large puzzles' },
-		{ value: 'compact', label: 'Compact' },
-		{ value: 'custom', label: 'Custom grid' }
-	];
+	]);
+	const placements = $derived([
+		{ value: 'top-center', label: t(m.top_center) },
+		{ value: 'center', label: t(m.centered) },
+		{ value: 'left', label: t(m.top_left) },
+		{ value: 'right', label: t(m.top_right) },
+		{ value: 'bottom', label: t(m.bottom_center) }
+	]);
+	const layouts = $derived([
+		{ value: 'auto', label: t(m.auto) },
+		{ value: 'large', label: t(m.large_puzzles) },
+		{ value: 'compact', label: t(m.compact) },
+		{ value: 'custom', label: t(m.custom_grid) }
+	]);
 	const headerClass =
 		'h-10 items-center justify-start gap-2 rounded-md bg-muted/25 px-2.5 py-0 font-semibold hover:bg-muted/65 hover:no-underline aria-expanded:bg-muted/60 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 [&_[data-slot=accordion-trigger-icon]]:hidden';
 	const switchRow = 'flex min-h-12 items-center justify-between gap-3';
 	const customColumns = $derived(layout.columns ?? plan.columns);
 	const customRows = $derived(layout.rows ?? plan.rows);
-	const guideChoices = [
-		{ value: 'lines', label: 'Solid lines' },
-		{ value: 'dots', label: 'Intersection dots' },
-		{ value: 'off', label: 'Off' }
-	];
-	const edges = ['top', 'right', 'bottom', 'left'] as const;
+	const guideChoices = $derived([
+		{ value: 'lines', label: t(m.solid_lines) },
+		{ value: 'dots', label: t(m.intersection_dots) },
+		{ value: 'off', label: t(m.off) }
+	]);
+	const margins = {
+		top: m.top_margin,
+		right: m.right_margin,
+		bottom: m.bottom_margin,
+		left: m.left_margin
+	} as const;
+	const edges = Object.keys(margins) as (keyof typeof margins)[];
 	const maximum = $derived(
 		formatDimension(
 			Math.floor(plan.maximum * (unit === 'in' ? 10000 / 25.4 : 100)) /
@@ -98,11 +114,14 @@
 	);
 	const fitError = $derived(
 		plan.problem === 'columns'
-			? 'Adjust the grid size or select a layout preset.'
+			? t(m.adjust_the_grid_size_or_select_a_layout)
 			: plan.problem === 'space'
-				? 'Reduce margins, gaps or puzzles per page.'
+				? t(m.reduce_margins_gaps_or_puzzles_per_page)
 				: plan.problem === 'width'
-					? 'Maximum width is ' + maximum + ' ' + unit + '. Reduce the width or choose Auto.'
+					? t(m.maximum_width_is_maximum_unit_reduce_the_width, {
+							maximum,
+							unit
+						})
 					: undefined
 	);
 
@@ -140,25 +159,22 @@
 
 	function setPuzzleCount(puzzlesPerPage: number | undefined) {
 		if (puzzlesPerPage === undefined) return;
-		update({
-			puzzlesPerPage,
-			columns: customColumns,
-			rows: Math.max(customRows, Math.ceil(puzzlesPerPage / customColumns))
-		});
+		// Let the page planner choose the best-fitting grid for the requested count.
+		update({ puzzlesPerPage, columns: undefined, rows: undefined });
 	}
 
 	async function showInstalledFonts() {
 		const query = installedFontQuery();
 		if (!query) return;
 		loadingFonts = true;
-		fontFeedback = '';
+		fontFeedback = undefined;
 		try {
 			installedFaces = (await query.call(window)).sort((a, b) =>
 				a.fullName.localeCompare(b.fullName)
 			);
-			if (!installedFaces.length) fontFeedback = 'No installed fonts are available.';
+			if (!installedFaces.length) fontFeedback = m.no_installed_fonts_are_available;
 		} catch {
-			fontFeedback = 'Installed fonts couldn’t be opened. You can still use the built-in fonts.';
+			fontFeedback = m.installed_fonts_couldnt_be_opened_you_can_still;
 		} finally {
 			loadingFonts = false;
 		}
@@ -168,15 +184,30 @@
 		const face = installedFaces.find((font) => font.postscriptName === name);
 		if (!face) return;
 		loadingFonts = true;
-		fontFeedback = '';
+		fontFeedback = undefined;
 		try {
 			const installedFont = await loadInstalledDigits(face);
 			update({ font: 'installed', installedFont });
 		} catch {
-			fontFeedback = 'This font couldn’t be loaded.';
+			fontFeedback = m.this_font_couldnt_be_loaded;
 		} finally {
 			loadingFonts = false;
 		}
+	}
+
+	function transitionMarginInputs(node: HTMLElement) {
+		const duration = prefersReducedMotion.current ? 0 : 220;
+		if (duration === 0) return { duration };
+
+		const { css, ...config } = slide(node, { duration });
+		return {
+			...config,
+			css: (t: number, u: number) => `
+				${css?.(t, u)};
+				opacity: ${t};
+				scale: ${1 - 0.07 * u};
+			`
+		};
 	}
 </script>
 
@@ -184,18 +215,23 @@
 	<div class="mb-5 grid min-w-0 gap-4">
 		<div class="grid min-w-0 gap-3">
 			<PageSelect
-				label="Puzzle layout"
+				label={t(m.puzzle_layout)}
 				value={layout.density ?? 'custom'}
 				options={layouts}
 				onChange={chooseLayout}
 			/>
 			{#if layout.density}
 				<p class="text-xs text-muted-foreground" aria-live="polite">
-					{`${plan.columns} × ${plan.rows} grid (${plan.puzzleCount} ${plan.puzzleCount === 1 ? 'puzzle' : 'puzzles'})`}
+					{t(
+						plan.puzzleCount === 1
+							? m.columns_rows_grid_count_puzzle
+							: m.columns_rows_grid_count_puzzles,
+						{ columns: plan.columns, rows: plan.rows, count: plan.puzzleCount }
+					)}
 				</p>
 			{:else}
 				<PageNumberField
-					label="Puzzles per page"
+					label={t(m.puzzles_per_page)}
 					required
 					value={plan.puzzleCount}
 					fallback={plan.puzzleCount}
@@ -206,25 +242,27 @@
 					{#snippet trailing()}
 						<Popover.Root bind:open={gridOpen}>
 							<Popover.Trigger
-								aria-label="Edit grid"
+								aria-label={t(m.edit_grid)}
 								aria-describedby={coverId + '-grid-size'}
-								title="Edit grid"
+								title={t(m.edit_grid)}
 								class="flex h-8 items-center justify-center gap-2 rounded-sm px-2 text-sm text-muted-foreground tabular-nums hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30 aria-expanded:bg-muted"
 							>
-								<span aria-hidden="true">{customColumns} × {customRows}</span>
 								<span id={coverId + '-grid-size'} class="sr-only">
-									{customColumns} columns by {customRows} rows
+									{t(m.columns_columns_by_rows_rows, {
+										columns: customColumns,
+										rows: customRows
+									})}
 								</span>
 								<Grid2X2 class="size-4" aria-hidden="true" />
 							</Popover.Trigger>
 							<Popover.Content
 								align="end"
-								aria-label="Custom grid"
+								aria-label={t(m.custom_grid)}
 								class="grid w-60 max-w-[calc(100vw-1.5rem)] gap-3 p-3"
 							>
 								<div class="grid grid-cols-2 gap-3">
 									<PageNumberField
-										label="Columns"
+										label={t(m.columns)}
 										required
 										value={customColumns}
 										fallback={customColumns}
@@ -234,7 +272,7 @@
 											resizeGrid(columns ?? customColumns, customRows)}
 									/>
 									<PageNumberField
-										label="Rows"
+										label={t(m.rows)}
 										required
 										value={customRows}
 										fallback={customRows}
@@ -244,10 +282,6 @@
 											resizeGrid(customColumns, rows ?? customRows)}
 									/>
 								</div>
-								<p class="text-xs text-muted-foreground" aria-live="polite">
-									{plan.puzzleCount}
-									{plan.puzzleCount === 1 ? 'puzzle' : 'puzzles'} per page
-								</p>
 							</Popover.Content>
 						</Popover.Root>
 					{/snippet}
@@ -255,11 +289,11 @@
 			{/if}
 		</div>
 		<PageSelect
-			label="Output"
+			label={t(m.output)}
 			value={layout.output}
 			options={[
-				{ value: 'pages', label: 'Single pages' },
-				{ value: 'booklet', label: 'Folded booklet' }
+				{ value: 'pages', label: t(m.single_pages) },
+				{ value: 'booklet', label: t(m.folded_booklet) }
 			]}
 			onChange={(output: string) => {
 				if (output === 'pages' || output === 'booklet') update({ output });
@@ -267,7 +301,7 @@
 		/>
 		{#if plan.booklet}
 			<div class={switchRow}>
-				<Field.Label for={coverId}>Include cover</Field.Label>
+				<Field.Label for={coverId}>{t(m.include_cover)}</Field.Label>
 				<Switch
 					id={coverId}
 					checked={layout.cover}
@@ -276,7 +310,7 @@
 			</div>
 			{#if layout.cover}
 				<Field.Field class="gap-1.5">
-					<Field.Label for={coverId + '-title'}>Cover title</Field.Label>
+					<Field.Label for={coverId + '-title'}>{t(m.cover_title)}</Field.Label>
 					<Input
 						id={coverId + '-title'}
 						maxlength={80}
@@ -287,7 +321,7 @@
 				</Field.Field>
 			{/if}
 			<PageNumberField
-				label="Binding inset"
+				label={t(m.binding_inset)}
 				{unit}
 				max={20}
 				required
@@ -295,7 +329,9 @@
 				value={layout.bindingMm}
 				onChange={(bindingMm: number | undefined) => update({ bindingMm: bindingMm ?? 4 })}
 			/>
-			<p class="text-xs text-muted-foreground">Use double-sided printing in the print dialog.</p>
+			<p class="text-xs text-muted-foreground">
+				{t(m.use_double_sided_printing_in_the_print_dialog)}
+			</p>
 		{/if}
 	</div>
 	<Accordion.Root
@@ -309,18 +345,18 @@
 					class="size-4 shrink-0 text-muted-foreground group-aria-expanded/accordion-trigger:rotate-90 motion-safe:transition-transform"
 					aria-hidden="true"
 				/>
-				Spacing
+				{t(m.spacing)}
 			</Accordion.Trigger>
 			<Accordion.Content class="px-0 pt-4 pb-2">
 				<div class="mb-3 flex items-center justify-between gap-2">
-					<span class="text-sm font-medium">Units</span><MeasurementUnits
+					<span class="text-sm font-medium">{t(m.units)}</span><MeasurementUnits
 						value={unit}
 						onChange={onUnitChange}
 					/>
 				</div>
 				<div class="grid min-w-0 gap-3 @min-[30rem]:grid-cols-2">
 					<PageNumberField
-						label="Puzzle width"
+						label={t(m.puzzle_width)}
 						{unit}
 						value={layout.puzzleWidthMm}
 						fallback={Math.max(1, plan.cell)}
@@ -330,19 +366,22 @@
 						error={plan.problem !== 'columns' ? fitError : undefined}
 						onChange={(puzzleWidthMm: number | undefined) => update({ puzzleWidthMm })}
 					/>
-					<div class="grid gap-2">
-						<div class="flex min-h-7 items-center justify-between gap-2">
-							<span class="text-sm font-medium">Margins</span>
-							{@render marginToggle()}
+					<div class="grid">
+						<div class="mb-2 flex min-h-7 items-center justify-between gap-2">
+							<span class="text-sm font-medium">{t(m.margins)}</span>
+							<div class="flex items-center gap-1">
+								{@render marginGuidesToggle()}
+								{@render marginToggle()}
+							</div>
 						</div>
 						{#if layout.edgeMargins}
 							<div
-								transition:slide={{ duration: prefersReducedMotion.current ? 0 : 170 }}
-								class="grid grid-cols-2 gap-3"
+								transition:transitionMarginInputs
+								class="order-last grid origin-top grid-cols-2 gap-3"
 							>
 								{#each edges as edge (edge)}
 									<PageNumberField
-										label={edge.charAt(0).toUpperCase() + edge.slice(1) + ' margin'}
+										label={t(margins[edge])}
 										{unit}
 										max={120}
 										required
@@ -354,19 +393,21 @@
 								{/each}
 							</div>
 						{:else}
-							<PageNumberField
-								label="Margins"
-								hideLabel
-								{unit}
-								max={120}
-								value={layout.marginMm}
-								fallback={plan.edges.top}
-								onChange={(marginMm: number | undefined) => update({ marginMm })}
-							/>
+							<div transition:transitionMarginInputs class="origin-top">
+								<PageNumberField
+									label={t(m.margins)}
+									hideLabel
+									{unit}
+									max={120}
+									value={layout.marginMm}
+									fallback={plan.edges.top}
+									onChange={(marginMm: number | undefined) => update({ marginMm })}
+								/>
+							</div>
 						{/if}
 					</div>
 					<PageNumberField
-						label="Horizontal gap"
+						label={t(m.horizontal_gap)}
 						{unit}
 						max={120}
 						value={layout.horizontalGapMm}
@@ -374,7 +415,7 @@
 						onChange={(horizontalGapMm: number | undefined) => update({ horizontalGapMm })}
 					/>
 					<PageNumberField
-						label="Vertical gap"
+						label={t(m.vertical_gap)}
 						{unit}
 						max={120}
 						value={layout.verticalGapMm}
@@ -382,7 +423,7 @@
 						onChange={(verticalGapMm: number | undefined) => update({ verticalGapMm })}
 					/>
 					<PageSelect
-						label="Placement"
+						label={t(m.placement)}
 						value={layout.placement === 'top' ? 'top-center' : layout.placement}
 						options={placements}
 						onChange={(placement: string) => {
@@ -408,87 +449,106 @@
 					class="size-4 shrink-0 text-muted-foreground group-aria-expanded/accordion-trigger:rotate-90 motion-safe:transition-transform"
 					aria-hidden="true"
 				/>
-				Puzzle style
+				{t(m.puzzle_style)}
 			</Accordion.Trigger>
 			<Accordion.Content class="px-0 pt-4 pb-2">
 				<div class="grid min-w-0 gap-3 @min-[30rem]:grid-cols-2">
 					<PageSelect
-						label="Font"
-						value={layout.font}
+						label={t(m.style)}
+						value={layout.puzzleStyle ?? 'custom'}
+						{disabled}
 						options={[
-							...fontChoices,
-							...(layout.installedFont
-								? [{ value: 'installed', label: layout.installedFont.name }]
-								: [])
+							{ value: 'custom', label: t(m.custom) },
+							{ value: 'default', label: t(m.default_option) },
+							{ value: 'dots', label: t(m.dots) },
+							{ value: 'empty', label: t(m.empty) }
 						]}
-						onChange={(font: string) => {
-							if (
-								font === 'classic' ||
-								font === 'sans' ||
-								font === 'serif' ||
-								font === 'mono' ||
-								font === 'comic' ||
-								font === 'installed'
-							)
-								update({ font });
+						onChange={(style: string) => {
+							const puzzleStyle =
+								style === 'default' || style === 'dots' || style === 'empty' ? style : undefined;
+							update({ puzzleStyle });
 						}}
 					/>
-					{#if installedFaces.length}
+					{#if !layout.puzzleStyle}
 						<PageSelect
-							label="Installed fonts"
-							value=""
-							disabled={loadingFonts || disabled}
-							options={installedFaces.map((font) => ({
-								value: font.postscriptName,
-								label: font.fullName
-							}))}
-							onChange={selectInstalledFont}
-						/>
-					{:else if canQueryFonts}
-						<Button
-							variant="ghost"
-							size="sm"
-							class="w-fit"
-							onclick={showInstalledFonts}
-							disabled={loadingFonts}
-						>
-							Use installed fonts
-						</Button>
-					{/if}
-					{#if fontFeedback}<p class="text-xs text-muted-foreground" role="status">
-							{fontFeedback}
-						</p>{/if}
-					{#each COLOR_ROLES as role (role)}
-						<PuzzleColor
-							{role}
-							colors={layout.colors}
-							{disabled}
-							open={openColor === role}
-							onOpenChange={(open: boolean) => {
-								if (open) openColor = role;
-								else if (openColor === role) openColor = undefined;
+							label={t(m.font)}
+							value={layout.font}
+							options={[
+								...fontChoices,
+								...(layout.installedFont
+									? [{ value: 'installed', label: layout.installedFont.name }]
+									: [])
+							]}
+							onChange={(font: string) => {
+								if (
+									font === 'classic' ||
+									font === 'sans' ||
+									font === 'serif' ||
+									font === 'mono' ||
+									font === 'comic' ||
+									font === 'installed'
+								)
+									update({ font });
 							}}
-							onChange={(value: string) => update({ colors: { ...layout.colors, [role]: value } })}
 						/>
-					{/each}
-					<PageNumberField
-						label="Outer border width"
-						unit="pt"
-						value={layout.borderPt}
-						fallback={Math.max(0, (plan.cell * 72) / (150 * 25.4))}
-						max={5}
-						automatic
-						onChange={(borderPt: number | undefined) => update({ borderPt })}
-					/>
-					<PageSelect
-						label="Cell guides"
-						value={layout.cellGuides}
-						options={guideChoices}
-						onChange={(cellGuides: string) => {
-							if (cellGuides === 'lines' || cellGuides === 'dots' || cellGuides === 'off')
-								update({ cellGuides });
-						}}
-					/>
+						{#if installedFaces.length}
+							<PageSelect
+								label={t(m.installed_fonts)}
+								value=""
+								disabled={loadingFonts || disabled}
+								options={installedFaces.map((font) => ({
+									value: font.postscriptName,
+									label: font.fullName
+								}))}
+								onChange={selectInstalledFont}
+							/>
+						{:else if canQueryFonts}
+							<Button
+								variant="ghost"
+								size="sm"
+								class="w-fit"
+								onclick={showInstalledFonts}
+								disabled={loadingFonts}
+							>
+								{t(m.use_installed_fonts)}
+							</Button>
+						{/if}
+						{#if fontFeedback}<p class="text-xs text-muted-foreground" role="status">
+								{t(fontFeedback)}
+							</p>{/if}
+						{#each COLOR_ROLES as role (role)}
+							<PuzzleColor
+								{role}
+								colors={layout.colors}
+								{disabled}
+								open={openColor === role}
+								onOpenChange={(open: boolean) => {
+									if (open) openColor = role;
+									else if (openColor === role) openColor = undefined;
+								}}
+								onChange={(value: string) =>
+									update({ colors: { ...layout.colors, [role]: value } })}
+							/>
+						{/each}
+						<PageNumberField
+							label={t(m.outer_border_width)}
+							unit="pt"
+							value={layout.borderPt}
+							fallback={Math.max(0, (plan.cell * 72) / (150 * 25.4))}
+							max={5}
+							automatic
+							onChange={(borderPt: number | undefined) => update({ borderPt })}
+						/>
+						<PageSelect
+							label={t(m.cell_guides)}
+							value={layout.cellGuides}
+							options={guideChoices}
+							onChange={(cellGuides: string) => {
+								if (cellGuides === 'lines' || cellGuides === 'dots' || cellGuides === 'off')
+									update({ cellGuides });
+							}}
+						/>
+					{/if}
 				</div>
 			</Accordion.Content>
 		</Accordion.Item>
@@ -498,15 +558,15 @@
 					class="size-4 shrink-0 text-muted-foreground group-aria-expanded/accordion-trigger:rotate-90 motion-safe:transition-transform"
 					aria-hidden="true"
 				/>
-				Page details
+				{t(m.page_details)}
 			</Accordion.Trigger>
 			<Accordion.Content class="grid gap-3 px-0 pt-3 pb-2">
 				<div class={switchRow}>
-					<Field.Label for={coverId + '-puzzle-numbers'}>Puzzle numbers</Field.Label>
+					<Field.Label for={coverId + '-puzzle-numbers'}>{t(m.puzzle_numbers)}</Field.Label>
 					<div class="flex items-center gap-2">
 						{#if layout.puzzleNumbers}
 							<NumberAppearanceControl
-								label="Puzzle numbers"
+								label={t(m.puzzle_numbers)}
 								style={layout.puzzleNumberStyle}
 								digitColor={resolveColor(layout.colors, 'digits')}
 								onChange={(puzzleNumberStyle: NumberAppearance) => update({ puzzleNumberStyle })}
@@ -520,11 +580,11 @@
 					</div>
 				</div>
 				<div class={switchRow}>
-					<Field.Label for={coverId + '-page-numbers'}>Page numbers</Field.Label>
+					<Field.Label for={coverId + '-page-numbers'}>{t(m.page_numbers)}</Field.Label>
 					<div class="flex items-center gap-2">
 						{#if layout.pageNumbers}
 							<NumberAppearanceControl
-								label="Page numbers"
+								label={t(m.page_numbers)}
 								style={layout.pageNumberStyle}
 								digitColor={resolveColor(layout.colors, 'digits')}
 								onChange={(pageNumberStyle: NumberAppearance) => update({ pageNumberStyle })}
@@ -549,9 +609,9 @@
 				<Button
 					{...props}
 					size="icon-sm"
-					variant={layout.edgeMargins ? 'secondary' : 'ghost'}
+					variant={layout.edgeMargins ? 'ghost' : 'secondary'}
 					class="size-7"
-					aria-label="Edit margins independently"
+					aria-label={t(m.edit_margins_independently)}
 					aria-pressed={Boolean(layout.edgeMargins)}
 					onclick={() =>
 						update({ edgeMargins: layout.edgeMargins ? undefined : { ...plan.edges } })}
@@ -563,6 +623,29 @@
 				</Button>
 			{/snippet}
 		</Tooltip.Trigger>
-		<Tooltip.Content>{layout.edgeMargins ? 'Link margins' : 'Edit each edge'}</Tooltip.Content>
+		<Tooltip.Content>
+			{layout.edgeMargins ? t(m.link_margins) : t(m.edit_each_side)}
+		</Tooltip.Content>
+	</Tooltip.Root>
+{/snippet}
+
+{#snippet marginGuidesToggle()}
+	<Tooltip.Root>
+		<Tooltip.Trigger>
+			{#snippet child({ props })}
+				<Button
+					{...props}
+					size="icon-sm"
+					variant={guides ? 'secondary' : 'ghost'}
+					class="size-7"
+					aria-label={t(m.margin_guides)}
+					aria-pressed={guides}
+					onclick={() => onGuidesChange(!guides)}
+				>
+					<GridLines class="size-4" aria-hidden="true" />
+				</Button>
+			{/snippet}
+		</Tooltip.Trigger>
+		<Tooltip.Content>{t(m.margin_guides)}</Tooltip.Content>
 	</Tooltip.Root>
 {/snippet}

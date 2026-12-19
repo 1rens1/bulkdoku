@@ -1,4 +1,9 @@
 <script lang="ts">
+	import * as m from '#lib/i18n/generated/messages.js';
+	import { getLanguage } from '#lib/i18n/locale.svelte.js';
+
+	const { t } = getLanguage();
+
 	let { message }: { message?: string } = $props();
 </script>
 
@@ -13,7 +18,7 @@
 	{#if message}
 		<span class="text-sm leading-[1.4]">{message}</span>
 	{:else}
-		<span class="sr-only">Loading preview…</span>
+		<span class="sr-only">{t(m.loading_preview)}</span>
 	{/if}
 </div>
 

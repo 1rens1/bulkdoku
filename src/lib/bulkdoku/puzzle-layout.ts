@@ -25,10 +25,10 @@ export function planPage(settings: GeneratorSettings) {
 	const width = booklet ? sheetWidth / 2 : sheetWidth;
 	const height = sheetHeight;
 	const unit = Math.min(MM_PER_POINT, width / 240, height / 240);
-	const margin = style.marginMm ?? 30 * unit;
+	const margin = style.marginMm ?? 10;
 	const edges = style.edgeMargins ?? { top: margin, right: margin, bottom: margin, left: margin };
-	const gapX = style.horizontalGapMm ?? 12 * unit;
-	const gapY = style.verticalGapMm ?? 12 * unit;
+	const gapX = style.horizontalGapMm ?? 5;
+	const gapY = style.verticalGapMm ?? 5;
 	const binding = booklet ? style.bindingMm : 0;
 	const labelBand = style.puzzleNumbers ? 4 : 0;
 	const topPageNumber = style.pageNumberStyle?.edge === 'top';

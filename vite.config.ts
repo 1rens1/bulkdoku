@@ -1,3 +1,4 @@
+import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vitest/config';
 import adapter from '@sveltejs/adapter-static';
@@ -5,6 +6,13 @@ import { sveltekit } from '@sveltejs/kit/vite';
 
 export default defineConfig({
 	plugins: [
+		paraglideVitePlugin({
+			project: './project.inlang',
+			outdir: './src/lib/i18n/generated',
+			emitTsDeclarations: true,
+			outputStructure: 'locale-modules',
+			strategy: ['baseLocale']
+		}),
 		tailwindcss(),
 		sveltekit({
 			inspector: true,

@@ -89,6 +89,10 @@ function normalizeNumberAppearance(value: unknown): NumberAppearance | undefined
 	};
 }
 
+export function puzzleFont(style: PageSettings): PageSettings['font'] {
+	return style.puzzleStyle === 'default' ? 'comic' : style.font;
+}
+
 export function normalizePageSettings(value: unknown): PageSettings | undefined {
 	if (!value || typeof value !== 'object') return;
 	const saved = record(value);
@@ -134,6 +138,12 @@ export function normalizePageSettings(value: unknown): PageSettings | undefined 
 			saved.placement === 'bottom'
 				? saved.placement
 				: 'center',
+		puzzleStyle:
+			saved.puzzleStyle === 'default' ||
+			saved.puzzleStyle === 'dots' ||
+			saved.puzzleStyle === 'empty'
+				? saved.puzzleStyle
+				: undefined,
 		font:
 			font === 'sans' ||
 			font === 'serif' ||

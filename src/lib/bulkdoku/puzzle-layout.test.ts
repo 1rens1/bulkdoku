@@ -226,3 +226,30 @@ it('centers populated rows when the custom grid has empty rows', () => {
 	expect(plan.puzzleCount).toBe(2);
 	expect(puzzlePosition(plan, 0, 1, 0).y).toBeCloseTo((plan.height - plan.cell) / 2);
 });
+
+it('keeps the dotted grid across all three styles and changes only the clues', () => {
+	const grid = Array.from({ length: 9 }, (_, row) =>
+		Uint8Array.of(row + 1, 0, 0, 0, 0, 0, 0, 0, 0)
+	);
+	const styles = ['default', 'dots', 'empty'] as const;
+	const [numbered, dotted, empty] = styles.map((puzzleStyle) => {
+		const layout = normalizePageSettings({
+			...DEFAULT_PAGE_SETTINGS,
+			puzzleStyle,
+			puzzlesPerPage: 1,
+			pageNumbers: false
+		});
+		expect(layout?.puzzleStyle).toBe(puzzleStyle);
+		const book = paginatePuzzles({ ...DEFAULT_SETTINGS, pageCount: 1, layout }, [
+			{ grid, index: 1 }
+		]);
+		return createPageSvg(book, 0);
+	});
+	expect(empty).toContain('fill="#cfcfcf"');
+	expect(empty).toContain('stroke="#404040"');
+	expect(empty).not.toContain('#b2b2b2');
+	expect(numbered.replace(/<path data-digits=""[^>]+\/>/, '')).toBe(empty);
+	const pips = dotted.match(/<path fill="#b2b2b2" d="([^"]+)"\/>/);
+	expect(pips?.[1].match(/M/g)).toHaveLength(45);
+	expect(dotted.replace(pips?.[0] ?? '', '')).toBe(empty);
+});

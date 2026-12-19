@@ -1,11 +1,14 @@
 import { dev, version } from '$app/env';
 import { immutable } from '$app/manifest';
-import { asset, resolve } from '$app/paths';
+import { asset } from '$app/paths';
 import { self } from '$app/service-worker';
+import { baseLocale, locales } from '#lib/i18n/generated/runtime.js';
+import { localePath } from '#lib/i18n/routing.js';
 
 const cachePrefix = 'bulkdoku-release-';
 const cacheName = cachePrefix + version;
-const home = resolve('/');
+const home = localePath(baseLocale);
+const documents = new Set(locales.map(localePath));
 const immutablePrefix = `${home}_app/immutable/`;
 const requiredFiles = [
 	...immutable.map(({ path }) => `${home}${path}`),
@@ -15,19 +18,24 @@ const requiredFiles = [
 	asset('icon-maskable-512.png'),
 	asset('apple-touch-icon.png')
 ];
-const files = new Set([home, ...requiredFiles]);
+const files = new Set([...documents, ...requiredFiles]);
 
 async function precache() {
-	const response = await fetch(home, { cache: 'reload' });
 	const releaseMarker = `<meta name="bulkdoku-release" content="${version}"`;
-	if (!response.ok || !(await response.clone().text()).includes(releaseMarker)) {
-		throw new Error('Release HTML does not match the service worker.');
-	}
+	const pages = await Promise.all(
+		[...documents].map(async (path) => {
+			const response = await fetch(path, { cache: 'reload' });
+			if (!response.ok || !(await response.clone().text()).includes(releaseMarker)) {
+				throw new Error('Release HTML does not match the service worker.');
+			}
+			return { path, response };
+		})
+	);
 
 	const cache = await caches.open(cacheName);
 	try {
 		await cache.addAll(requiredFiles.map((url) => new Request(url, { cache: 'reload' })));
-		await cache.put(home, response);
+		await Promise.all(pages.map(({ path, response }) => cache.put(path, response)));
 	} catch (error) {
 		await caches.delete(cacheName);
 		throw error;
@@ -67,7 +75,7 @@ async function cachedResponse(event: FetchEvent, path: string): Promise<Response
 			if (response) return response;
 		}
 	}
-	if (path === home && event.request.mode === 'navigate' && self.registration.waiting) {
+	if (documents.has(path) && event.request.mode === 'navigate' && self.registration.waiting) {
 		const windows = await self.clients.matchAll({ type: 'window' });
 		const otherWindow = windows.some(
 			(window) => window.id !== event.clientId && window.id !== event.resultingClientId
@@ -75,7 +83,7 @@ async function cachedResponse(event: FetchEvent, path: string): Promise<Response
 		if (!otherWindow) {
 			for (const key of (await caches.keys()).reverse()) {
 				if (key === cacheName || !key.startsWith(cachePrefix)) continue;
-				const response = await caches.match(home, { cacheName: key });
+				const response = await caches.match(path, { cacheName: key });
 				if (response) return response;
 			}
 		}

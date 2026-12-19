@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join, resolve, sep } from 'node:path';
-import { chromium, type Page } from 'playwright-core';
+import { chromium, type Browser, type Page } from 'playwright-core';
 
 export function serveStatic(directory: string) {
 	const root = resolve(directory);
@@ -11,7 +11,9 @@ export function serveStatic(directory: string) {
 		port: 0,
 		fetch(request) {
 			const path = resolve(root, '.' + decodeURIComponent(new URL(request.url).pathname));
-			const file = Bun.file(path === root ? join(root, 'index.html') : path);
+			const file = Bun.file(
+				new URL(request.url).pathname.endsWith('/') ? join(path, 'index.html') : path
+			);
 			if ((path === root || path.startsWith(root + sep)) && existsSync(file.name!)) {
 				return new Response(file);
 			}
@@ -42,11 +44,85 @@ async function download(
 	return readFile(await file.path());
 }
 
+const localizedPages = [
+	{ locale: 'id', preference: 'id-ID', name: 'Bahasa Indonesia' },
+	{ locale: 'es', preference: 'es-MX', name: 'Español' },
+	{ locale: 'pt-BR', preference: 'pt-PT', name: 'Português (Brasil)' },
+	{ locale: 'fr', preference: 'fr-CA', name: 'Français' },
+	{ locale: 'de', preference: 'de-AT', name: 'Deutsch' },
+	{ locale: 'ja', preference: 'ja-JP', name: '日本語' }
+];
+
+async function checkLanguages(browser: Browser, url: string) {
+	for (const { locale, preference } of localizedPages) {
+		const { generate } = await Bun.file(`messages/${locale}.json`).json();
+		const firstVisit = await browser.newContext({ locale: preference, serviceWorkers: 'block' });
+		try {
+			// The inline language selection runs, but the app cannot hydrate.
+			await firstVisit.route('**/_app/**', (route) => route.abort());
+			const page = await firstVisit.newPage();
+			page.setDefaultTimeout(12_000);
+			await page.goto(url);
+			await page.waitForURL(`**/${locale}/`);
+			assert.equal(await page.locator('html').getAttribute('lang'), locale);
+			assert.equal(
+				await page.getByRole('button', { name: generate, exact: true }).isVisible(),
+				true
+			);
+		} finally {
+			await firstVisit.close();
+		}
+	}
+
+	const context = await browser.newContext({
+		locale: 'en-US',
+		viewport: { width: 390, height: 844 }
+	});
+	try {
+		const page = await context.newPage();
+		page.setDefaultTimeout(12_000);
+		const errors: string[] = [];
+		page.on('pageerror', (error) => errors.push(error.message));
+		await page.goto(url);
+		await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+		await page.getByRole('button', { name: 'Change language', exact: true }).press('Enter');
+		for (const { name } of localizedPages) {
+			await page.getByRole('menuitemradio', { name, exact: true }).waitFor();
+		}
+		await page.getByRole('menuitemradio', { name: 'Bahasa Indonesia', exact: true }).click();
+		await page.waitForURL('**/id/');
+		await page.getByRole('button', { name: 'Buat', exact: true }).waitFor();
+		assert.equal(await page.locator('html').getAttribute('lang'), 'id');
+		assert.equal(await page.evaluate(() => localStorage.getItem('bulkdoku-language')), 'id');
+
+		await context.setOffline(true);
+		await page.goto(url);
+		await page.waitForURL('**/id/');
+		await page.getByRole('button', { name: 'Ganti bahasa', exact: true }).click();
+		await page.getByRole('menuitemradio', { name: '日本語', exact: true }).click();
+		await page.waitForURL('**/ja/');
+		await page.waitForFunction(() => document.documentElement.lang === 'ja');
+		for (const { locale } of localizedPages) {
+			const { generate } = await Bun.file(`messages/${locale}.json`).json();
+			await page.goto(new URL(`${locale}/`, url).href);
+			assert.equal(
+				await page.getByRole('button', { name: generate, exact: true }).isVisible(),
+				true
+			);
+		}
+		assert.deepEqual(errors, []);
+	} finally {
+		await context.close();
+	}
+}
+
 if (import.meta.main) {
 	const server = serveStatic('build');
 	const browser = await launchBrowser();
 	try {
-		const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+		await checkLanguages(browser, server.url.href);
+		console.log('Prerendered languages, switching, and offline reload passed.');
+		const page = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: 'en-US' });
 		page.setDefaultTimeout(12_000);
 		const context = page.context();
 		const errors: string[] = [];
@@ -316,7 +392,7 @@ if (import.meta.main) {
 		);
 		await local.locator('#paper-size').click();
 		await local.getByRole('option', { name: /Custom/ }).click();
-		const custom = local.getByRole('dialog', { name: 'Custom page size' });
+		const custom = local.getByRole('dialog', { name: 'Custom paper size' });
 		await custom.getByRole('radio', { name: 'Inches' }).click();
 		assert.equal(await custom.getByRole('spinbutton', { name: 'Width' }).inputValue(), '8.2677');
 		await custom.getByRole('radio', { name: 'Millimeters' }).click();

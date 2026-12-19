@@ -1,6 +1,10 @@
 <script lang="ts">
+	import * as m from '#lib/i18n/generated/messages.js';
+	import { getLanguage } from '#lib/i18n/locale.svelte.js';
+	import type { Message } from '#lib/i18n/locale.svelte.js';
 	import Copy from '@lucide/svelte/icons/copy';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import * as ColorPicker from '#lib/components/ui/color-picker/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import * as Popover from '#lib/components/ui/popover/index.js';
@@ -13,12 +17,14 @@
 	import { COLOR_ROLES, type ColorRole, type PuzzleColors } from '#lib/bulkdoku/types.js';
 	import PageSelect from './page-select.svelte';
 
+	const { t } = getLanguage();
+
 	const names = {
-		digits: 'Digit',
-		border: 'Outer border',
-		dividers: '3×3 dividers',
-		guides: 'Cell guides'
-	};
+		digits: m.digit,
+		border: m.outer_border,
+		dividers: m.grid_dividers,
+		guides: m.cell_guides
+	} as const;
 	let {
 		role,
 		colors,
@@ -38,19 +44,19 @@
 	const color = $derived(resolveColor(colors, role));
 	const source = $derived(colors[role]);
 	const options = $derived([
-		{ value: 'solid', label: 'Solid color' },
+		{ value: 'solid', label: t(m.solid_color) },
 		...COLOR_ROLES.filter((key) => canLinkColor(colors, role, key)).map((key) => ({
 			value: key,
-			label: 'Same as ' + names[key].toLowerCase()
+			label: t(m.same_as_role, { role: t(names[key]).toLowerCase() })
 		}))
 	]);
 	let hex = $state('');
 	let field = $state<HTMLInputElement | null>(null);
-	let feedback = $state('');
+	let feedback = $state<Message>();
 
 	function setSolid(value: string) {
 		hex = value;
-		feedback = '';
+		feedback = undefined;
 		const valid = normalizeHex(value);
 		if (valid) onChange(valid);
 	}
@@ -58,25 +64,25 @@
 	async function copyColor() {
 		try {
 			await navigator.clipboard.writeText(color.toUpperCase());
-			feedback = 'Copied';
+			feedback = m.copied;
 		} catch {
 			hex = color.toUpperCase();
 			field?.focus();
 			field?.select();
-			feedback = 'Hex selected';
+			feedback = m.hex_selected;
 		}
 	}
 </script>
 
 <Field.Field class="gap-1.5">
-	<Field.Label for={id}>{names[role]} color</Field.Label>
+	<Field.Label for={id}>{t(m.role_color, { role: t(names[role]).toLowerCase() })}</Field.Label>
 	<Popover.Root
 		{open}
 		onOpenChange={(next: boolean) => {
 			onOpenChange(next);
 			if (next) {
 				hex = color.toUpperCase();
-				feedback = '';
+				feedback = undefined;
 			}
 		}}
 	>
@@ -91,26 +97,30 @@
 				aria-hidden="true"
 			></span>
 			<span class="truncate">
-				{isColorRole(source) ? 'Same as ' + names[source].toLowerCase() : color.toUpperCase()}
+				{isColorRole(source)
+					? t(m.same_as_role, { role: t(names[source]).toLowerCase() })
+					: color.toUpperCase()}
 			</span>
 		</Popover.Trigger>
 		<Popover.Content
-			aria-label={names[role] + ' color settings'}
+			aria-label={t(m.role_color_settings, { role: t(names[role]).toLowerCase() })}
 			inert={!open}
 			align="start"
 			class="z-30 grid w-64 max-w-[calc(100vw-1.5rem)] gap-3 p-3"
 		>
+			<ColorPicker.Root class="w-full" bind:value={() => color, setSolid}>
+				<ColorPicker.Area
+					label={t(m.saturation_and_brightness)}
+					saturationLabel={t(m.saturation)}
+					brightnessLabel={t(m.brightness)}
+					getValueText={(saturation, brightness) =>
+						t(m.saturation_brightness_value, { saturation, brightness })}
+				/>
+				<ColorPicker.HueSlider thumbLabel={t(m.hue)} />
+			</ColorPicker.Root>
 			<div class="flex items-center gap-2">
 				<Input
-					aria-label="Pick color"
-					type="color"
-					value={color}
-					class="size-10 shrink-0 p-1"
-					oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
-						setSolid(event.currentTarget.value)}
-				/>
-				<Input
-					aria-label="Hex color"
+					aria-label={t(m.hex_color)}
 					bind:ref={field}
 					value={normalizeHex(hex) ? color.toUpperCase() : hex}
 					oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
@@ -123,15 +133,15 @@
 				<Button
 					variant="outline"
 					size="icon"
-					aria-label="Copy hex"
-					title="Copy hex"
+					aria-label={t(m.copy_hex)}
+					title={t(m.copy_hex)}
 					onclick={copyColor}
 				>
 					<Copy class="size-4" />
 				</Button>
 			</div>
 			<PageSelect
-				label="Color source"
+				label={t(m.color_source)}
 				portal={false}
 				value={isColorRole(source) ? source : 'solid'}
 				{options}
@@ -143,7 +153,7 @@
 					}
 				}}
 			/>
-			{#if feedback}<p class="text-xs text-muted-foreground" role="status">{feedback}</p>{/if}
+			{#if feedback}<p class="text-xs text-muted-foreground" role="status">{t(feedback)}</p>{/if}
 		</Popover.Content>
 	</Popover.Root>
 </Field.Field>

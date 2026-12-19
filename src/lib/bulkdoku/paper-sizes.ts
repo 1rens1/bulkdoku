@@ -15,7 +15,18 @@ type StandardPaperSizeOption = {
 	description: string;
 };
 
-export const PAPER_SIZE_GROUPS: { label: string | null; sizes: StandardPaperSizeOption[] }[] = [
+type PaperSizeGroupLabel =
+	| 'A series'
+	| 'ISO B series'
+	| 'Japanese B series'
+	| 'US sizes'
+	| 'Folio & Oficio'
+	| 'Photo & cards';
+
+export const PAPER_SIZE_GROUPS: {
+	label: PaperSizeGroupLabel | null;
+	sizes: StandardPaperSizeOption[];
+}[] = [
 	{
 		label: null,
 		sizes: [

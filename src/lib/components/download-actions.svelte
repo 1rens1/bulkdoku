@@ -1,4 +1,6 @@
 <script lang="ts">
+	import * as m from '#lib/i18n/generated/messages.js';
+	import { getLanguage } from '#lib/i18n/locale.svelte.js';
 	import { slide } from 'svelte/transition';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import Download from '@lucide/svelte/icons/download';
@@ -11,6 +13,8 @@
 	import * as RadioGroup from '#lib/components/ui/radio-group/index.js';
 	import { Separator } from '#lib/components/ui/separator/index.js';
 	import type { DownloadFormat } from '#lib/bulkdoku/image-export.js';
+
+	const { t } = getLanguage();
 
 	type PageScope = 'all' | 'current' | 'custom';
 
@@ -50,26 +54,33 @@
 		return parsePageRange(customPageRange, pageCount);
 	});
 	const draftPages = $derived(parsePageRange(rangeDraft, pageCount));
-	const pageLabel = $derived(booklet ? 'sheet side' : 'page');
-	const pageCountLabel = (count: number) => `${count} ${pageLabel}${count === 1 ? '' : 's'}`;
 	const mobileSelectedPages = $derived.by(() => {
 		if (mobilePageScope === 'all')
 			return Array.from({ length: pageCount }, (_, index) => index + 1);
 		if (mobilePageScope === 'current') return [pageNumber];
 		return draftPages;
 	});
-	const currentPageLabel = $derived(`Current ${pageLabel} (${pageNumber})`);
+	const currentPageLabel = $derived(
+		t(booklet ? m.current_sheet_side_number : m.current_page_number, { number: pageNumber })
+	);
 	const primaryDownloadLabel = $derived(
 		selectedFormat === 'pdf'
 			? mobile
-				? 'Download PDF'
-				: 'Download as PDF'
-			: `Download ${selectedFormat.toUpperCase()}s`
+				? t(m.download_pdf)
+				: t(m.download_as_pdf)
+			: t(m.download_format_s, { format: selectedFormat.toUpperCase() })
 	);
 
 	function selectedDownloadLabel(count: number): string {
 		const archiveSuffix = selectedFormat !== 'pdf' && count > 1 ? ' (.zip)' : '';
-		return `Download ${pageCountLabel(count)}${archiveSuffix}`;
+		const label = booklet
+			? count === 1
+				? m.download_count_sheet_side
+				: m.download_count_sheet_sides
+			: count === 1
+				? m.download_count_page
+				: m.download_count_pages;
+		return t(label, { count }) + archiveSuffix;
 	}
 
 	function parsePageRange(value: string, maximum: number): number[] | null {
@@ -146,12 +157,12 @@
 				? 'h-12 w-12 justify-center'
 				: 'h-10 gap-1.5 px-4'}
 		onclick={onPrint}
-		aria-label="Print"
-		title={mobile ? 'Print' : undefined}
+		aria-label={t(m.print)}
+		title={mobile ? t(m.print) : undefined}
 		{disabled}
 	>
 		<Printer class="size-4" />
-		{#if !mobile}<span class="hidden min-[69rem]:inline">Print</span>{/if}
+		{#if !mobile}<span class="hidden min-[69rem]:inline">{t(m.print)}</span>{/if}
 	</Button>
 	<div class="flex min-w-0">
 		<Button
@@ -163,7 +174,7 @@
 					? 'h-12 gap-2 rounded-r-none px-3 text-[13px]'
 					: 'h-10 gap-1.5 rounded-r-none px-4'}
 			onclick={() => void startDownload()}
-			aria-label={downloading ? 'Preparing download' : primaryDownloadLabel}
+			aria-label={downloading ? t(m.preparing_download) : primaryDownloadLabel}
 			disabled={disabled || !selectedPages?.length || downloading}
 		>
 			<Download
@@ -174,7 +185,7 @@
 					: 'size-4 min-[69rem]:hidden'}
 			/>
 			<span class={mobile ? undefined : 'hidden min-[69rem]:inline'}>
-				{downloading ? 'Preparing…' : primaryDownloadLabel}
+				{downloading ? t(m.preparing) : primaryDownloadLabel}
 			</span>
 		</Button>
 		{#if mobile}
@@ -188,7 +199,7 @@
 							class={compact
 								? 'h-9 w-9 rounded-l-none border-l border-l-border/60 px-0'
 								: 'h-12 w-10 rounded-l-none border-l border-l-border/60 px-0'}
-							aria-label="Download options"
+							aria-label={t(m.download_options)}
 							{disabled}
 						>
 							<ChevronDown class={compact ? 'size-3.5' : 'size-4'} />
@@ -196,7 +207,7 @@
 					{/snippet}
 				</Drawer.Trigger>
 				<Drawer.Content
-					aria-label="Download options"
+					aria-label={t(m.download_options)}
 					class="gap-0 overflow-y-auto pb-[max(1rem,env(safe-area-inset-bottom))]"
 				>
 					<Field.Set class="gap-3">
@@ -213,7 +224,7 @@
 									for="download-all-pages"
 									class="flex min-h-12 flex-1 cursor-pointer items-center font-normal"
 								>
-									All {pageLabel}s
+									{t(booklet ? m.all_sheet_sides : m.all_pages)}
 								</Field.Label>
 								<RadioGroup.Item id="download-all-pages" value="all" class="size-5" />
 							</Field.Field>
@@ -242,7 +253,7 @@
 										for="download-custom-pages"
 										class="flex min-h-12 flex-1 cursor-pointer items-center font-normal"
 									>
-										Choose {pageLabel}s…
+										{t(booklet ? m.choose_sheet_sides : m.choose_pages)}
 									</Field.Label>
 									<RadioGroup.Item id="download-custom-pages" value="custom" class="size-5" />
 								</Field.Field>
@@ -252,14 +263,19 @@
 											id="download-custom-range"
 											class="h-10"
 											bind:value={rangeDraft}
-											placeholder="e.g. 1-3, 6, 9-12"
-											aria-label={booklet ? 'Sheet sides to include' : 'Pages to include'}
+											placeholder={t(m.e_g_1_3_6_9_12)}
+											aria-label={booklet ? t(m.sheet_sides_to_include) : t(m.pages_to_include)}
 											aria-invalid={!!rangeDraft && !draftPages}
 											inputmode="text"
 										/>
 										{#if rangeDraft && !draftPages}
 											<Field.Error>
-												Enter {pageLabel} numbers between 1 and {pageCount}.
+												{t(
+													booklet
+														? m.enter_sheet_side_numbers_between_1_and_count
+														: m.enter_page_numbers_between_1_and_count,
+													{ count: pageCount }
+												)}
 											</Field.Error>
 										{/if}
 									</div>
@@ -317,7 +333,9 @@
 							onclick={() => void downloadMobileSelection()}
 							disabled={disabled || downloading || !mobileSelectedPages?.length}
 						>
-							{downloading ? 'Preparing…' : selectedDownloadLabel(mobileSelectedPages?.length ?? 0)}
+							{downloading
+								? t(m.preparing)
+								: selectedDownloadLabel(mobileSelectedPages?.length ?? 0)}
 						</Button>
 					</Drawer.Footer>
 				</Drawer.Content>
@@ -333,7 +351,7 @@
 							class={mobile
 								? 'h-9 w-9 rounded-l-none border-l border-l-border/60 px-0'
 								: 'h-10 w-10 rounded-l-none border-l border-l-border/60 px-0'}
-							aria-label="Download options"
+							aria-label={t(m.download_options)}
 							{disabled}
 						>
 							<ChevronDown class={mobile ? 'size-3.5' : 'size-4'} />
@@ -349,13 +367,13 @@
 						}}
 					>
 						<DropdownMenu.RadioItem value="all" closeOnSelect={false}>
-							All {pageLabel}s
+							{t(booklet ? m.all_sheet_sides : m.all_pages)}
 						</DropdownMenu.RadioItem>
 						<DropdownMenu.RadioItem value="current" closeOnSelect={false} disabled={pageCount < 2}>
 							{currentPageLabel}
 						</DropdownMenu.RadioItem>
 						<DropdownMenu.RadioItem value="custom" closeOnSelect={false} onSelect={openCustomRange}>
-							Choose {pageLabel}s…
+							{t(booklet ? m.choose_sheet_sides : m.choose_pages)}
 						</DropdownMenu.RadioItem>
 					</DropdownMenu.RadioGroup>
 					{#if pageScope === 'custom'}
@@ -364,14 +382,19 @@
 								id="download-custom-range"
 								class="h-9"
 								bind:value={customPageRange}
-								placeholder="e.g. 1-3, 6, 9-12"
-								aria-label={booklet ? 'Sheet sides to include' : 'Pages to include'}
+								placeholder={t(m.e_g_1_3_6_9_12)}
+								aria-label={booklet ? t(m.sheet_sides_to_include) : t(m.pages_to_include)}
 								aria-invalid={!!customPageRange && !parsePageRange(customPageRange, pageCount)}
 								inputmode="text"
 							/>
 							{#if customPageRange && !parsePageRange(customPageRange, pageCount)}
 								<p class="mt-1 text-xs text-destructive">
-									Enter {pageLabel} numbers between 1 and {pageCount}.
+									{t(
+										booklet
+											? m.enter_sheet_side_numbers_between_1_and_count
+											: m.enter_page_numbers_between_1_and_count,
+										{ count: pageCount }
+									)}
 								</p>
 							{/if}
 						</div>

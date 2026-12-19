@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="%lang%">
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -73,6 +73,46 @@
 		</script>
 
 		%sveltekit.head%
+		<script>
+			// Pick the matching prerendered document before the browser paints the app.
+			(() => {
+				const root = document.documentElement;
+				if (root.lang !== 'en') return;
+				const alternates = new Map(
+					Array.from(document.querySelectorAll('link[rel="alternate"][hreflang]'), (link) => [
+						link.hreflang.toLowerCase(),
+						link.href
+					])
+				);
+
+				let saved;
+				try {
+					saved = localStorage.getItem('bulkdoku-language');
+				} catch {
+					// Browser preferences still work when storage is unavailable.
+				}
+				const preferred = (navigator.languages ?? [navigator.language])
+					.map((language) => {
+						const tag = language.toLowerCase();
+						const primary = tag.split('-')[0];
+						return (
+							alternates.get(tag) ??
+							alternates.get(primary) ??
+							[...alternates].find(([locale]) => locale.split('-')[0] === primary)?.[1]
+						);
+					})
+					.find(Boolean);
+				const href = alternates.get(saved?.toLowerCase()) ?? preferred;
+				if (!href) return;
+
+				const destination = new URL(href);
+				if (destination.pathname === location.pathname) return;
+				destination.search = location.search;
+				destination.hash = location.hash;
+				root.style.visibility = 'hidden';
+				location.replace(destination);
+			})();
+		</script>
 	</head>
 	<body data-sveltekit-preload-data="hover">
 		<div style="display: contents">%sveltekit.body%</div>

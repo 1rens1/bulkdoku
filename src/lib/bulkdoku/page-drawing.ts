@@ -77,7 +77,7 @@ const majorLines = [3, 6];
 const minorLines = [1, 2, 4, 5, 7, 8];
 const round = (value: number) => Number(value.toFixed(4)).toString();
 
-type Paint = { color: string; stroke?: number };
+type Paint = { color: string; stroke?: number; lineCap?: 'butt' | 'round' };
 type Digit = { value: number; x: number; y: number; scale: number };
 type Transform = { x: number; y: number; scale: number };
 
@@ -108,24 +108,83 @@ function lines(indices: number[], x: number, y: number, cell: number): PathComma
 	});
 }
 
-function dots(x: number, y: number, cell: number): PathCommand[] {
-	const r = cell / 240;
+function circle(x: number, y: number, r: number): PathCommand[] {
 	const s = r * 0.552285;
+	return [
+		['M', x + r, y],
+		['C', x + r, y + s, x + s, y + r, x, y + r],
+		['C', x - s, y + r, x - r, y + s, x - r, y],
+		['C', x - r, y - s, x - s, y - r, x, y - r],
+		['C', x + s, y - r, x + r, y - s, x + r, y],
+		['Z']
+	];
+}
+
+function dots(x: number, y: number, size: number): PathCommand[] {
+	const square = size / 9;
 	return minorLines.flatMap((row) =>
-		minorLines
-			.map((column): PathCommand[] => {
-				const cx = x + (column * cell) / 9;
-				const cy = y + (row * cell) / 9;
-				return [
-					['M', cx + r, cy],
-					['C', cx + r, cy + s, cx + s, cy + r, cx, cy + r],
-					['C', cx - s, cy + r, cx - r, cy + s, cx - r, cy],
-					['C', cx - r, cy - s, cx - s, cy - r, cx, cy - r],
-					['C', cx + s, cy - r, cx + r, cy - s, cx + r, cy],
-					['Z']
-				];
-			})
-			.flat()
+		minorLines.flatMap((column) => circle(x + column * square, y + row * square, size / 240))
+	);
+}
+
+const dotGridColor = '#cfcfcf';
+const clueColor = '#b2b2b2';
+
+function drawDotGrid(painter: PagePainter, x: number, y: number, square: number) {
+	const unit = square / 33;
+	const intersections: PathCommand[] = [];
+	for (let row = 0; row <= 9; row++) {
+		for (let column = 0; column <= 9; column++) {
+			if ((row === 0 || row === 9) && (column === 0 || column === 9)) continue;
+			intersections.push(...circle(x + column * square, y + row * square, 2 * unit));
+		}
+	}
+	painter.path(intersections, { color: dotGridColor });
+	const crosses: PathCommand[][] = [[], [], []];
+	const corners: PathCommand[] = [];
+	for (const row of [0, 3, 6, 9]) {
+		for (const column of [0, 3, 6, 9]) {
+			const outer = Number(row === 0 || row === 9) + Number(column === 0 || column === 9);
+			const cx = x + column * square;
+			const cy = y + row * square;
+			const arm = 4 * unit;
+			if (outer === 2) corners.push(...circle(cx, cy, 2 * unit));
+			crosses[outer].push(
+				['M', cx - arm, cy],
+				['L', cx + arm, cy],
+				['M', cx, cy - arm],
+				['L', cx, cy + arm]
+			);
+		}
+	}
+	painter.path(corners, { color: '#404040' });
+	for (const [index, color] of ['#bfbfbf', '#8c8c8c', '#404040'].entries()) {
+		painter.path(crosses[index], { color, stroke: 2 * unit });
+	}
+}
+
+// Positions in a 3 × 3 field, numbered left to right from the top row.
+const pipPatterns = [
+	[],
+	[4],
+	[0, 8],
+	[0, 4, 8],
+	[0, 2, 6, 8],
+	[0, 2, 4, 6, 8],
+	[0, 2, 3, 5, 6, 8],
+	[0, 2, 3, 4, 5, 6, 8],
+	[0, 1, 2, 3, 5, 6, 7, 8],
+	[0, 1, 2, 3, 4, 5, 6, 7, 8]
+];
+
+function cluePips({ value, x, y, scale }: Digit): PathCommand[] {
+	const unit = scale / 33;
+	return pipPatterns[value].flatMap((position) =>
+		circle(
+			x + (((position % 3) - 1) * 7.5 - 1) * unit,
+			y + ((Math.floor(position / 3) - 1) * 7.5 - 1) * unit,
+			1.6 * unit
+		)
 	);
 }
 
@@ -198,8 +257,8 @@ export function drawPage(drawing: Drawing, painter: PagePainter): void {
 		const contentLeft = offset + edges.left + (plan.booklet && folio % 2 === 1 ? binding : 0);
 		if (guides && innerWidth > 0 && innerHeight > 0)
 			painter.path(rect(contentLeft, edges.top, innerWidth, innerHeight), {
-				color: '#7285b3',
-				stroke: 0.18
+				color: '#d946ef',
+				stroke: 0.35
 			});
 		if (folio > count) continue;
 		if (cover && folio === 1) {
@@ -219,32 +278,52 @@ export function drawPage(drawing: Drawing, painter: PagePainter): void {
 		const border = style.borderPt === undefined ? cell / 150 : style.borderPt * MM_PER_POINT;
 		for (const [i, puzzle] of puzzles(folio - 1 - Number(cover)).entries()) {
 			const { x, y } = puzzlePosition(plan, i, folio, offset);
-			if (style.cellGuides === 'lines')
-				painter.path(lines(minorLines, x, y, cell), { color: colors.guides, stroke: cell / 325 });
-			else if (style.cellGuides === 'dots')
-				painter.path(dots(x, y, cell), { color: colors.guides });
-			painter.path(lines(majorLines, x, y, cell), { color: colors.dividers, stroke: cell / 150 });
-			if (border > 0) {
-				const stroke = Math.min(border, cell / 2);
-				painter.path(rect(x + stroke / 2, y + stroke / 2, cell - stroke, cell - stroke), {
-					color: colors.border,
-					stroke
-				});
-			}
-			const digits: Digit[] = [];
 			const square = cell / 9;
-			for (const [row, values] of puzzle.grid.entries()) {
-				for (const [column, value] of values.entries()) {
-					if (value)
-						digits.push({
-							value,
-							x: x + (column + 0.5) * square,
-							y: y + (row + 0.5) * square,
-							scale: square
-						});
+			if (style.puzzleStyle) {
+				drawDotGrid(painter, x, y, square);
+			} else {
+				if (style.cellGuides === 'lines')
+					painter.path(lines(minorLines, x, y, cell), {
+						color: colors.guides,
+						stroke: cell / 325,
+						lineCap: 'butt'
+					});
+				else if (style.cellGuides === 'dots')
+					painter.path(dots(x, y, cell), { color: colors.guides });
+				painter.path(lines(majorLines, x, y, cell), {
+					color: colors.dividers,
+					stroke: cell / 150,
+					lineCap: 'butt'
+				});
+				if (border > 0) {
+					const stroke = Math.min(border, cell / 2);
+					painter.path(rect(x + stroke / 2, y + stroke / 2, cell - stroke, cell - stroke), {
+						color: colors.border,
+						stroke
+					});
 				}
 			}
-			if (digits.length) painter.digits(digits, colors.digits);
+			if (style.puzzleStyle !== 'empty') {
+				const digits: Digit[] = [];
+				for (const [row, values] of puzzle.grid.entries()) {
+					for (const [column, value] of values.entries()) {
+						if (value)
+							digits.push({
+								value,
+								x: x + (column + 0.5) * square,
+								y: y + (row + 0.5) * square,
+								scale: square
+							});
+					}
+				}
+				if (digits.length) {
+					if (style.puzzleStyle === 'dots') {
+						painter.path(digits.flatMap(cluePips), { color: clueColor });
+					} else {
+						painter.digits(digits, style.puzzleStyle === 'default' ? clueColor : colors.digits);
+					}
+				}
+			}
 			if (style.puzzleNumbers)
 				numbers(
 					painter,
@@ -275,7 +354,7 @@ export function drawPage(drawing: Drawing, painter: PagePainter): void {
 				['M', width, 0],
 				['L', width, height]
 			],
-			{ color: '#7285b3', stroke: 0.18 }
+			{ color: '#d946ef', stroke: 0.35 }
 		);
 }
 
@@ -291,11 +370,11 @@ export function pageSvgBody(drawing: Drawing): string {
 	const parts: string[] = [];
 	const glyphs = digitGlyphs(drawing.digitFont);
 	drawPage(drawing, {
-		path(commands, { color, stroke }, transform) {
+		path(commands, { color, stroke, lineCap }, transform) {
 			const paint =
 				stroke === undefined
 					? `fill="${color}"`
-					: `fill="none" stroke="${color}" stroke-width="${round(stroke)}" stroke-linecap="round" stroke-linejoin="round"`;
+					: `fill="none" stroke="${color}" stroke-width="${round(stroke)}" stroke-linecap="${lineCap ?? 'round'}" stroke-linejoin="round"`;
 			parts.push(
 				`<path ${paint} d="${svgPath(transform ? clonePath(commands, transform) : commands)}"/>`
 			);
