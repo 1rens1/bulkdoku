@@ -1,10 +1,18 @@
 <script lang="ts">
 	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
-	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Popover from '#lib/components/ui/popover/index.js';
+	import { onMount } from 'svelte';
 	import type { Snippet } from 'svelte';
 
 	let { label, children }: { label: string; children: Snippet } = $props();
+	let compact = $state(false);
+	onMount(() => {
+		const query = window.matchMedia('(max-width: 48rem)');
+		const update = () => (compact = query.matches);
+		update();
+		query.addEventListener('change', update);
+		return () => query.removeEventListener('change', update);
+	});
 </script>
 
 <Popover.Root>
@@ -15,8 +23,8 @@
 		<SlidersHorizontal class="size-4" aria-hidden="true" />
 	</Popover.Trigger>
 	<Popover.Content
-		side="right"
-		sideOffset={8}
+		side={compact ? 'bottom' : 'right'}
+		sideOffset={compact ? 6 : 8}
 		align="end"
 		aria-label={`${label} settings`}
 		class="grid w-60 max-w-[calc(100vw-1.5rem)] gap-3 p-3"
