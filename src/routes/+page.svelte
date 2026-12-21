@@ -2461,7 +2461,11 @@
 				>
 					<Logotype class="h-7 w-auto not-md:h-4" title="bulkdoku" />
 				</a>
-				<MoreActions includeTheme triggerClass="not-md:flex hidden h-11 w-11" />
+				<MoreActions
+					includeTheme
+					triggerClass="not-md:flex hidden h-11 w-11"
+					onAbout={() => (appInfoOpen = true)}
+				/>
 			</div>
 			<div class="flex items-center gap-1.5">
 				<div class="flex items-center gap-1 not-md:hidden">
