@@ -25,7 +25,7 @@
 	<Popover.Content
 		side={compact ? 'bottom' : 'right'}
 		sideOffset={compact ? 6 : 8}
-		align="end"
+		align="start"
 		aria-label={`${label} settings`}
 		class="grid w-60 max-w-[calc(100vw-1.5rem)] gap-3 p-3"
 	>
