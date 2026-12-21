@@ -2,6 +2,7 @@
 	"name": "bulkdoku",
 	"version": "0.0.1",
 	"private": true,
+	"license": "AGPL-3.0-only",
 	"type": "module",
 	"imports": {
 		"#lib": "./src/lib/index.js",
@@ -68,6 +69,7 @@
 		"@fontsource/comic-neue": "^5.3.1",
 		"@fontsource/ibm-plex-mono": "^5.3.2",
 		"@fontsource/source-serif-4": "^5.3.2",
+		"@iconify-icons/mdi": "^2.0.0",
 		"@number-flow/svelte": "^0.4.2",
 		"fflate": "^0.8.4",
 		"fontkit": "^3.1.1"

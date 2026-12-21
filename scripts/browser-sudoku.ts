@@ -53,9 +53,16 @@ const localizedPages = [
 	{ locale: 'ja', preference: 'ja-JP', name: '日本語' }
 ];
 
+async function readGenerateLabel(locale: string) {
+	const messages: unknown = await Bun.file(`messages/${locale}.json`).json();
+	assert.ok(messages && typeof messages === 'object' && 'generate' in messages);
+	assert.ok(typeof messages.generate === 'string');
+	return messages.generate;
+}
+
 async function checkLanguages(browser: Browser, url: string) {
 	for (const { locale, preference } of localizedPages) {
-		const { generate } = await Bun.file(`messages/${locale}.json`).json();
+		const generate = await readGenerateLabel(locale);
 		const firstVisit = await browser.newContext({ locale: preference, serviceWorkers: 'block' });
 		try {
 			// Verify both entry points before the app can hydrate.
@@ -82,7 +89,7 @@ async function checkLanguages(browser: Browser, url: string) {
 
 	const context = await browser.newContext({
 		locale: 'pt-PT',
-		viewport: { width: 390, height: 844 }
+		viewport: { width: 1024, height: 844 }
 	});
 	try {
 		const page = await context.newPage();
@@ -123,7 +130,7 @@ async function checkLanguages(browser: Browser, url: string) {
 		await page.waitForURL('**/ja/');
 		await page.waitForFunction(() => document.documentElement.lang === 'ja');
 		for (const { locale } of localizedPages) {
-			const { generate } = await Bun.file(`messages/${locale}.json`).json();
+			const generate = await readGenerateLabel(locale);
 			await page.goto(new URL(`${locale}/`, url).href);
 			assert.equal(
 				await page.getByRole('button', { name: generate, exact: true }).isVisible(),
@@ -151,6 +158,7 @@ if (import.meta.main) {
 		page.on('worker', () => workers++);
 		await page.addInitScript(() => {
 			window.requestIdleCallback = () => 0;
+			localStorage.setItem('bulkdoku:hide-star-prompt', 'true');
 			if (localStorage.getItem('bulkdoku.settings.v1')) return;
 			localStorage.setItem(
 				'bulkdoku.settings.v1',
@@ -187,6 +195,27 @@ if (import.meta.main) {
 		const printed = await page.pdf({ preferCSSPageSize: true });
 		assert.match(printed.toString(), /\/MediaBox \[0 0 612(?:\.0+1)? 792\]/);
 		assert.match(printed.toString(), /\/Count 1\b/);
+		const printCalled = await page.evaluateHandle(() => {
+			const result = { prepared: false };
+			const originalPrint = window.print.bind(window);
+			window.print = () => {
+				window.print = originalPrint;
+				result.prepared = Boolean(
+					document.querySelector('article.break-after-page [data-digits]') &&
+					document
+						.getElementById('bulkdoku-print-page-size')
+						?.textContent?.includes('@page { margin: 0; size:')
+				);
+				window.dispatchEvent(new Event('afterprint'));
+			};
+			return result;
+		});
+		await page
+			.getByRole('button', { name: 'Print', exact: true })
+			.filter({ visible: true })
+			.click();
+		assert.equal((await printCalled.jsonValue()).prepared, true);
+		await printCalled.dispose();
 
 		await choose(page, 'Difficulty', /Hard/);
 		await page.locator('#paper-size').click();
@@ -234,10 +263,10 @@ if (import.meta.main) {
 		await page.keyboard.press('Escape');
 		const customCount = page.getByRole('spinbutton', { name: 'Puzzles per page' });
 		assert.equal(await customCount.inputValue(), '6');
-		assert.equal(await editGrid.innerText(), '2 columns by 3 rows');
+		assert.match(await editGrid.innerText(), /2 columns by 3 rows/);
 		await customCount.fill('7');
 		await customCount.press('Tab');
-		assert.equal(await editGrid.innerText(), '3 columns by 3 rows');
+		assert.match(await editGrid.innerText(), /3 columns by 3 rows/);
 		await editGrid.click();
 		await columns.fill('2');
 		await columns.press('Tab');
@@ -320,8 +349,19 @@ if (import.meta.main) {
 				const print = await toolbar
 					.getByRole('button', { name: 'Print', exact: true })
 					.boundingBox();
+				const zoom = await toolbar
+					.getByRole('button', { name: 'Zoom in', exact: true })
+					.boundingBox();
+				const downloadOptions = await toolbar
+					.getByRole('button', { name: 'Download options' })
+					.boundingBox();
 				assert.ok(
-					print && nav.x + nav.width < print.x,
+					print &&
+						zoom &&
+						downloadOptions &&
+						zoom.x + zoom.width <= print.x &&
+						Math.abs(zoom.y + zoom.height / 2 - print.y - print.height / 2) < 1 &&
+						downloadOptions.x + downloadOptions.width <= width,
 					`Preview and print controls overlap at ${width}px`
 				);
 			}

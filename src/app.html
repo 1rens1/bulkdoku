@@ -43,6 +43,16 @@
 		/>
 
 		<script>
+			// Resolve the platform before shortcut labels are rendered to avoid a key label flash.
+			(() => {
+				document.documentElement.dataset.platformMac = /Mac|iPhone|iPad|iPod/.test(
+					navigator.platform
+				)
+					? 'true'
+					: 'false';
+			})();
+		</script>
+		<script>
 			// Keep the favicon and browser chrome in sync with the in-app theme,
 			// falling back to the OS preference when neither theme class is set.
 			(() => {

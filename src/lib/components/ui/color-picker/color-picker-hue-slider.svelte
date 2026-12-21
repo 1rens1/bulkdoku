@@ -17,11 +17,15 @@
 	import { Slider } from 'bits-ui';
 	import { cn } from '#lib/utils.js';
 	import { useColorPickerRootCtx } from './color-picker.svelte.ts';
+	import * as m from '#lib/i18n/generated/messages.js';
+	import { getLanguage } from '#lib/i18n/locale.svelte.js';
+
+	const { t } = getLanguage();
 
 	let {
 		ref = $bindable(null),
 		class: className,
-		thumbLabel = 'Hue',
+		thumbLabel,
 		...rest
 	}: ColorPickerHueSliderProps = $props();
 
@@ -46,7 +50,7 @@
 >
 	<Slider.Thumb
 		index={0}
-		aria-label={thumbLabel}
+		aria-label={thumbLabel ?? t(m.hue)}
 		data-slot="color-picker-hue-slider-thumb"
 		class="block size-4 rounded-full border-2 border-white shadow-md ring-1 ring-black/10 outline-hidden transition-[box-shadow] focus-visible:ring-[3px] focus-visible:ring-ring/50"
 		style="background-color: {root.hueColor}"

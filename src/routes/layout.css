@@ -3,6 +3,11 @@
 @import 'shadcn-svelte/tailwind.css';
 @import '@fontsource-variable/nunito-sans';
 
+::view-transition-old(root),
+::view-transition-new(root) {
+	animation-duration: 180ms;
+}
+
 @theme {
 	--animate-settings-shimmer: settings-shimmer 1.6s linear infinite;
 	@keyframes settings-shimmer {

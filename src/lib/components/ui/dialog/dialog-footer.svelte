@@ -3,6 +3,10 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { cn, type WithElementRef } from '#lib/utils.js';
 	import type { HTMLAttributes } from 'svelte/elements';
+	import * as m from '#lib/i18n/generated/messages.js';
+	import { getLanguage } from '#lib/i18n/locale.svelte.js';
+
+	const { t } = getLanguage();
 
 	let {
 		ref = $bindable(null),
@@ -25,7 +29,7 @@
 	{#if showCloseButton}
 		<DialogPrimitive.Close>
 			{#snippet child({ props })}
-				<Button variant="outline" {...props}>Close</Button>
+				<Button variant="outline" {...props}>{t(m.close)}</Button>
 			{/snippet}
 		</DialogPrimitive.Close>
 	{/if}

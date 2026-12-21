@@ -9,13 +9,15 @@ export type SeoData = {
 	noindex?: boolean;
 };
 
-export function webApplicationJsonLd(): Record<string, unknown> {
+export function webApplicationJsonLd(
+	description: string = site.description
+): Record<string, unknown> {
 	return {
 		'@context': 'https://schema.org',
 		'@type': 'WebApplication',
 		name: site.name,
 		url: new URL('/', site.url).href,
-		description: site.description,
+		description,
 		image: new URL(site.ogImage, site.url).href,
 		applicationCategory: 'GameApplication',
 		operatingSystem: 'Any',

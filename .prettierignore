@@ -8,3 +8,7 @@ bun.lockb
 # Miscellaneous
 /static/
 /.github/
+
+# Generated translations
+/src/lib/i18n/generated/
+/project.inlang/cache/

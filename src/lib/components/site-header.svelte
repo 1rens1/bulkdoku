@@ -12,6 +12,7 @@
 
 <header class="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-sm">
 	<div class="mx-auto flex h-14 w-full max-w-5xl items-center justify-between gap-4 px-4">
+		<!-- eslint-disable svelte/no-navigation-without-resolve -- localePath resolves the route. -->
 		<a
 			href={localePath(language.locale)}
 			class="flex items-center rounded-full text-foreground"
@@ -19,6 +20,7 @@
 		>
 			<Logotype class="h-5 w-auto sm:h-6" />
 		</a>
+		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		<div class="flex items-center gap-1"><LanguageToggle /><ThemeToggle /></div>
 	</div>
 </header>

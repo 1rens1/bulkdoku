@@ -1,5 +1,7 @@
 import { createContext } from 'svelte';
+import { SvelteURL } from 'svelte/reactivity';
 import { goto } from '$app/navigation';
+import { resolve } from '$app/paths';
 import { isLocale, type Locale } from './generated/runtime.js';
 import { localePath } from './routing.js';
 
@@ -16,12 +18,13 @@ export const languages = {
 type MessageOptions = { locale: Locale };
 export type Message = (input?: Record<string, never>, options?: MessageOptions) => string;
 
-function createLanguage(getLocale: () => Locale) {
+function createLanguage(getLocale: () => Locale, setLocale: (locale: Locale) => void) {
 	return {
 		get locale() {
 			return getLocale();
 		},
 		t<Input>(
+			this: void,
 			message: (input: Input, options: MessageOptions) => string,
 			...inputs: undefined extends Input ? [input?: Input] : [input: Input]
 		) {
@@ -35,10 +38,11 @@ function createLanguage(getLocale: () => Locale) {
 				// The URL still preserves the language when storage is unavailable.
 			}
 			if (value === getLocale()) return;
-			const url = new URL(localePath(value), location.href);
+			setLocale(value);
+			const url = new SvelteURL(localePath(value), location.href);
 			url.search = location.search;
 			url.hash = location.hash;
-			await goto(url, { reset: false, replace: true });
+			await goto(resolve(url), { shallow: true, reset: false, replace: true });
 		}
 	};
 }
@@ -48,5 +52,11 @@ const [getLanguage, setLanguage] = createContext<ReturnType<typeof createLanguag
 export { getLanguage };
 
 export function provideLanguage(getLocale: () => Locale) {
-	return setLanguage(createLanguage(getLocale));
+	let selectedLocale = $state<Locale | undefined>();
+	return setLanguage(
+		createLanguage(
+			() => selectedLocale ?? getLocale(),
+			(locale) => (selectedLocale = locale)
+		)
+	);
 }

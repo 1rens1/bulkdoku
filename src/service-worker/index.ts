@@ -43,7 +43,14 @@ async function precache() {
 }
 
 self.addEventListener('install', (event) => {
-	event.waitUntil(dev ? self.skipWaiting() : precache());
+	event.waitUntil(
+		dev
+			? self.skipWaiting()
+			: (async () => {
+					await precache();
+					await self.skipWaiting();
+				})()
+	);
 });
 
 self.addEventListener('activate', (event) => {
@@ -101,6 +108,12 @@ self.addEventListener('fetch', (event) => {
 	if (!files.has(url.pathname) && !url.pathname.startsWith(immutablePrefix)) return;
 
 	event.respondWith(
-		cachedResponse(event, url.pathname).then((response) => response ?? fetch(request))
+		documents.has(url.pathname) && request.mode === 'navigate'
+			? fetch(new Request(request, { cache: 'reload' })).catch(async () => {
+					const response = await cachedResponse(event, url.pathname);
+					if (response) return response;
+					throw new Error('The page is unavailable online and offline.');
+				})
+			: cachedResponse(event, url.pathname).then((response) => response ?? fetch(request))
 	);
 });

@@ -7,9 +7,6 @@
 		/** Accessible label for each channel input. Override it to translate. */
 		getLabel?: (channel: ColorChannel) => string;
 	};
-
-	const defaultGetLabel = (channel: ColorChannel) =>
-		channel.charAt(0).toUpperCase() + channel.slice(1);
 </script>
 
 <script lang="ts">
@@ -18,8 +15,22 @@
 	import { useColorPickerRootCtx } from './color-picker.svelte.ts';
 	import ColorPickerInput from './color-picker-input.svelte';
 	import ColorPickerChannelInput from './color-picker-channel-input.svelte';
+	import * as m from '#lib/i18n/generated/messages.js';
+	import { getLanguage } from '#lib/i18n/locale.svelte.js';
 
-	let { class: className, getLabel = defaultGetLabel }: ColorPickerChannelInputsProps = $props();
+	const { t } = getLanguage();
+
+	let { class: className, getLabel }: ColorPickerChannelInputsProps = $props();
+
+	const channelMessages = {
+		red: m.red,
+		green: m.green,
+		blue: m.blue,
+		hue: m.hue,
+		saturation: m.saturation,
+		lightness: m.lightness,
+		brightness: m.brightness
+	} satisfies Record<ColorChannel, typeof m.red>;
 
 	const root = useColorPickerRootCtx();
 </script>
@@ -34,7 +45,7 @@
 		<ColorPickerChannelInput
 			{format}
 			{index}
-			aria-label={getLabel(channel.name)}
+			aria-label={getLabel?.(channel.name) ?? t(channelMessages[channel.name])}
 			class={className}
 		/>
 	{/each}

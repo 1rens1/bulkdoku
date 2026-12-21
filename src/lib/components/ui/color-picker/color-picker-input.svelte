@@ -7,6 +7,10 @@
 <script lang="ts">
 	import { useColorPickerInput } from './color-picker.svelte.ts';
 	import ColorPickerDraftInput from './color-picker-draft-input.svelte';
+	import * as m from '#lib/i18n/generated/messages.js';
+	import { getLanguage } from '#lib/i18n/locale.svelte.js';
+
+	const { t } = getLanguage();
 
 	let { ref = $bindable(null), ...rest }: ColorPickerInputProps = $props();
 
@@ -17,6 +21,6 @@
 	bind:ref
 	{input}
 	data-slot="color-picker-input"
-	aria-label="Color value"
+	aria-label={t(m.color_value)}
 	{...rest}
 />

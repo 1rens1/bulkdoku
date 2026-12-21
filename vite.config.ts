@@ -3,8 +3,9 @@ import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vitest/config';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
+import packageJson from './package.json' with { type: 'json' };
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
 	plugins: [
 		paraglideVitePlugin({
 			project: './project.inlang',
@@ -15,13 +16,15 @@ export default defineConfig({
 		}),
 		tailwindcss(),
 		sveltekit({
+			version: { name: packageJson.version },
 			inspector: true,
 			compilerOptions: {
 				// Force runes mode for the project, except for libraries. Can be removed in svelte 6.
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
-			adapter: adapter()
+			adapter: adapter(),
+			serviceWorker: { register: command === 'build' }
 		})
 	],
 	test: {
@@ -38,4 +41,4 @@ export default defineConfig({
 			}
 		]
 	}
-});
+}));

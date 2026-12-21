@@ -20,15 +20,18 @@
 <script lang="ts">
 	import { cn } from '#lib/utils.js';
 	import { useColorPickerArea } from './color-picker.svelte.ts';
+	import * as m from '#lib/i18n/generated/messages.js';
+	import { getLanguage } from '#lib/i18n/locale.svelte.js';
+
+	const { t } = getLanguage();
 
 	let {
 		ref = $bindable(null),
 		class: className,
-		label = 'Saturation and brightness',
-		saturationLabel = 'Saturation',
-		brightnessLabel = 'Brightness',
-		getValueText = (saturation, brightness) =>
-			`Saturation ${saturation}%, Brightness ${brightness}%`,
+		label,
+		saturationLabel,
+		brightnessLabel,
+		getValueText,
 		onpointerdown,
 		onpointermove,
 		onkeydown,
@@ -36,7 +39,10 @@
 	}: ColorPickerAreaProps = $props();
 
 	const area = useColorPickerArea();
-	const valueText = $derived(getValueText(area.saturation, area.brightness));
+	const valueText = $derived(
+		getValueText?.(area.saturation, area.brightness) ??
+			t(m.saturation_brightness_value, { saturation: area.saturation, brightness: area.brightness })
+	);
 	// one element with stacked backgrounds, so no layer edge shows at the rounded corners
 	const background = $derived(
 		`linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent), ${area.root.hueColor}`
@@ -56,7 +62,7 @@
 	}}
 	data-slot="color-picker-area"
 	role="group"
-	aria-label={label}
+	aria-label={label ?? t(m.saturation_and_brightness)}
 	aria-disabled={area.root.disabled}
 	class={cn(
 		'relative h-40 w-full cursor-crosshair touch-none rounded-md select-none has-[input:focus-visible]:ring-[3px] has-[input:focus-visible]:ring-ring/50 aria-disabled:cursor-not-allowed',
@@ -85,7 +91,7 @@
 		step={1}
 		value={area.saturation}
 		disabled={area.root.disabled}
-		aria-label={saturationLabel}
+		aria-label={saturationLabel ?? t(m.saturation)}
 		aria-valuetext={valueText}
 		oninput={(e) => area.oninput(e, 's')}
 	/>
@@ -98,7 +104,7 @@
 		value={area.brightness}
 		tabindex={-1}
 		disabled={area.root.disabled}
-		aria-label={brightnessLabel}
+		aria-label={brightnessLabel ?? t(m.brightness)}
 		aria-orientation="vertical"
 		aria-valuetext={valueText}
 		oninput={(e) => area.oninput(e, 'v')}

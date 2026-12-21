@@ -1,0 +1,49 @@
+<!-- Keep this dialog's copy in English; debug tools do not need translation. -->
+<script lang="ts">
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
+	import { Switch } from '#lib/components/ui/switch/index.js';
+	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
+	import { scale, slide } from 'svelte/transition';
+
+	let {
+		open = $bindable(false),
+		liftPageLimit = $bindable(false),
+		verboseGeneration = $bindable(false)
+	}: {
+		open?: boolean;
+		liftPageLimit?: boolean;
+		verboseGeneration?: boolean;
+	} = $props();
+</script>
+
+<Dialog.Root bind:open>
+	<Dialog.Content class="w-[calc(100%-2rem)] max-w-lg" showCloseButton>
+		<Dialog.Header>
+			<Dialog.Title>Debug menu</Dialog.Title>
+		</Dialog.Header>
+		<div>
+			<div class="flex items-center justify-between gap-4">
+				<span class="font-medium">Allow more than 1,000 pages</span>
+				<Switch bind:checked={liftPageLimit} aria-label="Allow more than 1,000 pages" />
+			</div>
+			{#if liftPageLimit}
+				<div class="mt-2 overflow-hidden" transition:slide={{ duration: 200 }}>
+					<div
+						class="flex origin-top items-start gap-2 text-xs leading-tight text-amber-700 dark:text-amber-400"
+						transition:scale={{ duration: 180, start: 0.96 }}
+					>
+						<TriangleAlert class="mt-px size-3.5 shrink-0" aria-hidden="true" />
+						<p>
+							Very large books can use substantial memory, take a long time to generate, and may
+							make your browser unresponsive.
+						</p>
+					</div>
+				</div>
+			{/if}
+			<div class="mt-4 flex items-center justify-between gap-4">
+				<span class="font-medium">Verbose generation log</span>
+				<Switch bind:checked={verboseGeneration} aria-label="Verbose generation log" />
+			</div>
+		</div>
+	</Dialog.Content>
+</Dialog.Root>

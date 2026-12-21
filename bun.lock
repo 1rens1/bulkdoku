@@ -8,6 +8,7 @@
         "@fontsource/comic-neue": "^5.3.1",
         "@fontsource/ibm-plex-mono": "^5.3.2",
         "@fontsource/source-serif-4": "^5.3.2",
+        "@iconify-icons/mdi": "^2.0.0",
         "@number-flow/svelte": "^0.4.2",
         "fflate": "^0.8.4",
         "fontkit": "^3.1.1",
@@ -134,6 +135,8 @@
     "@humanwhocodes/retry": ["@humanwhocodes/retry@0.4.3", "", {}, "sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ=="],
 
     "@iconify-icons/circle-flags": ["@iconify-icons/circle-flags@2.0.5", "", { "dependencies": { "@iconify/types": "*" } }, "sha512-fmWtnCOdbl9e2VFyuHPM1bf3r+bUXLLxl3aKrqjRbi9uoOswz/oRhbJbR1vIm6TOnNtW2qMjFUiOUbF+V1Uk8Q=="],
+
+    "@iconify-icons/mdi": ["@iconify-icons/mdi@2.0.0", "", { "dependencies": { "@iconify/types": "*" } }, "sha512-ppVItcrp6uRn9XYA4e8XkJC6VnFfBGSLJVrTrHrc7ft9iwLVat3u4ol/UldokaSZ2EyWYukdYYT2AhZP0uNOjg=="],
 
     "@iconify/svelte": ["@iconify/svelte@5.2.5", "", { "dependencies": { "@iconify/types": "^2.0.0" }, "peerDependencies": { "svelte": ">5.0.0" } }, "sha512-NaWPXgANsGqPgWFO09vAvHBVmQLlsasDnkLijiNKroh/HU7kpRthFh25yF1HSLBKVtmlg2UFPbYEncTJQCUi4Q=="],
 

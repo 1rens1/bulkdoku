@@ -14,6 +14,10 @@
 	import * as SelectPrimitive from '#lib/components/ui/select/index.js';
 	import { cn } from '#lib/utils.js';
 	import { useColorPickerRootCtx } from './color-picker.svelte.ts';
+	import * as m from '#lib/i18n/generated/messages.js';
+	import { getLanguage } from '#lib/i18n/locale.svelte.js';
+
+	const { t } = getLanguage();
 
 	let {
 		ref = $bindable(null),
@@ -35,7 +39,7 @@
 		bind:ref
 		size="sm"
 		data-slot="color-picker-format-select"
-		aria-label="Color format"
+		aria-label={t(m.color_format)}
 		class={cn('text-xs', className)}
 		{...rest}
 	>
