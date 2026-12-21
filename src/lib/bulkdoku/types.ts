@@ -50,6 +50,8 @@ export interface NumberAppearance {
 export interface PageDetailAppearance {
 	position: 'top' | 'bottom';
 	align: 'left' | 'center' | 'right';
+	fontSize: number;
+	fontSizeUnit: 'pt';
 	color?: string;
 }
 
@@ -77,7 +79,6 @@ export interface PageSettings {
 	showDate: boolean;
 	showTitle: boolean;
 	pageTitle: string;
-	difficultyText: string;
 	dateFormat: 'YYYY-MM-DD' | 'MM/DD/YYYY' | 'DD/MM/YYYY';
 	difficultyAppearance: PageDetailAppearance;
 	dateAppearance: PageDetailAppearance;

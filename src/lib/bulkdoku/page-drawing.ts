@@ -8,7 +8,7 @@ import {
 	type PagePlan,
 	type PageView
 } from './puzzle-layout';
-import type { BookPuzzle, NumberAppearance } from './types';
+import type { BookPuzzle, NumberAppearance, PageDetailAppearance } from './types';
 
 const classic: PathCommand[][] = [
 	[
@@ -299,16 +299,20 @@ export function drawPage(drawing: Drawing, painter: PagePainter): void {
 			const details = [
 				style.showTitle ? ([style.pageTitle.trim(), style.titleAppearance] as const) : undefined,
 				style.showDifficulty
-					? ([
-							style.difficultyText.replaceAll('{difficulty}', drawing.difficulty ?? ''),
-							style.difficultyAppearance
-						] as const)
+					? ([drawing.difficulty ?? '', style.difficultyAppearance] as const)
 					: undefined,
 				style.showDate ? ([dateValue, style.dateAppearance] as const) : undefined
 			];
+			const grouped = new Map<string, { values: string[]; appearance: PageDetailAppearance }>();
 			for (const detail of details) {
 				if (!detail?.[0]) continue;
 				const [value, appearance] = detail;
+				const key = `${appearance.position}-${appearance.align}`;
+				const group = grouped.get(key);
+				if (group) group.values.push(value);
+				else grouped.set(key, { values: [value], appearance });
+			}
+			for (const { values, appearance } of grouped.values()) {
 				const y =
 					appearance.position === 'top'
 						? Math.max(3, edges.top / 2)
@@ -320,10 +324,10 @@ export function drawPage(drawing: Drawing, painter: PagePainter): void {
 							? contentLeft + innerWidth
 							: contentLeft + innerWidth / 2;
 				painter.text(
-					value,
+					values.join(' · '),
 					x,
 					y,
-					Math.min(3.2, Math.max(2.2, Math.min(edges.top, edges.bottom) / 3)),
+					Math.min(appearance.fontSize * MM_PER_POINT, Math.min(edges.top, edges.bottom) / 2),
 					appearance.color ?? colors.digits,
 					appearance.align
 				);
@@ -467,8 +471,9 @@ export function pageSvgBody(drawing: Drawing): string {
 				.replaceAll('<', '&lt;')
 				.replaceAll('>', '&gt;')
 				.replaceAll('"', '&quot;');
+			const textAnchor = align === 'center' ? 'middle' : align === 'right' ? 'end' : 'start';
 			parts.push(
-				`<text x="${round(x)}" y="${round(y)}" fill="${color}" font-family="sans-serif" font-size="${round(size)}" text-anchor="${align}">${escaped}</text>`
+				`<text x="${round(x)}" y="${round(y)}" fill="${color}" font-family="sans-serif" font-size="${round(size)}" text-anchor="${textAnchor}">${escaped}</text>`
 			);
 		}
 	});

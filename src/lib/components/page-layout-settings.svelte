@@ -25,6 +25,7 @@
 		type ColorRole,
 		type NumberAppearance,
 		type MeasurementUnit,
+		type PageDetailAppearance,
 		type PageSettings
 	} from '#lib/bulkdoku/types.js';
 	import * as Accordion from '#lib/components/ui/accordion/index.js';
@@ -39,6 +40,8 @@
 	import PageNumberField from './page-number-field.svelte';
 	import PageSelect from './page-select.svelte';
 	import PuzzleColor from './puzzle-color.svelte';
+	import PageDetailConfig from './page-detail-config.svelte';
+	import PageDetailColor from './page-detail-color.svelte';
 
 	const { t } = getLanguage();
 
@@ -189,6 +192,34 @@
 		scrollFrame = requestAnimationFrame(scroll);
 	}
 	const switchRow = 'flex min-h-12 items-center justify-between gap-3';
+	const detailPositions = [
+		{ value: 'top-left', label: 'Top left' },
+		{ value: 'top-center', label: 'Top center' },
+		{ value: 'top-right', label: 'Top right' },
+		{ value: 'bottom-left', label: 'Bottom left' },
+		{ value: 'bottom-center', label: 'Bottom center' },
+		{ value: 'bottom-right', label: 'Bottom right' }
+	];
+	type DetailAppearanceKey = 'difficultyAppearance' | 'dateAppearance' | 'titleAppearance';
+	function setDetailPosition(key: DetailAppearanceKey, value: string) {
+		const [position, align] = value.split('-');
+		const appearance: PageDetailAppearance = {
+			...layout[key],
+			position: position === 'bottom' ? 'bottom' : 'top',
+			align: align === 'left' || align === 'right' ? align : 'center'
+		};
+		update({ [key]: appearance });
+	}
+	function clampDetailSize(value: string) {
+		return Math.min(36, Math.max(4, Number(value) || 9));
+	}
+	function setDetailColor(key: DetailAppearanceKey, color: string | undefined) {
+		if (key === 'difficultyAppearance')
+			update({ difficultyAppearance: { ...layout.difficultyAppearance, color } });
+		else if (key === 'dateAppearance')
+			update({ dateAppearance: { ...layout.dateAppearance, color } });
+		else update({ titleAppearance: { ...layout.titleAppearance, color } });
+	}
 	const customColumns = $derived(layout.columns ?? plan.columns);
 	const customRows = $derived(layout.rows ?? plan.rows);
 	const guideChoices = $derived([
@@ -309,6 +340,19 @@
 		};
 	}
 </script>
+
+{#snippet detailColor(key: DetailAppearanceKey, color: string | undefined)}
+	<PageDetailColor
+		label={key === 'difficultyAppearance'
+			? t(m.print_difficulty)
+			: key === 'dateAppearance'
+				? t(m.print_date)
+				: t(m.page_title)}
+		{color}
+		fallback={resolveColor(layout.colors, 'digits')}
+		onChange={(value: string | undefined) => setDetailColor(key, value)}
+	/>
+{/snippet}
 
 <fieldset {disabled} class="@container mt-5 min-w-0">
 	<div class="mb-5 grid min-w-0 gap-4">
@@ -692,14 +736,12 @@
 				<div class={switchRow}>
 					<Field.Label for={coverId + '-puzzle-numbers'}>{t(m.puzzle_numbers)}</Field.Label>
 					<div class="flex items-center gap-2">
-						{#if layout.puzzleNumbers}
-							<NumberAppearanceControl
+						{#if layout.puzzleNumbers}<NumberAppearanceControl
 								label={t(m.puzzle_numbers)}
 								style={layout.puzzleNumberStyle}
 								digitColor={resolveColor(layout.colors, 'digits')}
 								onChange={(puzzleNumberStyle: NumberAppearance) => update({ puzzleNumberStyle })}
-							/>
-						{/if}
+							/>{/if}
 						<Switch
 							id={coverId + '-puzzle-numbers'}
 							checked={layout.puzzleNumbers}
@@ -710,14 +752,12 @@
 				<div class={switchRow}>
 					<Field.Label for={coverId + '-page-numbers'}>{t(m.page_numbers)}</Field.Label>
 					<div class="flex items-center gap-2">
-						{#if layout.pageNumbers}
-							<NumberAppearanceControl
+						{#if layout.pageNumbers}<NumberAppearanceControl
 								label={t(m.page_numbers)}
 								style={layout.pageNumberStyle}
 								digitColor={resolveColor(layout.colors, 'digits')}
 								onChange={(pageNumberStyle: NumberAppearance) => update({ pageNumberStyle })}
-							/>
-						{/if}
+							/>{/if}
 						<Switch
 							id={coverId + '-page-numbers'}
 							checked={layout.pageNumbers}
@@ -725,143 +765,137 @@
 						/>
 					</div>
 				</div>
+
 				<div class={switchRow}>
 					<Field.Label for={coverId + '-show-difficulty'}>{t(m.print_difficulty)}</Field.Label>
-					<Switch
-						id={coverId + '-show-difficulty'}
-						checked={layout.showDifficulty}
-						onCheckedChange={(showDifficulty: boolean) => update({ showDifficulty })}
-					/>
-				</div>
-				{#if layout.showDifficulty}
-					<Input
-						aria-label="Difficulty text format"
-						maxlength={60}
-						value={layout.difficultyText}
-						oninput={(event) => update({ difficultyText: event.currentTarget.value })}
-					/>
-					<p class="text-xs text-muted-foreground">Use {`{difficulty}`} for the selected level.</p>
-					<div class="grid grid-cols-2 gap-2">
-						<PageSelect
-							label="Position"
-							value={layout.difficultyAppearance.position}
-							options={[
-								{ value: 'top', label: 'Top' },
-								{ value: 'bottom', label: 'Bottom' }
-							]}
-							onChange={(position: string) =>
-								update({
-									difficultyAppearance: {
-										...layout.difficultyAppearance,
-										position: position === 'bottom' ? 'bottom' : 'top'
-									}
-								})}
-						/>
-						<PageSelect
-							label="Alignment"
-							value={layout.difficultyAppearance.align}
-							options={[
-								{ value: 'left', label: 'Left' },
-								{ value: 'center', label: 'Center' },
-								{ value: 'right', label: 'Right' }
-							]}
-							onChange={(align: string) =>
-								update({
-									difficultyAppearance: {
-										...layout.difficultyAppearance,
-										align: align === 'left' || align === 'right' ? align : 'center'
-									}
-								})}
+					<div class="flex items-center gap-2">
+						{#if layout.showDifficulty}
+							<PageDetailConfig label={t(m.print_difficulty)}>
+								<PageSelect
+									label="Position"
+									value={layout.difficultyAppearance.position +
+										'-' +
+										layout.difficultyAppearance.align}
+									options={detailPositions}
+									onChange={(value: string) => setDetailPosition('difficultyAppearance', value)}
+								/>
+								<label class="grid gap-1 text-sm">
+									Font size (pt)<Input
+										type="number"
+										min={4}
+										max={36}
+										step={0.5}
+										value={layout.difficultyAppearance.fontSize}
+										oninput={(event) =>
+											update({
+												difficultyAppearance: {
+													...layout.difficultyAppearance,
+													fontSize: clampDetailSize(event.currentTarget.value)
+												}
+											})}
+									/>
+								</label>
+								{@render detailColor('difficultyAppearance', layout.difficultyAppearance.color)}
+							</PageDetailConfig>
+						{/if}
+						<Switch
+							id={coverId + '-show-difficulty'}
+							checked={layout.showDifficulty}
+							onCheckedChange={(showDifficulty: boolean) => update({ showDifficulty })}
 						/>
 					</div>
-					<label class="flex items-center justify-between text-sm">
-						Color <input
-							aria-label="Difficulty color"
-							type="color"
-							value={layout.difficultyAppearance.color ?? resolveColor(layout.colors, 'digits')}
-							oninput={(event) =>
-								update({
-									difficultyAppearance: {
-										...layout.difficultyAppearance,
-										color: event.currentTarget.value
-									}
-								})}
-						/>
-					</label>
-				{/if}
+				</div>
+
 				<div class={switchRow}>
 					<Field.Label for={coverId + '-show-date'}>{t(m.print_date)}</Field.Label>
-					<Switch
-						id={coverId + '-show-date'}
-						checked={layout.showDate}
-						onCheckedChange={(showDate: boolean) => update({ showDate })}
-					/>
-				</div>
-				{#if layout.showDate}
-					<PageSelect
-						label="Date format"
-						value={layout.dateFormat}
-						options={[
-							{ value: 'YYYY-MM-DD', label: 'YYYY-MM-DD' },
-							{ value: 'MM/DD/YYYY', label: 'MM/DD/YYYY' },
-							{ value: 'DD/MM/YYYY', label: 'DD/MM/YYYY' }
-						]}
-						onChange={(dateFormat: string) =>
-							update({
-								dateFormat:
-									dateFormat === 'MM/DD/YYYY' || dateFormat === 'DD/MM/YYYY'
-										? dateFormat
-										: 'YYYY-MM-DD'
-							})}
-					/>
-					<div class="grid grid-cols-2 gap-2">
-						<PageSelect
-							label="Position"
-							value={layout.dateAppearance.position}
-							options={[
-								{ value: 'top', label: 'Top' },
-								{ value: 'bottom', label: 'Bottom' }
-							]}
-							onChange={(position: string) =>
-								update({
-									dateAppearance: {
-										...layout.dateAppearance,
-										position: position === 'bottom' ? 'bottom' : 'top'
-									}
-								})}
-						/>
-						<PageSelect
-							label="Alignment"
-							value={layout.dateAppearance.align}
-							options={[
-								{ value: 'left', label: 'Left' },
-								{ value: 'center', label: 'Center' },
-								{ value: 'right', label: 'Right' }
-							]}
-							onChange={(align: string) =>
-								update({
-									dateAppearance: {
-										...layout.dateAppearance,
-										align: align === 'left' || align === 'right' ? align : 'center'
-									}
-								})}
+					<div class="flex items-center gap-2">
+						{#if layout.showDate}
+							<PageDetailConfig label={t(m.print_date)}>
+								<PageSelect
+									label="Date format"
+									value={layout.dateFormat}
+									options={[
+										{ value: 'YYYY-MM-DD', label: 'YYYY-MM-DD' },
+										{ value: 'MM/DD/YYYY', label: 'MM/DD/YYYY' },
+										{ value: 'DD/MM/YYYY', label: 'DD/MM/YYYY' }
+									]}
+									onChange={(dateFormat: string) =>
+										update({
+											dateFormat:
+												dateFormat === 'MM/DD/YYYY' || dateFormat === 'DD/MM/YYYY'
+													? dateFormat
+													: 'YYYY-MM-DD'
+										})}
+								/>
+								<PageSelect
+									label="Position"
+									value={layout.dateAppearance.position + '-' + layout.dateAppearance.align}
+									options={detailPositions}
+									onChange={(value: string) => setDetailPosition('dateAppearance', value)}
+								/>
+								<label class="grid gap-1 text-sm">
+									Font size (pt)<Input
+										type="number"
+										min={4}
+										max={36}
+										step={0.5}
+										value={layout.dateAppearance.fontSize}
+										oninput={(event) =>
+											update({
+												dateAppearance: {
+													...layout.dateAppearance,
+													fontSize: clampDetailSize(event.currentTarget.value)
+												}
+											})}
+									/>
+								</label>
+								{@render detailColor('dateAppearance', layout.dateAppearance.color)}
+							</PageDetailConfig>
+						{/if}
+						<Switch
+							id={coverId + '-show-date'}
+							checked={layout.showDate}
+							onCheckedChange={(showDate: boolean) => update({ showDate })}
 						/>
 					</div>
-					<label class="flex items-center justify-between text-sm">
-						Color <input
-							aria-label="Date color"
-							type="color"
-							value={layout.dateAppearance.color ?? resolveColor(layout.colors, 'digits')}
-							oninput={(event) =>
-								update({
-									dateAppearance: { ...layout.dateAppearance, color: event.currentTarget.value }
-								})}
-						/>
-					</label>
-				{/if}
+				</div>
+
 				<div class={switchRow}>
 					<Field.Label for={coverId + '-show-title'}>{t(m.page_title)}</Field.Label>
 					<div class="flex items-center gap-2">
+						{#if layout.showTitle}
+							<PageDetailConfig label={t(m.page_title)}>
+								<Input
+									aria-label={t(m.page_title)}
+									maxlength={60}
+									value={layout.pageTitle}
+									oninput={(event) => update({ pageTitle: event.currentTarget.value })}
+								/>
+								<PageSelect
+									label="Position"
+									value={layout.titleAppearance.position + '-' + layout.titleAppearance.align}
+									options={detailPositions}
+									onChange={(value: string) => setDetailPosition('titleAppearance', value)}
+								/>
+								<label class="grid gap-1 text-sm">
+									Font size (pt)<Input
+										type="number"
+										min={4}
+										max={36}
+										step={0.5}
+										value={layout.titleAppearance.fontSize}
+										oninput={(event) =>
+											update({
+												titleAppearance: {
+													...layout.titleAppearance,
+													fontSize: clampDetailSize(event.currentTarget.value)
+												}
+											})}
+									/>
+								</label>
+								{@render detailColor('titleAppearance', layout.titleAppearance.color)}
+							</PageDetailConfig>
+						{/if}
 						<Switch
 							id={coverId + '-show-title'}
 							checked={layout.showTitle}
@@ -869,58 +903,6 @@
 						/>
 					</div>
 				</div>
-				{#if layout.showTitle}
-					<Input
-						aria-label={t(m.page_title)}
-						maxlength={60}
-						value={layout.pageTitle}
-						oninput={(event) => update({ pageTitle: event.currentTarget.value })}
-					/>
-					<div class="grid grid-cols-2 gap-2">
-						<PageSelect
-							label="Position"
-							value={layout.titleAppearance.position}
-							options={[
-								{ value: 'top', label: 'Top' },
-								{ value: 'bottom', label: 'Bottom' }
-							]}
-							onChange={(position: string) =>
-								update({
-									titleAppearance: {
-										...layout.titleAppearance,
-										position: position === 'bottom' ? 'bottom' : 'top'
-									}
-								})}
-						/>
-						<PageSelect
-							label="Alignment"
-							value={layout.titleAppearance.align}
-							options={[
-								{ value: 'left', label: 'Left' },
-								{ value: 'center', label: 'Center' },
-								{ value: 'right', label: 'Right' }
-							]}
-							onChange={(align: string) =>
-								update({
-									titleAppearance: {
-										...layout.titleAppearance,
-										align: align === 'left' || align === 'right' ? align : 'center'
-									}
-								})}
-						/>
-					</div>
-					<label class="flex items-center justify-between text-sm">
-						Color <input
-							aria-label="Title color"
-							type="color"
-							value={layout.titleAppearance.color ?? resolveColor(layout.colors, 'digits')}
-							oninput={(event) =>
-								update({
-									titleAppearance: { ...layout.titleAppearance, color: event.currentTarget.value }
-								})}
-						/>
-					</label>
-				{/if}
 			</Accordion.Content>
 		</Accordion.Item>
 	</Accordion.Root>

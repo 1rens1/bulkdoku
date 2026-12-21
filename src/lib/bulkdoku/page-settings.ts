@@ -38,11 +38,10 @@ export const DEFAULT_PAGE_SETTINGS: PageSettings = {
 	showDate: false,
 	showTitle: false,
 	pageTitle: 'Sudoku',
-	difficultyText: '{difficulty}',
 	dateFormat: 'YYYY-MM-DD',
-	difficultyAppearance: { position: 'top', align: 'center' },
-	dateAppearance: { position: 'top', align: 'right' },
-	titleAppearance: { position: 'top', align: 'left' },
+	difficultyAppearance: { position: 'top', align: 'center', fontSize: 9, fontSizeUnit: 'pt' },
+	dateAppearance: { position: 'top', align: 'right', fontSize: 9, fontSizeUnit: 'pt' },
+	titleAppearance: { position: 'top', align: 'left', fontSize: 9, fontSizeUnit: 'pt' },
 	output: 'pages',
 	cover: false,
 	coverTitle: 'Sudoku',
@@ -106,6 +105,12 @@ function normalizeDetailAppearance(value: unknown): PageDetailAppearance {
 	return {
 		position: saved.position === 'bottom' ? 'bottom' : 'top',
 		align: saved.align === 'left' || saved.align === 'right' ? saved.align : 'center',
+		fontSize: (() => {
+			const fontSize = numberIn(saved.fontSize, 36, 4);
+			if (fontSize === undefined) return 9;
+			return saved.fontSizeUnit === 'pt' ? fontSize : fontSize / MM_PER_POINT;
+		})(),
+		fontSizeUnit: 'pt',
 		color: normalizeHex(saved.color)
 	};
 }
@@ -197,8 +202,6 @@ export function normalizePageSettings(value: unknown): PageSettings | undefined 
 		showDate: saved.showDate === true,
 		showTitle: saved.showTitle === true,
 		pageTitle: typeof saved.pageTitle === 'string' ? saved.pageTitle.slice(0, 60) : 'Sudoku',
-		difficultyText:
-			typeof saved.difficultyText === 'string' ? saved.difficultyText.slice(0, 60) : '{difficulty}',
 		dateFormat:
 			saved.dateFormat === 'MM/DD/YYYY' || saved.dateFormat === 'DD/MM/YYYY'
 				? saved.dateFormat
