@@ -33,7 +33,9 @@ function pageDrawing(book: PuzzleBook, plan: ReturnType<typeof planPage>, index:
 			index,
 			puzzles: (page) => book.pages[page].puzzles,
 			digitFont: book.digitFont,
-			coverArtwork: book.coverArtwork
+			coverArtwork: book.coverArtwork,
+			difficulty: book.settings.difficulty,
+			createdAt: book.createdAt
 		},
 		{
 			path(path, { color, stroke, lineCap }, transform) {
@@ -56,6 +58,21 @@ function pageDrawing(book: PuzzleBook, plan: ReturnType<typeof planPage>, index:
 					commands.push(
 						`q ${fixed(scale)} 0 0 ${fixed(scale)} ${fixed(x)} ${fixed(y)} cm /D${value} Do Q`
 					);
+			},
+			text(value, x, y, size, color, align) {
+				const escaped = value
+					.replaceAll('\\', '\\\\')
+					.replaceAll('(', '\\(')
+					.replaceAll(')', '\\)');
+				const textX =
+					align === 'center'
+						? x - (value.length * size * 0.52) / 2
+						: align === 'right'
+							? x - value.length * size * 0.52
+							: x;
+				commands.push(
+					`${rgb(color)} rg BT /F1 ${fixed(size / MM_PER_POINT)} Tf 1 0 0 -1 ${fixed(textX)} ${fixed(y)} Tm (${escaped}) Tj ET`
+				);
 			}
 		}
 	);
@@ -95,7 +112,9 @@ export async function createPdf(
 			return `/D${index} ${id} 0 R`;
 		})
 		.join(' ');
-	const assetsId = pushObject(`<< /XObject << ${xObjects} >> >>`);
+	const assetsId = pushObject(
+		`<< /XObject << ${xObjects} >> /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >>`
+	);
 	const totalWork = sides.length * 3 + objects.length + 1;
 	const pageIds: number[] = [];
 	let completed = 0;

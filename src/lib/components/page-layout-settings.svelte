@@ -8,7 +8,9 @@
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import Grid2X2 from '@lucide/svelte/icons/grid-2-x-2';
 	import GridLines from '@lucide/svelte/icons/grid-lines';
+	import Columns3 from '@lucide/svelte/icons/columns-3';
 	import Link2 from '@lucide/svelte/icons/link-2';
+	import Rows3 from '@lucide/svelte/icons/rows-3';
 	import Unlink2 from '@lucide/svelte/icons/unlink-2';
 	import { formatDimension } from '#lib/bulkdoku/paper-sizes.js';
 	import {
@@ -63,6 +65,7 @@
 	const coverId = $props.id();
 	let gridOpen = $state(false);
 	let openSections = $state<string[]>([]);
+	let previousOpenSections: string[] = [];
 	let openColor = $state<ColorRole>();
 	let canQueryFonts = $state(false);
 	let installedFaces = $state<InstalledFontFace[]>([]);
@@ -90,6 +93,101 @@
 	]);
 	const headerClass =
 		'h-10 items-center justify-start gap-2 rounded-md bg-muted/25 px-2.5 py-0 font-semibold hover:bg-muted/65 hover:no-underline aria-expanded:bg-muted/60 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 [&_[data-slot=accordion-trigger-icon]]:hidden';
+	let accordion = $state<HTMLElement | null>(null);
+	let scrollFrame = 0;
+	const accordionDuration = 260;
+	const scrollDelay = 70;
+	const scrollPixelsPerMs = 2.5;
+	const scrollDurationMultiplier = 2;
+
+	function easeInOut(progress: number) {
+		return progress * progress * (3 - 2 * progress);
+	}
+
+	function easeCollapse(panel: HTMLElement, scrollView: HTMLElement) {
+		const height = panel.getBoundingClientRect().height;
+		const slack = scrollView.scrollHeight - scrollView.clientHeight - scrollView.scrollTop;
+		panel.style.removeProperty('--settings-collapse-easing');
+		if (slack <= 1 || slack >= height - 1) return;
+
+		// Ease through the point where the shrinking scroll range reaches the viewport.
+		const boundary = slack / height;
+		const split = Math.max(0.15, boundary * 0.65);
+		const stops = Array.from({ length: 25 }, (_, index) => {
+			const progress = (index % 12) / 12;
+			if (index === 24) return '1';
+			if (index < 12) return `${boundary * easeInOut(progress)} ${100 * split * progress}%`;
+			return `${boundary + (1 - boundary) * easeInOut(progress)} ${100 * (split + (1 - split) * progress)}%`;
+		});
+		panel.style.setProperty('--settings-collapse-easing', `linear(${stops.join(', ')})`);
+	}
+
+	function changeOpenSections(sections: string[]) {
+		const opened = sections.find((section) => !previousOpenSections.includes(section));
+		const closed = previousOpenSections.find((section) => !sections.includes(section));
+		previousOpenSections = sections;
+		openSections = sections;
+		cancelAnimationFrame(scrollFrame);
+		const scrollView = accordion?.closest<HTMLElement>('[data-settings-scroll]');
+		if (!accordion || !scrollView) return;
+
+		const trigger = accordion.querySelector<HTMLElement>(
+			`[data-setting-trigger="${opened ?? closed}"]`
+		);
+		if (!trigger) return;
+		if (!opened) {
+			const panel = trigger
+				.closest('[data-slot=accordion-item]')
+				?.querySelector<HTMLElement>('[data-slot=accordion-content]');
+			if (panel && !prefersReducedMotion.current) easeCollapse(panel, scrollView);
+			return;
+		}
+
+		trigger
+			.closest('[data-slot=accordion-item]')
+			?.querySelector<HTMLElement>('[data-slot=accordion-content]')
+			?.style.removeProperty('--settings-collapse-easing');
+		const start = scrollView.scrollTop;
+		let startedAt: number | undefined;
+		let scrollDuration: number | undefined;
+		let lastPosition = start;
+
+		function scroll(now: number) {
+			if (!trigger?.isConnected || !scrollView || scrollView.scrollTop !== lastPosition) return;
+
+			const position = scrollView.scrollTop;
+			const top =
+				position +
+				trigger.getBoundingClientRect().top -
+				scrollView.getBoundingClientRect().top -
+				scrollView.clientTop;
+			const limit = scrollView.scrollHeight - scrollView.clientHeight;
+			startedAt ??= now;
+			const elapsed = now - startedAt - scrollDelay;
+			const reducedMotion = prefersReducedMotion.current;
+			if (!reducedMotion && elapsed <= 0) {
+				scrollFrame = requestAnimationFrame(scroll);
+				return;
+			}
+
+			// If the panel is still limiting the scroll range, allow it time to finish growing.
+			const target = Math.min(Math.max(0, top), limit);
+			const minimumDuration = top > limit ? accordionDuration - scrollDelay + 20 : 100;
+			scrollDuration ??= Math.min(
+				360,
+				scrollDurationMultiplier *
+					Math.max(minimumDuration, Math.abs(target - start) / scrollPixelsPerMs)
+			);
+			const progress = reducedMotion ? 1 : Math.min(1, elapsed / scrollDuration);
+			// Matches cubic-bezier(1/3, 0, 2/3, 1) on the panel animation.
+			const easedProgress = easeInOut(progress);
+			scrollView.scrollTop = start + (target - start) * easedProgress;
+			lastPosition = scrollView.scrollTop;
+			if (progress < 1) scrollFrame = requestAnimationFrame(scroll);
+		}
+
+		scrollFrame = requestAnimationFrame(scroll);
+	}
 	const switchRow = 'flex min-h-12 items-center justify-between gap-3';
 	const customColumns = $derived(layout.columns ?? plan.columns);
 	const customRows = $derived(layout.rows ?? plan.rows);
@@ -127,6 +225,7 @@
 
 	onMount(() => {
 		canQueryFonts = typeof installedFontQuery() === 'function';
+		return () => cancelAnimationFrame(scrollFrame);
 	});
 
 	function update(patch: Partial<PageSettings>) {
@@ -237,6 +336,7 @@
 					fallback={plan.puzzleCount}
 					min={1}
 					max={MAX_PUZZLES_PER_PAGE}
+					debounce={350}
 					onChange={setPuzzleCount}
 				>
 					{#snippet trailing()}
@@ -247,10 +347,13 @@
 								title={t(m.edit_grid)}
 								class="flex h-8 items-center justify-center gap-2 rounded-sm px-2 text-sm text-muted-foreground tabular-nums hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30 aria-expanded:bg-muted"
 							>
+								{#if plan.columns * plan.rows === plan.puzzleCount}
+									<span class="text-xs">{plan.columns}×{plan.rows}</span>
+								{/if}
 								<span id={coverId + '-grid-size'} class="sr-only">
 									{t(m.columns_columns_by_rows_rows, {
-										columns: customColumns,
-										rows: customRows
+										columns: plan.columns,
+										rows: plan.rows
 									})}
 								</span>
 								<Grid2X2 class="size-4" aria-hidden="true" />
@@ -270,7 +373,11 @@
 										max={Math.max(customColumns, Math.floor(MAX_PUZZLES_PER_PAGE / customRows))}
 										onChange={(columns: number | undefined) =>
 											resizeGrid(columns ?? customColumns, customRows)}
-									/>
+									>
+										{#snippet labelPrefix()}
+											<Columns3 class="mr-1 inline size-3.5" aria-hidden="true" />
+										{/snippet}
+									</PageNumberField>
 									<PageNumberField
 										label={t(m.rows)}
 										required
@@ -280,7 +387,11 @@
 										max={Math.max(customRows, Math.floor(MAX_PUZZLES_PER_PAGE / customColumns))}
 										onChange={(rows: number | undefined) =>
 											resizeGrid(customColumns, rows ?? customRows)}
-									/>
+									>
+										{#snippet labelPrefix()}
+											<Rows3 class="mr-1 inline size-3.5" aria-hidden="true" />
+										{/snippet}
+									</PageNumberField>
 								</div>
 							</Popover.Content>
 						</Popover.Root>
@@ -336,11 +447,14 @@
 	</div>
 	<Accordion.Root
 		type="multiple"
+		bind:ref={accordion}
 		bind:value={openSections}
-		class="gap-3 overflow-visible rounded-none border-0 [&_[data-slot=accordion-content]]:px-0"
+		onValueChange={changeOpenSections}
+		style="--settings-accordion-duration: {accordionDuration}ms"
+		class="gap-3 overflow-visible rounded-none border-0 [&_[data-slot=accordion-content]]:px-0 motion-safe:[&_[data-slot=accordion-content]]:[animation-duration:var(--settings-accordion-duration)] motion-safe:[&_[data-slot=accordion-content]]:[animation-timing-function:var(--settings-collapse-easing,cubic-bezier(0.33333,0,0.66667,1))] motion-reduce:[&_[data-slot=accordion-content]]:animate-none"
 	>
 		<Accordion.Item value="spacing" class="not-last:border-0 data-open:bg-transparent">
-			<Accordion.Trigger class={headerClass}>
+			<Accordion.Trigger class={headerClass} data-setting-trigger="spacing">
 				<ChevronRight
 					class="size-4 shrink-0 text-muted-foreground group-aria-expanded/accordion-trigger:rotate-90 motion-safe:transition-transform"
 					aria-hidden="true"
@@ -444,7 +558,7 @@
 			{/if}
 		</Accordion.Item>
 		<Accordion.Item value="puzzle-style" class="not-last:border-0 data-open:bg-transparent">
-			<Accordion.Trigger class={headerClass}>
+			<Accordion.Trigger class={headerClass} data-setting-trigger="puzzle-style">
 				<ChevronRight
 					class="size-4 shrink-0 text-muted-foreground group-aria-expanded/accordion-trigger:rotate-90 motion-safe:transition-transform"
 					aria-hidden="true"
@@ -454,22 +568,32 @@
 			<Accordion.Content class="px-0 pt-4 pb-2">
 				<div class="grid min-w-0 gap-3 @min-[30rem]:grid-cols-2">
 					<PageSelect
-						label={t(m.style)}
-						value={layout.puzzleStyle ?? 'custom'}
+						label={t(m.board_style)}
+						value={layout.boardStyle ?? 'default'}
 						{disabled}
 						options={[
-							{ value: 'custom', label: t(m.custom) },
 							{ value: 'default', label: t(m.default_option) },
+							{ value: 'minimal', label: t(m.minimal_board) }
+						]}
+						onChange={(boardStyle: string) => {
+							if (boardStyle === 'default' || boardStyle === 'minimal') update({ boardStyle });
+						}}
+					/>
+					<PageSelect
+						label={t(m.clue_style)}
+						value={layout.clueStyle ?? 'numbers'}
+						{disabled}
+						options={[
+							{ value: 'numbers', label: t(m.number_clues) },
 							{ value: 'dots', label: t(m.dots) },
 							{ value: 'empty', label: t(m.empty) }
 						]}
-						onChange={(style: string) => {
-							const puzzleStyle =
-								style === 'default' || style === 'dots' || style === 'empty' ? style : undefined;
-							update({ puzzleStyle });
+						onChange={(clueStyle: string) => {
+							if (clueStyle === 'numbers' || clueStyle === 'dots' || clueStyle === 'empty')
+								update({ clueStyle });
 						}}
 					/>
-					{#if !layout.puzzleStyle}
+					{#if (layout.clueStyle ?? 'numbers') === 'numbers'}
 						<PageSelect
 							label={t(m.font)}
 							value={layout.font}
@@ -516,29 +640,33 @@
 						{#if fontFeedback}<p class="text-xs text-muted-foreground" role="status">
 								{t(fontFeedback)}
 							</p>{/if}
-						{#each COLOR_ROLES as role (role)}
-							<PuzzleColor
-								{role}
-								colors={layout.colors}
-								{disabled}
-								open={openColor === role}
-								onOpenChange={(open: boolean) => {
-									if (open) openColor = role;
-									else if (openColor === role) openColor = undefined;
-								}}
-								onChange={(value: string) =>
-									update({ colors: { ...layout.colors, [role]: value } })}
-							/>
-						{/each}
-						<PageNumberField
-							label={t(m.outer_border_width)}
-							unit="pt"
-							value={layout.borderPt}
-							fallback={Math.max(0, (plan.cell * 72) / (150 * 25.4))}
-							max={5}
-							automatic
-							onChange={(borderPt: number | undefined) => update({ borderPt })}
+					{/if}
+					{#each COLOR_ROLES as role (role)}
+						<PuzzleColor
+							{role}
+							colors={layout.colors}
+							{disabled}
+							open={openColor === role}
+							onOpenChange={(open: boolean) => {
+								if (open) openColor = role;
+								else if (openColor === role) openColor = undefined;
+							}}
+							onChange={(value: string) => update({ colors: { ...layout.colors, [role]: value } })}
 						/>
+					{/each}
+					<PageNumberField
+						label={t(m.outer_border_width)}
+						unit="pt"
+						value={layout.borderPt}
+						fallback={Math.max(
+							0,
+							(plan.cell * 72) / ((layout.boardStyle === 'minimal' ? 148.5 : 150) * 25.4)
+						)}
+						max={5}
+						automatic
+						onChange={(borderPt: number | undefined) => update({ borderPt })}
+					/>
+					{#if layout.boardStyle !== 'minimal'}
 						<PageSelect
 							label={t(m.cell_guides)}
 							value={layout.cellGuides}
@@ -553,7 +681,7 @@
 			</Accordion.Content>
 		</Accordion.Item>
 		<Accordion.Item value="page-details" class="not-last:border-0 data-open:bg-transparent">
-			<Accordion.Trigger class={headerClass}>
+			<Accordion.Trigger class={headerClass} data-setting-trigger="page-details">
 				<ChevronRight
 					class="size-4 shrink-0 text-muted-foreground group-aria-expanded/accordion-trigger:rotate-90 motion-safe:transition-transform"
 					aria-hidden="true"
@@ -597,6 +725,202 @@
 						/>
 					</div>
 				</div>
+				<div class={switchRow}>
+					<Field.Label for={coverId + '-show-difficulty'}>{t(m.print_difficulty)}</Field.Label>
+					<Switch
+						id={coverId + '-show-difficulty'}
+						checked={layout.showDifficulty}
+						onCheckedChange={(showDifficulty: boolean) => update({ showDifficulty })}
+					/>
+				</div>
+				{#if layout.showDifficulty}
+					<Input
+						aria-label="Difficulty text format"
+						maxlength={60}
+						value={layout.difficultyText}
+						oninput={(event) => update({ difficultyText: event.currentTarget.value })}
+					/>
+					<p class="text-xs text-muted-foreground">Use {`{difficulty}`} for the selected level.</p>
+					<div class="grid grid-cols-2 gap-2">
+						<PageSelect
+							label="Position"
+							value={layout.difficultyAppearance.position}
+							options={[
+								{ value: 'top', label: 'Top' },
+								{ value: 'bottom', label: 'Bottom' }
+							]}
+							onChange={(position: string) =>
+								update({
+									difficultyAppearance: {
+										...layout.difficultyAppearance,
+										position: position === 'bottom' ? 'bottom' : 'top'
+									}
+								})}
+						/>
+						<PageSelect
+							label="Alignment"
+							value={layout.difficultyAppearance.align}
+							options={[
+								{ value: 'left', label: 'Left' },
+								{ value: 'center', label: 'Center' },
+								{ value: 'right', label: 'Right' }
+							]}
+							onChange={(align: string) =>
+								update({
+									difficultyAppearance: {
+										...layout.difficultyAppearance,
+										align: align === 'left' || align === 'right' ? align : 'center'
+									}
+								})}
+						/>
+					</div>
+					<label class="flex items-center justify-between text-sm">
+						Color <input
+							aria-label="Difficulty color"
+							type="color"
+							value={layout.difficultyAppearance.color ?? resolveColor(layout.colors, 'digits')}
+							oninput={(event) =>
+								update({
+									difficultyAppearance: {
+										...layout.difficultyAppearance,
+										color: event.currentTarget.value
+									}
+								})}
+						/>
+					</label>
+				{/if}
+				<div class={switchRow}>
+					<Field.Label for={coverId + '-show-date'}>{t(m.print_date)}</Field.Label>
+					<Switch
+						id={coverId + '-show-date'}
+						checked={layout.showDate}
+						onCheckedChange={(showDate: boolean) => update({ showDate })}
+					/>
+				</div>
+				{#if layout.showDate}
+					<PageSelect
+						label="Date format"
+						value={layout.dateFormat}
+						options={[
+							{ value: 'YYYY-MM-DD', label: 'YYYY-MM-DD' },
+							{ value: 'MM/DD/YYYY', label: 'MM/DD/YYYY' },
+							{ value: 'DD/MM/YYYY', label: 'DD/MM/YYYY' }
+						]}
+						onChange={(dateFormat: string) =>
+							update({
+								dateFormat:
+									dateFormat === 'MM/DD/YYYY' || dateFormat === 'DD/MM/YYYY'
+										? dateFormat
+										: 'YYYY-MM-DD'
+							})}
+					/>
+					<div class="grid grid-cols-2 gap-2">
+						<PageSelect
+							label="Position"
+							value={layout.dateAppearance.position}
+							options={[
+								{ value: 'top', label: 'Top' },
+								{ value: 'bottom', label: 'Bottom' }
+							]}
+							onChange={(position: string) =>
+								update({
+									dateAppearance: {
+										...layout.dateAppearance,
+										position: position === 'bottom' ? 'bottom' : 'top'
+									}
+								})}
+						/>
+						<PageSelect
+							label="Alignment"
+							value={layout.dateAppearance.align}
+							options={[
+								{ value: 'left', label: 'Left' },
+								{ value: 'center', label: 'Center' },
+								{ value: 'right', label: 'Right' }
+							]}
+							onChange={(align: string) =>
+								update({
+									dateAppearance: {
+										...layout.dateAppearance,
+										align: align === 'left' || align === 'right' ? align : 'center'
+									}
+								})}
+						/>
+					</div>
+					<label class="flex items-center justify-between text-sm">
+						Color <input
+							aria-label="Date color"
+							type="color"
+							value={layout.dateAppearance.color ?? resolveColor(layout.colors, 'digits')}
+							oninput={(event) =>
+								update({
+									dateAppearance: { ...layout.dateAppearance, color: event.currentTarget.value }
+								})}
+						/>
+					</label>
+				{/if}
+				<div class={switchRow}>
+					<Field.Label for={coverId + '-show-title'}>{t(m.page_title)}</Field.Label>
+					<div class="flex items-center gap-2">
+						<Switch
+							id={coverId + '-show-title'}
+							checked={layout.showTitle}
+							onCheckedChange={(showTitle: boolean) => update({ showTitle })}
+						/>
+					</div>
+				</div>
+				{#if layout.showTitle}
+					<Input
+						aria-label={t(m.page_title)}
+						maxlength={60}
+						value={layout.pageTitle}
+						oninput={(event) => update({ pageTitle: event.currentTarget.value })}
+					/>
+					<div class="grid grid-cols-2 gap-2">
+						<PageSelect
+							label="Position"
+							value={layout.titleAppearance.position}
+							options={[
+								{ value: 'top', label: 'Top' },
+								{ value: 'bottom', label: 'Bottom' }
+							]}
+							onChange={(position: string) =>
+								update({
+									titleAppearance: {
+										...layout.titleAppearance,
+										position: position === 'bottom' ? 'bottom' : 'top'
+									}
+								})}
+						/>
+						<PageSelect
+							label="Alignment"
+							value={layout.titleAppearance.align}
+							options={[
+								{ value: 'left', label: 'Left' },
+								{ value: 'center', label: 'Center' },
+								{ value: 'right', label: 'Right' }
+							]}
+							onChange={(align: string) =>
+								update({
+									titleAppearance: {
+										...layout.titleAppearance,
+										align: align === 'left' || align === 'right' ? align : 'center'
+									}
+								})}
+						/>
+					</div>
+					<label class="flex items-center justify-between text-sm">
+						Color <input
+							aria-label="Title color"
+							type="color"
+							value={layout.titleAppearance.color ?? resolveColor(layout.colors, 'digits')}
+							oninput={(event) =>
+								update({
+									titleAppearance: { ...layout.titleAppearance, color: event.currentTarget.value }
+								})}
+						/>
+					</label>
+				{/if}
 			</Accordion.Content>
 		</Accordion.Item>
 	</Accordion.Root>

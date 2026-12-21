@@ -43,6 +43,20 @@
 	const id = $props.id();
 	const color = $derived(resolveColor(colors, role));
 	const source = $derived(colors[role]);
+	const presets = [
+		{ name: 'Black', value: '#171717' },
+		{ name: 'Charcoal', value: '#404040' },
+		{ name: 'Gray', value: '#737373' },
+		{ name: 'Silver', value: '#A3A3A3' },
+		{ name: 'White', value: '#FFFFFF' },
+		{ name: 'Navy', value: '#1E3A5F' },
+		{ name: 'Blue', value: '#2563EB' },
+		{ name: 'Sky', value: '#38BDF8' },
+		{ name: 'Teal', value: '#0F766E' },
+		{ name: 'Green', value: '#16A34A' },
+		{ name: 'Amber', value: '#D97706' },
+		{ name: 'Rose', value: '#E11D48' }
+	] as const;
 	const options = $derived([
 		{ value: 'solid', label: t(m.solid_color) },
 		...COLOR_ROLES.filter((key) => canLinkColor(colors, role, key)).map((key) => ({
@@ -75,7 +89,7 @@
 </script>
 
 <Field.Field class="gap-1.5">
-	<Field.Label for={id}>{t(m.role_color, { role: t(names[role]).toLowerCase() })}</Field.Label>
+	<Field.Label for={id}>{t(m.role_color, { role: t(names[role]) })}</Field.Label>
 	<Popover.Root
 		{open}
 		onOpenChange={(next: boolean) => {
@@ -103,7 +117,7 @@
 			</span>
 		</Popover.Trigger>
 		<Popover.Content
-			aria-label={t(m.role_color_settings, { role: t(names[role]).toLowerCase() })}
+			aria-label={t(m.role_color_settings, { role: t(names[role]) })}
 			inert={!open}
 			align="start"
 			class="z-30 grid w-64 max-w-[calc(100vw-1.5rem)] gap-3 p-3"
@@ -113,11 +127,27 @@
 					label={t(m.saturation_and_brightness)}
 					saturationLabel={t(m.saturation)}
 					brightnessLabel={t(m.brightness)}
-					getValueText={(saturation, brightness) =>
+					getValueText={(saturation: number, brightness: number) =>
 						t(m.saturation_brightness_value, { saturation, brightness })}
 				/>
 				<ColorPicker.HueSlider thumbLabel={t(m.hue)} />
 			</ColorPicker.Root>
+			<div class="grid grid-cols-6 gap-1.5" aria-label="Preset colors">
+				{#each presets as preset (preset.value)}
+					<button
+						type="button"
+						class={[
+							'size-7 rounded-md border border-border/80 transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+							{ 'ring-2 ring-ring ring-offset-2': color.toUpperCase() === preset.value }
+						]}
+						style:background-color={preset.value}
+						aria-label={preset.name}
+						aria-pressed={color.toUpperCase() === preset.value}
+						title={`${preset.name} ${preset.value}`}
+						onclick={() => setSolid(preset.value)}
+					></button>
+				{/each}
+			</div>
 			<div class="flex items-center gap-2">
 				<Input
 					aria-label={t(m.hex_color)}

@@ -89,20 +89,19 @@
 					label={t(m.saturation_and_brightness)}
 					saturationLabel={t(m.saturation)}
 					brightnessLabel={t(m.brightness)}
-					getValueText={(saturation, brightness) =>
+					getValueText={(saturation: number, brightness: number) =>
 						t(m.saturation_brightness_value, { saturation, brightness })}
 				/>
 				<ColorPicker.HueSlider thumbLabel={t(m.hue)} />
 			</ColorPicker.Root>
-			<div>
-				<Button
-					variant={style.color === undefined ? 'secondary' : 'ghost'}
-					aria-pressed={style.color === undefined}
-					onclick={() => onChange({ ...style, color: undefined })}
-				>
-					{t(m.match_digits)}
-				</Button>
-			</div>
+			<Button
+				class="justify-self-start"
+				variant={style.color === undefined ? 'secondary' : 'ghost'}
+				aria-pressed={style.color === undefined}
+				onclick={() => onChange({ ...style, color: undefined })}
+			>
+				{t(m.match_digits)}
+			</Button>
 		</div>
 	</Popover.Content>
 </Popover.Root>

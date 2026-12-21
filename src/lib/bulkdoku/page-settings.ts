@@ -2,6 +2,7 @@ import {
 	COLOR_ROLES,
 	type ColorRole,
 	type NumberAppearance,
+	type PageDetailAppearance,
 	type PageSettings,
 	type PuzzleColors
 } from './types';
@@ -26,11 +27,22 @@ export const DEFAULT_NUMBER_APPEARANCE: NumberAppearance = {
 export const DEFAULT_PAGE_SETTINGS: PageSettings = {
 	puzzlesPerPage: PUZZLES_PER_PAGE,
 	placement: 'center',
+	boardStyle: 'default',
+	clueStyle: 'numbers',
 	font: 'classic',
 	colors: DEFAULT_COLORS,
 	cellGuides: 'lines',
 	puzzleNumbers: false,
 	pageNumbers: true,
+	showDifficulty: false,
+	showDate: false,
+	showTitle: false,
+	pageTitle: 'Sudoku',
+	difficultyText: '{difficulty}',
+	dateFormat: 'YYYY-MM-DD',
+	difficultyAppearance: { position: 'top', align: 'center' },
+	dateAppearance: { position: 'top', align: 'right' },
+	titleAppearance: { position: 'top', align: 'left' },
 	output: 'pages',
 	cover: false,
 	coverTitle: 'Sudoku',
@@ -89,13 +101,26 @@ function normalizeNumberAppearance(value: unknown): NumberAppearance | undefined
 	};
 }
 
+function normalizeDetailAppearance(value: unknown): PageDetailAppearance {
+	const saved = record(value);
+	return {
+		position: saved.position === 'bottom' ? 'bottom' : 'top',
+		align: saved.align === 'left' || saved.align === 'right' ? saved.align : 'center',
+		color: normalizeHex(saved.color)
+	};
+}
+
 export function puzzleFont(style: PageSettings): PageSettings['font'] {
-	return style.puzzleStyle === 'default' ? 'comic' : style.font;
+	return style.font;
 }
 
 export function normalizePageSettings(value: unknown): PageSettings | undefined {
 	if (!value || typeof value !== 'object') return;
 	const saved = record(value);
+	const legacyStyle =
+		saved.boardStyle === undefined && saved.clueStyle === undefined ? saved.puzzleStyle : undefined;
+	const legacyMinimal =
+		legacyStyle === 'default' || legacyStyle === 'dots' || legacyStyle === 'empty';
 	const savedColors = record(saved.colors);
 	const colors = { ...DEFAULT_COLORS };
 	for (const role of COLOR_ROLES) {
@@ -105,13 +130,21 @@ export function normalizePageSettings(value: unknown): PageSettings | undefined 
 				? color
 				: (normalizeHex(color) ?? DEFAULT_COLORS[role]);
 	}
+	if (legacyMinimal) {
+		Object.assign(colors, {
+			digits: '#b2b2b2',
+			border: '#404040',
+			dividers: '#bfbfbf',
+			guides: '#cfcfcf'
+		});
+	}
 	const edges = record(saved.edgeMargins);
 	const top = numberIn(edges.top, 120);
 	const right = numberIn(edges.right, 120);
 	const bottom = numberIn(edges.bottom, 120);
 	const left = numberIn(edges.left, 120);
 	const installedFont = normalizeDigitFont(saved.installedFont);
-	const font = saved.font;
+	const font = legacyStyle === 'default' ? 'comic' : saved.font;
 	return {
 		density:
 			saved.density === 'auto' || saved.density === 'large' || saved.density === 'compact'
@@ -138,12 +171,13 @@ export function normalizePageSettings(value: unknown): PageSettings | undefined 
 			saved.placement === 'bottom'
 				? saved.placement
 				: 'center',
-		puzzleStyle:
-			saved.puzzleStyle === 'default' ||
-			saved.puzzleStyle === 'dots' ||
-			saved.puzzleStyle === 'empty'
-				? saved.puzzleStyle
-				: undefined,
+		boardStyle: saved.boardStyle === 'minimal' || legacyMinimal ? 'minimal' : 'default',
+		clueStyle:
+			saved.clueStyle === 'dots' || saved.clueStyle === 'empty'
+				? saved.clueStyle
+				: legacyStyle === 'dots' || legacyStyle === 'empty'
+					? legacyStyle
+					: 'numbers',
 		font:
 			font === 'sans' ||
 			font === 'serif' ||
@@ -154,11 +188,24 @@ export function normalizePageSettings(value: unknown): PageSettings | undefined 
 				: 'classic',
 		installedFont,
 		colors,
-		borderPt: numberIn(saved.borderPt, 5),
+		borderPt: legacyMinimal ? undefined : numberIn(saved.borderPt, 5),
 		cellGuides:
 			saved.cellGuides === 'dots' || saved.cellGuides === 'off' ? saved.cellGuides : 'lines',
 		puzzleNumbers: saved.puzzleNumbers === true,
 		pageNumbers: saved.pageNumbers !== false,
+		showDifficulty: saved.showDifficulty === true,
+		showDate: saved.showDate === true,
+		showTitle: saved.showTitle === true,
+		pageTitle: typeof saved.pageTitle === 'string' ? saved.pageTitle.slice(0, 60) : 'Sudoku',
+		difficultyText:
+			typeof saved.difficultyText === 'string' ? saved.difficultyText.slice(0, 60) : '{difficulty}',
+		dateFormat:
+			saved.dateFormat === 'MM/DD/YYYY' || saved.dateFormat === 'DD/MM/YYYY'
+				? saved.dateFormat
+				: 'YYYY-MM-DD',
+		difficultyAppearance: normalizeDetailAppearance(saved.difficultyAppearance),
+		dateAppearance: normalizeDetailAppearance(saved.dateAppearance),
+		titleAppearance: normalizeDetailAppearance(saved.titleAppearance),
 		puzzleNumberStyle: normalizeNumberAppearance(saved.puzzleNumberStyle),
 		pageNumberStyle: normalizeNumberAppearance(saved.pageNumberStyle),
 		output: saved.output === 'booklet' ? 'booklet' : 'pages',

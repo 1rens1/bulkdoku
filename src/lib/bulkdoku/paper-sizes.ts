@@ -1,3 +1,4 @@
+import * as m from '#lib/i18n/generated/messages.js';
 import type { CustomPaperSize, PaperSize, StandardPaperSize } from './types';
 
 export const MIN_CUSTOM_PAPER_DIMENSION_MM = 25;
@@ -22,6 +23,15 @@ type PaperSizeGroupLabel =
 	| 'US sizes'
 	| 'Folio & Oficio'
 	| 'Photo & cards';
+
+export const paperSizeGroupMessages = {
+	'A series': m.a_series,
+	'ISO B series': m.iso_b_series,
+	'Japanese B series': m.japanese_b_series,
+	'US sizes': m.us_sizes,
+	'Folio & Oficio': m.folio_oficio,
+	'Photo & cards': m.photo_cards
+} satisfies Record<PaperSizeGroupLabel, typeof m.a_series>;
 
 export const PAPER_SIZE_GROUPS: {
 	label: PaperSizeGroupLabel | null;

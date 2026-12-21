@@ -12,7 +12,9 @@ export function createPageSvg(book: PuzzleBook, sideIndex: number): string {
 		index: sideIndex,
 		puzzles: (page) => book.pages[page].puzzles,
 		digitFont: book.digitFont,
-		coverArtwork: book.coverArtwork
+		coverArtwork: book.coverArtwork,
+		difficulty: book.settings.difficulty,
+		createdAt: book.createdAt
 	});
 }
 

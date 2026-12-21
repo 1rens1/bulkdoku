@@ -84,6 +84,14 @@ type Transform = { x: number; y: number; scale: number };
 export interface PagePainter {
 	path(commands: PathCommand[], paint: Paint, transform?: Transform): void;
 	digits(items: Digit[], color: string): void;
+	text(
+		value: string,
+		x: number,
+		y: number,
+		size: number,
+		color: string,
+		align: 'left' | 'center' | 'right'
+	): void;
 }
 
 function rect(x: number, y: number, width: number, height: number): PathCommand[] {
@@ -127,10 +135,14 @@ function dots(x: number, y: number, size: number): PathCommand[] {
 	);
 }
 
-const dotGridColor = '#cfcfcf';
-const clueColor = '#b2b2b2';
-
-function drawDotGrid(painter: PagePainter, x: number, y: number, square: number) {
+function drawDotGrid(
+	painter: PagePainter,
+	x: number,
+	y: number,
+	square: number,
+	colors: { border: string; dividers: string; guides: string },
+	borderPt?: number
+) {
 	const unit = square / 33;
 	const intersections: PathCommand[] = [];
 	for (let row = 0; row <= 9; row++) {
@@ -139,7 +151,7 @@ function drawDotGrid(painter: PagePainter, x: number, y: number, square: number)
 			intersections.push(...circle(x + column * square, y + row * square, 2 * unit));
 		}
 	}
-	painter.path(intersections, { color: dotGridColor });
+	painter.path(intersections, { color: colors.guides });
 	const crosses: PathCommand[][] = [[], [], []];
 	const corners: PathCommand[] = [];
 	for (const row of [0, 3, 6, 9]) {
@@ -148,7 +160,7 @@ function drawDotGrid(painter: PagePainter, x: number, y: number, square: number)
 			const cx = x + column * square;
 			const cy = y + row * square;
 			const arm = 4 * unit;
-			if (outer === 2) corners.push(...circle(cx, cy, 2 * unit));
+			if (outer === 2 && borderPt === undefined) corners.push(...circle(cx, cy, 2 * unit));
 			crosses[outer].push(
 				['M', cx - arm, cy],
 				['L', cx + arm, cy],
@@ -157,9 +169,23 @@ function drawDotGrid(painter: PagePainter, x: number, y: number, square: number)
 			);
 		}
 	}
-	painter.path(corners, { color: '#404040' });
-	for (const [index, color] of ['#bfbfbf', '#8c8c8c', '#404040'].entries()) {
-		painter.path(crosses[index], { color, stroke: 2 * unit });
+	if (corners.length) painter.path(corners, { color: colors.border });
+	painter.path(crosses[0], { color: colors.dividers, stroke: 2 * unit });
+	const border = borderPt === undefined ? 2 * unit : borderPt * MM_PER_POINT;
+	if (border > 0) {
+		// Edge crosses sit between the lighter dividers and darker corner marks.
+		const edgeColor = [1, 3, 5].reduce((hex, start) => {
+			const corner = Number.parseInt(colors.border.slice(start, start + 2), 16);
+			const divider = Number.parseInt(colors.dividers.slice(start, start + 2), 16);
+			return (
+				hex +
+				Math.floor(corner * 0.4 + divider * 0.6)
+					.toString(16)
+					.padStart(2, '0')
+			);
+		}, '#');
+		painter.path(crosses[1], { color: edgeColor, stroke: border });
+		painter.path(crosses[2], { color: colors.border, stroke: border });
 	}
 }
 
@@ -237,6 +263,8 @@ export interface Drawing {
 	digitFont?: DigitFont;
 	coverArtwork?: CoverArtwork;
 	guides?: boolean;
+	difficulty?: string;
+	createdAt?: string;
 }
 
 export function drawPage(drawing: Drawing, painter: PagePainter): void {
@@ -255,6 +283,52 @@ export function drawPage(drawing: Drawing, painter: PagePainter): void {
 	for (const [side, folio] of pageFolios(plan, puzzlePageCount, index, view).entries()) {
 		const offset = side * width;
 		const contentLeft = offset + edges.left + (plan.booklet && folio % 2 === 1 ? binding : 0);
+		if (!cover) {
+			const date = drawing.createdAt ? new Date(drawing.createdAt) : new Date();
+			const dateParts = [
+				date.getFullYear(),
+				String(date.getMonth() + 1).padStart(2, '0'),
+				String(date.getDate()).padStart(2, '0')
+			];
+			const dateValue =
+				style.dateFormat === 'MM/DD/YYYY'
+					? `${dateParts[1]}/${dateParts[2]}/${dateParts[0]}`
+					: style.dateFormat === 'DD/MM/YYYY'
+						? `${dateParts[2]}/${dateParts[1]}/${dateParts[0]}`
+						: dateParts.join('-');
+			const details = [
+				style.showTitle ? ([style.pageTitle.trim(), style.titleAppearance] as const) : undefined,
+				style.showDifficulty
+					? ([
+							style.difficultyText.replaceAll('{difficulty}', drawing.difficulty ?? ''),
+							style.difficultyAppearance
+						] as const)
+					: undefined,
+				style.showDate ? ([dateValue, style.dateAppearance] as const) : undefined
+			];
+			for (const detail of details) {
+				if (!detail?.[0]) continue;
+				const [value, appearance] = detail;
+				const y =
+					appearance.position === 'top'
+						? Math.max(3, edges.top / 2)
+						: height - Math.max(3, edges.bottom / 2);
+				const x =
+					appearance.align === 'left'
+						? contentLeft
+						: appearance.align === 'right'
+							? contentLeft + innerWidth
+							: contentLeft + innerWidth / 2;
+				painter.text(
+					value,
+					x,
+					y,
+					Math.min(3.2, Math.max(2.2, Math.min(edges.top, edges.bottom) / 3)),
+					appearance.color ?? colors.digits,
+					appearance.align
+				);
+			}
+		}
 		if (guides && innerWidth > 0 && innerHeight > 0)
 			painter.path(rect(contentLeft, edges.top, innerWidth, innerHeight), {
 				color: '#d946ef',
@@ -279,8 +353,8 @@ export function drawPage(drawing: Drawing, painter: PagePainter): void {
 		for (const [i, puzzle] of puzzles(folio - 1 - Number(cover)).entries()) {
 			const { x, y } = puzzlePosition(plan, i, folio, offset);
 			const square = cell / 9;
-			if (style.puzzleStyle) {
-				drawDotGrid(painter, x, y, square);
+			if (style.boardStyle === 'minimal') {
+				drawDotGrid(painter, x, y, square, colors, style.borderPt);
 			} else {
 				if (style.cellGuides === 'lines')
 					painter.path(lines(minorLines, x, y, cell), {
@@ -303,7 +377,7 @@ export function drawPage(drawing: Drawing, painter: PagePainter): void {
 					});
 				}
 			}
-			if (style.puzzleStyle !== 'empty') {
+			if (style.clueStyle !== 'empty') {
 				const digits: Digit[] = [];
 				for (const [row, values] of puzzle.grid.entries()) {
 					for (const [column, value] of values.entries()) {
@@ -317,10 +391,10 @@ export function drawPage(drawing: Drawing, painter: PagePainter): void {
 					}
 				}
 				if (digits.length) {
-					if (style.puzzleStyle === 'dots') {
-						painter.path(digits.flatMap(cluePips), { color: clueColor });
+					if (style.clueStyle === 'dots') {
+						painter.path(digits.flatMap(cluePips), { color: colors.digits });
 					} else {
-						painter.digits(digits, style.puzzleStyle === 'default' ? clueColor : colors.digits);
+						painter.digits(digits, colors.digits);
 					}
 				}
 			}
@@ -386,6 +460,16 @@ export function pageSvgBody(drawing: Drawing): string {
 					: `fill="none" stroke="${color}" stroke-width="${round(items[0].scale * glyphs.stroke)}" stroke-linecap="round" stroke-linejoin="round"`;
 			const commands = items.flatMap((digit) => clonePath(glyphs.paths[digit.value], digit));
 			parts.push(`<path data-digits="" ${paint} d="${svgPath(commands)}"/>`);
+		},
+		text(value, x, y, size, color, align) {
+			const escaped = value
+				.replaceAll('&', '&amp;')
+				.replaceAll('<', '&lt;')
+				.replaceAll('>', '&gt;')
+				.replaceAll('"', '&quot;');
+			parts.push(
+				`<text x="${round(x)}" y="${round(y)}" fill="${color}" font-family="sans-serif" font-size="${round(size)}" text-anchor="${align}">${escaped}</text>`
+			);
 		}
 	});
 	return parts.join('');

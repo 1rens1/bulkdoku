@@ -11,6 +11,7 @@
 	import * as Field from '#lib/components/ui/field/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import * as RadioGroup from '#lib/components/ui/radio-group/index.js';
+	import * as Tooltip from '#lib/components/ui/tooltip/index.js';
 	import { Separator } from '#lib/components/ui/separator/index.js';
 	import type { DownloadFormat } from '#lib/bulkdoku/image-export.js';
 
@@ -19,6 +20,7 @@
 	type PageScope = 'all' | 'current' | 'custom';
 
 	let {
+		class: className,
 		pageCount,
 		pageNumber,
 		mobile = false,
@@ -30,6 +32,7 @@
 		onPrint,
 		onDownload
 	}: {
+		class?: string;
 		pageCount: number;
 		pageNumber: number;
 		mobile?: boolean;
@@ -147,47 +150,59 @@
 	}
 </script>
 
-<div class="flex items-center gap-2">
-	<Button
-		variant="outline"
-		size={compact ? 'sm' : mobile ? 'lg' : 'sm'}
-		class={compact
-			? 'h-9 w-9 justify-center px-0'
-			: mobile
-				? 'h-12 w-12 justify-center'
-				: 'h-10 gap-1.5 px-4'}
-		onclick={onPrint}
-		aria-label={t(m.print)}
-		title={mobile ? t(m.print) : undefined}
-		{disabled}
-	>
-		<Printer class="size-4" />
-		{#if !mobile}<span class="hidden min-[69rem]:inline">{t(m.print)}</span>{/if}
-	</Button>
+<div class={['flex items-center gap-2', className]}>
+	<Tooltip.Root>
+		<Tooltip.Trigger>
+			{#snippet child({ props })}
+				<Button
+					{...props}
+					variant="outline"
+					size={compact ? 'sm' : mobile ? 'lg' : 'sm'}
+					class={compact
+						? 'h-11 w-11 justify-center px-0'
+						: mobile
+							? 'h-12 w-12 justify-center'
+							: 'h-10 gap-1.5 px-4 max-lg:w-11 max-lg:px-0'}
+					onclick={onPrint}
+					aria-label={t(m.print)}
+					{disabled}
+				>
+					<Printer class="size-4" />
+					{#if !mobile}<span class="hidden lg:inline">{t(m.print)}</span>{/if}
+				</Button>
+			{/snippet}
+		</Tooltip.Trigger>
+		<Tooltip.Content>{t(m.print)}</Tooltip.Content>
+	</Tooltip.Root>
 	<div class="flex min-w-0">
-		<Button
-			variant="secondary"
-			size={mobile ? 'lg' : 'sm'}
-			class={compact
-				? 'h-9 gap-1 rounded-r-none px-2 text-xs not-sm:px-1.5'
-				: mobile
-					? 'h-12 gap-2 rounded-r-none px-3 text-[13px]'
-					: 'h-10 gap-1.5 rounded-r-none px-4'}
-			onclick={() => void startDownload()}
-			aria-label={downloading ? t(m.preparing_download) : primaryDownloadLabel}
-			disabled={disabled || !selectedPages?.length || downloading}
-		>
-			<Download
-				class={mobile
-					? compact
-						? 'size-3.5 not-sm:hidden'
-						: 'size-4'
-					: 'size-4 min-[69rem]:hidden'}
-			/>
-			<span class={mobile ? undefined : 'hidden min-[69rem]:inline'}>
-				{downloading ? t(m.preparing) : primaryDownloadLabel}
-			</span>
-		</Button>
+		<Tooltip.Root>
+			<Tooltip.Trigger>
+				{#snippet child({ props })}
+					<Button
+						{...props}
+						variant="secondary"
+						size={mobile ? 'lg' : 'sm'}
+						class={compact
+							? 'h-11 w-11 justify-center rounded-r-none px-0'
+							: mobile
+								? 'h-12 gap-2 rounded-r-none px-3 text-[13px]'
+								: 'h-10 gap-1.5 rounded-r-none px-4 max-lg:w-11 max-lg:px-0'}
+						onclick={() => void startDownload()}
+						data-download-primary
+						aria-label={downloading ? t(m.preparing_download) : primaryDownloadLabel}
+						disabled={disabled || !selectedPages?.length || downloading}
+					>
+						<Download class={mobile ? (compact ? 'size-4' : 'hidden') : 'size-4 lg:hidden'} />
+						<span class={mobile ? (compact ? 'sr-only' : undefined) : 'hidden lg:inline'}>
+							{downloading ? t(m.preparing) : primaryDownloadLabel}
+						</span>
+					</Button>
+				{/snippet}
+			</Tooltip.Trigger>
+			<Tooltip.Content>
+				{downloading ? t(m.preparing_download) : primaryDownloadLabel}
+			</Tooltip.Content>
+		</Tooltip.Root>
 		{#if mobile}
 			<Drawer.Root open={optionsOpen} onOpenChange={handleOptionsOpenChange} direction="bottom">
 				<Drawer.Trigger>
@@ -197,7 +212,7 @@
 							variant="secondary"
 							size={compact ? 'sm' : 'lg'}
 							class={compact
-								? 'h-9 w-9 rounded-l-none border-l border-l-border/60 px-0'
+								? 'h-11 w-11 rounded-l-none border-l border-l-border/60 px-0'
 								: 'h-12 w-10 rounded-l-none border-l border-l-border/60 px-0'}
 							aria-label={t(m.download_options)}
 							{disabled}
@@ -350,7 +365,7 @@
 							size={mobile ? 'sm' : 'lg'}
 							class={mobile
 								? 'h-9 w-9 rounded-l-none border-l border-l-border/60 px-0'
-								: 'h-10 w-10 rounded-l-none border-l border-l-border/60 px-0'}
+								: 'h-10 w-10 rounded-l-none border-l border-l-border/60 px-0 max-lg:w-11'}
 							aria-label={t(m.download_options)}
 							{disabled}
 						>

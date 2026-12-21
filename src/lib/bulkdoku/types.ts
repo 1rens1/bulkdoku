@@ -47,6 +47,12 @@ export interface NumberAppearance {
 	align: 'left' | 'center' | 'right';
 }
 
+export interface PageDetailAppearance {
+	position: 'top' | 'bottom';
+	align: 'left' | 'center' | 'right';
+	color?: string;
+}
+
 export interface PageSettings {
 	density?: PageDensity;
 	rows?: number;
@@ -58,7 +64,8 @@ export interface PageSettings {
 	horizontalGapMm?: number;
 	verticalGapMm?: number;
 	placement: 'top' | 'top-center' | 'center' | 'left' | 'right' | 'bottom';
-	puzzleStyle?: 'default' | 'dots' | 'empty';
+	boardStyle?: 'default' | 'minimal';
+	clueStyle?: 'numbers' | 'dots' | 'empty';
 	font: 'classic' | 'sans' | 'serif' | 'mono' | 'comic' | 'installed';
 	installedFont?: DigitFont;
 	colors: PuzzleColors;
@@ -66,6 +73,15 @@ export interface PageSettings {
 	cellGuides: 'lines' | 'dots' | 'off';
 	puzzleNumbers: boolean;
 	pageNumbers: boolean;
+	showDifficulty: boolean;
+	showDate: boolean;
+	showTitle: boolean;
+	pageTitle: string;
+	difficultyText: string;
+	dateFormat: 'YYYY-MM-DD' | 'MM/DD/YYYY' | 'DD/MM/YYYY';
+	difficultyAppearance: PageDetailAppearance;
+	dateAppearance: PageDetailAppearance;
+	titleAppearance: PageDetailAppearance;
 	puzzleNumberStyle?: NumberAppearance;
 	pageNumberStyle?: NumberAppearance;
 	output: 'pages' | 'booklet';

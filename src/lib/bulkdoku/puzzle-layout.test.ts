@@ -231,15 +231,17 @@ it('keeps the dotted grid across all three styles and changes only the clues', (
 	const grid = Array.from({ length: 9 }, (_, row) =>
 		Uint8Array.of(row + 1, 0, 0, 0, 0, 0, 0, 0, 0)
 	);
-	const styles = ['default', 'dots', 'empty'] as const;
-	const [numbered, dotted, empty] = styles.map((puzzleStyle) => {
+	const styles = ['numbers', 'dots', 'empty'] as const;
+	const [numbered, dotted, empty] = styles.map((clueStyle) => {
 		const layout = normalizePageSettings({
 			...DEFAULT_PAGE_SETTINGS,
-			puzzleStyle,
+			boardStyle: 'minimal',
+			clueStyle,
+			colors: { digits: '#b2b2b2', border: '#404040', dividers: '#bfbfbf', guides: '#cfcfcf' },
 			puzzlesPerPage: 1,
 			pageNumbers: false
 		});
-		expect(layout?.puzzleStyle).toBe(puzzleStyle);
+		expect(layout?.clueStyle).toBe(clueStyle);
 		const book = paginatePuzzles({ ...DEFAULT_SETTINGS, pageCount: 1, layout }, [
 			{ grid, index: 1 }
 		]);

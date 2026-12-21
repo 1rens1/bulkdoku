@@ -1,21 +1,23 @@
 <script lang="ts">
-	import * as m from '#lib/i18n/generated/messages.js';
-	import { getLanguage } from '#lib/i18n/locale.svelte.js';
-	import type { Snippet } from 'svelte';
 	import { formatDimension } from '#lib/bulkdoku/paper-sizes.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
 	import * as InputGroup from '#lib/components/ui/input-group/index.js';
+	import * as m from '#lib/i18n/generated/messages.js';
+	import { getLanguage } from '#lib/i18n/locale.svelte.js';
+	import type { Snippet } from 'svelte';
 
 	const { t } = getLanguage();
 
 	let {
 		label,
+		labelPrefix,
 		value,
 		fallback,
 		unit,
 		min = 0,
 		max,
+		debounce,
 		automatic = false,
 		required = false,
 		error,
@@ -24,11 +26,13 @@
 		onChange
 	}: {
 		label: string;
+		labelPrefix?: Snippet;
 		value?: number;
 		fallback: number;
 		unit?: 'mm' | 'in' | 'pt';
 		min?: number;
 		max: number;
+		debounce?: number;
 		automatic?: boolean;
 		required?: boolean;
 		error?: string;
@@ -38,6 +42,7 @@
 	} = $props();
 	const id = $props.id();
 	let input = $state<HTMLInputElement | null>(null);
+	let debounceTimer: ReturnType<typeof setTimeout> | undefined;
 	const displayed = $derived(value === undefined ? '' : format(value));
 
 	function format(amount: number): string {
@@ -49,6 +54,8 @@
 	}
 
 	function commit(element: HTMLInputElement) {
+		clearTimeout(debounceTimer);
+		debounceTimer = undefined;
 		const raw = element.valueAsNumber;
 		const number = unit === 'in' ? raw * 25.4 : raw;
 		const next = Number.isFinite(number)
@@ -59,6 +66,12 @@
 		// Preserve canonical precision if the user leaves the displayed value alone.
 		if (element.value !== displayed) onChange(next);
 		element.value = next === undefined ? '' : format(next);
+	}
+
+	function scheduleCommit(element: HTMLInputElement) {
+		if (!debounce) return;
+		clearTimeout(debounceTimer);
+		debounceTimer = setTimeout(() => commit(element), debounce);
 	}
 
 	function toggleAutomatic() {
@@ -76,7 +89,10 @@
 
 <Field.Field class="gap-1.5">
 	{#if !hideLabel}<div class={['flex items-center justify-between gap-2', automatic && 'min-h-7']}>
-			<Field.Label for={id}>{label}</Field.Label>
+			<Field.Label for={id} class="gap-0.5">
+				{#if labelPrefix}{@render labelPrefix()}{/if}
+				{label}
+			</Field.Label>
 			{#if automatic}
 				<Button
 					size="sm"
@@ -100,6 +116,8 @@
 			step={unit ? 'any' : 1}
 			value={displayed}
 			placeholder={format(fallback)}
+			oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
+				scheduleCommit(event.currentTarget)}
 			onchange={(event: Event & { currentTarget: HTMLInputElement }) => commit(event.currentTarget)}
 			aria-invalid={error ? true : undefined}
 			aria-describedby={error ? id + '-error' : undefined}
