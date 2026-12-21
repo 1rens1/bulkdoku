@@ -4,6 +4,10 @@
 - **Package Manager**: bun
 - **Add-ons**: prettier, eslint, vitest, tailwindcss, sveltekit-adapter, ai-tools
 
+## Commits
+
+- After completing a coherent change, suggest a concise Conventional Commit title and ask, for example: “Commit this as `fix(web): keep page settings in sync`?” Do this whenever a change is ready to commit; skip it for discussion-only work or incomplete changes.
+
 ---
 
 You are able to use the Svelte MCP server, where you have access to comprehensive Svelte 5 and SvelteKit documentation. Here's how to use the available tools effectively:
