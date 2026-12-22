@@ -1948,10 +1948,15 @@
 	}
 
 	function handlePreviewWheel(event: WheelEvent) {
-		// Keep browser zoom shortcuts available when the pointer is over the preview.
-		if (event.ctrlKey || event.metaKey) return;
-		event.preventDefault();
-		wheelAnimationTimeConstant = 45;
+		const isPinch = event.ctrlKey || event.metaKey;
+		if (isPinch && wheelZoomTarget <= 100) {
+			// Firefox starts a pinch with a tiny negative delta, even when zooming out.
+			const isPinchStart =
+				event.deltaMode === WheelEvent.DOM_DELTA_PIXEL &&
+				event.deltaY >= -0.1 &&
+				(window.visualViewport?.scale ?? 1) > 1;
+			if (event.deltaY > 0 || isPinchStart) return;
+		}
 		const viewport = event.currentTarget as HTMLElement;
 		const delta =
 			event.deltaY *
@@ -1961,8 +1966,15 @@
 					? viewport.clientHeight
 					: 1);
 		const previousZoom = wheelZoomTarget;
+		const nextZoom = Math.max(100, Math.min(1000, previousZoom * getWheelZoomFactor(delta)));
+		if (isPinch && delta > 0 && nextZoom <= 100) {
+			setZoom(100);
+			return;
+		}
+		event.preventDefault();
+		wheelAnimationTimeConstant = isPinch ? 16 : 45;
 		const nextAnchor = getZoomAnchor(viewport, event.clientX, event.clientY);
-		wheelZoomTarget = Math.max(100, Math.min(1000, previousZoom * getWheelZoomFactor(delta)));
+		wheelZoomTarget = nextZoom;
 		if (wheelZoomTarget === 100) {
 			wheelPanTarget = getFitPan(viewport);
 			wheelAnchor = undefined;
@@ -2448,7 +2460,7 @@
 <div class="relative h-svh w-full print:h-auto">
 	<div
 		data-vaul-drawer-wrapper
-		class="flex h-svh min-h-135 w-full flex-col overflow-hidden bg-background text-foreground antialiased [font-optical-sizing:auto] [font-synthesis:none] [text-rendering:optimizeLegibility] not-md:min-h-0 print:h-auto print:min-h-0 print:w-auto print:overflow-visible print:bg-white"
+		class="flex h-svh min-h-135 w-full flex-col overflow-clip bg-background text-foreground antialiased [font-optical-sizing:auto] [font-synthesis:none] [text-rendering:optimizeLegibility] not-md:min-h-0 print:h-auto print:min-h-0 print:w-auto print:overflow-visible print:bg-white"
 	>
 		<header
 			class="z-2 flex h-18 flex-none items-center justify-between border-b border-border bg-background px-7.5 not-md:h-14 not-md:px-2.5 print:hidden"
@@ -3222,7 +3234,7 @@
 				class="relative grid min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_auto_auto] not-md:row-start-1 not-md:h-[calc(100%-var(--settings-pane-height)+0.75rem)] not-md:grid-rows-1"
 				aria-label={t(m.book_preview)}
 			>
-				<div class="relative min-h-0 overflow-hidden bg-secondary">
+				<div class="relative min-h-0 overflow-clip bg-secondary">
 					<VersionWatermark />
 					{#if !settingsReady}
 						<div
@@ -3235,7 +3247,7 @@
 						<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (custom document canvas has arrow, zoom, pan and gesture controls) -->
 						<div
 							class={[
-								'absolute inset-0 grid touch-none place-items-center outline-none select-none not-md:bottom-[4.5rem] focus-visible:shadow-[inset_0_0_0_2px_var(--ring)]',
+								'absolute inset-0 grid touch-pinch-zoom pointer-coarse:touch-none place-items-center outline-none select-none not-md:bottom-[4.5rem] focus-visible:shadow-[inset_0_0_0_2px_var(--ring)]',
 								{ 'cursor-grabbing!': isPanning }
 							]}
 							style:cursor={isPanning ? 'grabbing' : wheelZoomTarget > 100 ? 'grab' : 'zoom-in'}
