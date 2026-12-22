@@ -1,10 +1,23 @@
-# bulkdoku
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="src/lib/assets/brand/logotype-dark.svg" />
+    <img src="src/lib/assets/brand/logotype.svg" alt="bulkdoku" width="226" />
+  </picture>
+</p>
 
-Make printable Sudoku worksheets and folded puzzle books in your browser. Choose a difficulty, fit the puzzles to your paper, and generate up to **1,000 puzzle pages** at a time. No account or server-side generator is needed.
+<p align="center">A fast, customizable Sudoku worksheet and booklet maker that runs in your browser.</p>
 
-[Open bulkdoku](https://bulkdoku.pages.dev/) · [Report an issue](https://github.com/1rens1/bulkdoku/issues)
+<p align="center">
+  <a href="https://bulkdoku.pages.dev"><img src="https://img.shields.io/website?url=https%3A%2F%2Fbulkdoku.pages.dev&label=live%20site" alt="Live site status" /></a>
+  <a href="https://github.com/1rens1/bulkdoku/stargazers"><img src="https://img.shields.io/github/stars/1rens1/bulkdoku?style=flat&label=GitHub%20stars" alt="GitHub stars" /></a>
+  <a href="https://github.com/1rens1/bulkdoku/commits/main"><img src="https://img.shields.io/github/last-commit/1rens1/bulkdoku?label=last%20updated" alt="Last commit" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--only-blue" alt="AGPL-3.0-only license" /></a>
+</p>
 
-<img src="./page-details-preview.png" alt="Weekly Sudoku worksheet with a title, date, difficulty and 35 numbered-clue grids" width="390" />
+<p align="center">
+  <img src="./page-details-preview.png" alt="Generated Sudoku worksheet with title, date, difficulty and puzzle grids" width="420" />
+  <img src="./page-details-controls.png" alt="Mobile page detail controls for puzzle and page numbers, difficulty, date and title" width="250" />
+</p>
 
 ## Make a book
 
