@@ -15,11 +15,27 @@ if (!commitHash) {
 		commitHash = 'unknown';
 	}
 }
+const githubRepository = process.env.GITHUB_REPOSITORY ?? (() => {
+	try {
+		return execSync('git remote get-url origin', { encoding: 'utf8' }).trim();
+	} catch {
+		return '';
+	}
+})();
+const githubSlug = githubRepository
+	.replace(/^git@github\.com:/, '')
+	.replace(/^https?:\/\/github\.com\//, '')
+	.replace(/\.git$/, '')
+	.replace(/\/$/, '');
+const commitUrl = /^[^/]+\/[^/]+$/.test(githubSlug) && commitHash !== 'unknown'
+	? `https://github.com/${githubSlug}/commit/${commitHash}`
+	: '';
 
 export default defineConfig(({ command }) => ({
 	define: {
 		__BUILD_DATE__: JSON.stringify(buildDate),
-		__COMMIT_HASH__: JSON.stringify(commitHash)
+		__COMMIT_HASH__: JSON.stringify(commitHash),
+		__COMMIT_URL__: JSON.stringify(commitUrl)
 	},
 	plugins: [
 		paraglideVitePlugin({

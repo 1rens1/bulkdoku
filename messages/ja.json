@@ -307,7 +307,6 @@
 	"created_by": "作成者",
 	"report_issue": "問題を報告",
 	"build_date": "ビルド日",
-	"commit_hash": "コミット",
 	"development_build": "開発ビルド",
 	"github_repository": "GitHub リポジトリ",
 	"legal_and_attribution": "ライセンスとクレジット",
