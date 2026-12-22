@@ -87,7 +87,7 @@
 	import * as Accordion from '#lib/components/ui/accordion/index.js';
 	import * as m from '#lib/i18n/generated/messages.js';
 	import { getLanguage } from '#lib/i18n/locale.svelte.js';
-	import { thirdPartyNotices } from '#lib/legal/third-party-notices.js';
+
 	import { DIFFICULTIES, DIFFICULTY_LEVELS } from '#lib/sudoku/presets.js';
 	import type { Difficulty } from '#lib/sudoku/types.js';
 	import { localePath } from '#lib/i18n/routing.js';
@@ -193,14 +193,15 @@
 	}
 
 	function logGeneration(message: string) {
+		if (!verboseGeneration) return;
 		const elapsed = ((performance.now() - generationLogStartedAt) / 1000)
 			.toFixed(1)
 			.padStart(6, ' ');
 		const line = `[+${elapsed}s] ${message}`;
 		generationLogEntries = [...generationLogEntries.slice(-199), line];
-		if (verboseGeneration) console.debug(`[bulkdoku] ${line}`);
+		console.debug(`[bulkdoku] ${line}`);
 	}
-	let canGenerate = $state(false);
+
 	let presetsReady = $state(false);
 	let settingsPanel = $state<HTMLElement | null>(null);
 	let generatorImport: Promise<typeof import('#lib/sudoku/pool.js')> | undefined;
@@ -725,20 +726,7 @@
 			.finally(() => {
 				if (!mounted) return;
 				settingsReady = true;
-				void tick().then(() => {
-					alignMobilePreview();
-					let sawLoadingBoard = false;
-					const waitForLoadingBoard = () => {
-						const loading = Boolean(document.querySelector('.loading-board'));
-						if (loading) sawLoadingBoard = true;
-						if (loading || !sawLoadingBoard) {
-							requestAnimationFrame(waitForLoadingBoard);
-						} else if (mounted) {
-							canGenerate = true;
-						}
-					};
-					requestAnimationFrame(waitForLoadingBoard);
-				});
+				void tick().then(alignMobilePreview);
 			});
 
 		const preloadGenerator = () => void loadGenerator().catch(() => {});
@@ -1161,12 +1149,12 @@
 			return;
 		}
 		if (hasPrimaryModifier && event.key === 'Enter' && !event.altKey && !event.shiftKey) {
-			if (!canGenerate || isGenerating || Boolean(draftPlan.problem)) return;
+			if (!settingsReady || isGenerating || Boolean(draftPlan.problem)) return;
 			event.preventDefault();
 			void generate();
 			return;
 		}
-		if (event.key === 'Escape' && isGenerating) {
+		if (event.key === 'Escape' && isGenerating && !savingBook) {
 			event.preventDefault();
 			activeRun?.abort();
 		}
@@ -2536,1345 +2524,1329 @@
 	{/if}
 {/snippet}
 
-<div class="relative h-svh w-full print:h-auto">
-	<div
-		data-vaul-drawer-wrapper
-		class="flex h-svh min-h-135 w-full flex-col overflow-clip bg-background text-foreground antialiased [font-optical-sizing:auto] [font-synthesis:none] [text-rendering:optimizeLegibility] not-md:min-h-0 print:h-auto print:min-h-0 print:w-auto print:overflow-visible print:bg-white"
+<div
+	data-vaul-drawer-wrapper
+	class="relative flex h-svh min-h-135 w-full flex-col overflow-clip bg-background text-foreground antialiased [font-optical-sizing:auto] [font-synthesis:none] [text-rendering:optimizeLegibility] not-md:min-h-0 print:h-auto print:min-h-0 print:w-auto print:overflow-visible print:bg-white"
+>
+	<header
+		class="z-2 flex h-18 flex-none items-center justify-between border-b border-border bg-background px-7.5 not-md:h-14 not-md:px-2.5 print:hidden"
 	>
-		<header
-			class="z-2 flex h-18 flex-none items-center justify-between border-b border-border bg-background px-7.5 not-md:h-14 not-md:px-2.5 print:hidden"
-		>
-			<div class="flex min-w-0 items-center gap-2">
-				<!-- eslint-disable svelte/no-navigation-without-resolve -- localePath resolves the route -->
-				<a
-					href={localePath(language.locale)}
-					class="flex items-center text-foreground no-underline"
-					aria-label={t(m.bulkdoku_home)}
-				>
-					<Logotype class="h-7 w-auto not-md:h-4" title="bulkdoku" />
-				</a>
-				<!-- eslint-enable svelte/no-navigation-without-resolve -->
-				<MoreActions
-					includeTheme
-					triggerClass="not-md:flex hidden h-11 w-11"
-					onAbout={() => (appInfoOpen = true)}
-				/>
-			</div>
-			<div class="flex items-center gap-1.5">
-				<div class="flex items-center gap-1 not-md:hidden">
-					<Tooltip.Root>
-						<Tooltip.Trigger>
-							{#snippet child({ props })}
-								<Button
-									{...props}
-									variant="ghost"
-									size="icon-sm"
-									aria-label="About bulkdoku"
-									onclick={() => (appInfoOpen = true)}
-								>
-									<Info class="size-4" aria-hidden="true" />
-								</Button>
-							{/snippet}
-						</Tooltip.Trigger>
-						<Tooltip.Content>About</Tooltip.Content>
-					</Tooltip.Root>
-					<Tooltip.Root>
-						<Tooltip.Trigger>
-							{#snippet child({ props })}
-								<Button
-									{...props}
-									href="https://github.com/1rens1/bulkdoku"
-									target="_blank"
-									rel="noreferrer"
-									variant="ghost"
-									size="sm"
-									aria-label={t(m.github_repository_new_tab)}
-								>
-									<Icon icon={github} class="size-4" aria-hidden="true" />
-									<ArrowUpRight class="size-4" aria-hidden="true" />
-								</Button>
-							{/snippet}
-						</Tooltip.Trigger>
-						<Tooltip.Content>{t(m.open_github_repository)}</Tooltip.Content>
-					</Tooltip.Root>
-					<LanguageToggle />
-					<ThemeToggle />
-				</div>
-
-				{#if isMobilePreview}
-					<div class="flex items-center gap-1.5 not-sm:gap-1">
-						<DownloadActions
-							pageCount={exportPageCount}
-							pageNumber={exportPageNumber}
-							mobile
-							compact={isCompactHeader}
-							disabled={!completed}
-							booklet={completedPlan?.booklet ?? false}
-							bind:pageScope={exportPageScope}
-							bind:customPageRange={exportCustomPageRange}
-							onPrint={printBook}
-							onDownload={downloadBook}
-						/>
-					</div>
-				{/if}
-			</div>
-		</header>
-		<main
-			style={`--settings-pane-height: ${settingsPaneSize}%`}
-			class="relative grid min-h-0 flex-1 grid-cols-[320px_minmax(0,1fr)] not-md:grid-cols-1 not-md:grid-rows-1 md:max-[50rem]:grid-cols-[288px_minmax(0,1fr)] print:hidden"
-		>
-			<aside
-				{@attach attachSettingsPanelBoundary}
-				class="relative flex min-h-0 flex-col border-r border-border bg-background not-md:absolute not-md:inset-x-0 not-md:bottom-0 not-md:z-20 not-md:h-(--settings-pane-height) not-md:rounded-t-xl not-md:border-t not-md:border-r-0"
-				aria-label={t(m.book_settings)}
+		<div class="flex min-w-0 items-center gap-2">
+			<!-- eslint-disable svelte/no-navigation-without-resolve -- localePath resolves the route -->
+			<a
+				href={localePath(language.locale)}
+				class="flex items-center text-foreground no-underline"
+				aria-label={t(m.bulkdoku_home)}
 			>
-				<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (keyboard-operable splitter control) -->
-				<div
-					role="separator"
-					aria-label={t(m.resize_preview_and_settings)}
-					aria-orientation="horizontal"
-					aria-valuemin="40"
-					aria-valuemax="66"
-					aria-valuenow={settingsPaneSize}
-					tabindex="0"
-					class="group mx-auto hidden h-8 w-25 flex-none cursor-row-resize touch-none place-items-center rounded-md pt-3 not-md:grid"
-					onpointerdown={startSettingsResize}
-					onpointermove={moveSettingsResize}
-					onpointerup={stopSettingsResize}
-					onpointercancel={stopSettingsResize}
-					onkeydown={handleSettingsResizeKeydown}
-				>
-					<span
-						class="h-1.5 w-full rounded-full bg-muted-foreground/30 group-active:bg-muted-foreground/55"
-					></span>
-				</div>
-				<div class="flex min-h-0 flex-1 flex-col">
-					<div
-						data-settings-scroll
-						class="min-h-0 flex-1 overflow-y-auto px-6 pt-6 pb-6 [overflow-anchor:none] not-md:px-4 not-md:pt-0 not-md:pb-3"
-					>
-						<div class="flex min-w-0 items-center justify-between gap-1">
-							<h1 class="m-0 flex min-w-0 flex-1 items-center text-lg font-bold">
-								{#if !presetsReady}
-									<div class="grid h-10 w-28 items-center" role="status">
-										<div
-											class="h-7 w-full rounded-md bg-muted motion-safe:animate-settings-shimmer motion-safe:bg-[linear-gradient(105deg,var(--muted)_30%,var(--background)_50%,var(--muted)_70%)] motion-safe:bg-size-[220%_100%]"
-											aria-hidden="true"
-										></div>
-										<span class="sr-only">{t(m.loading_profiles)}</span>
-									</div>
-								{:else if selectedPreset && editingPresetId === selectedPreset.id}
-									<Input
-										bind:ref={presetNameInput}
-										bind:value={presetNameDraft}
-										aria-label={t(m.profile_name)}
-										maxlength={60}
-										onblur={commitPresetRename}
-										onkeydown={handlePresetNameKeydown}
-										class="h-9 max-w-64 font-bold"
-									/>
-								{:else}
-									{#if isMobilePreview}
-										<Drawer.Root
-											bind:open={presetMenuOpen}
-											direction="bottom"
-											scrollLockTimeout={0}
-										>
-											<Drawer.Trigger>
-												{#snippet child({ props })}
-													{@render presetSelectorButton(props as PresetTriggerProps)}
-												{/snippet}
-											</Drawer.Trigger>
-											<Drawer.Content
-												showHandle={false}
-												aria-label={t(m.choose_a_profile)}
-												class="h-[70dvh] max-h-[80dvh] gap-0 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
-												onkeydown={(event: KeyboardEvent) => {
-													if (event.target instanceof HTMLInputElement)
-														stopPresetSearchMenuKeys(event);
-												}}
-											>
-												<div class="flex h-full min-h-0 flex-1 flex-col">
-													{@render presetOptions()}
-													<Drawer.NestedRoot bind:open={presetItemActionsOpen} direction="bottom">
-														<Drawer.Content
-															showHandle={false}
-															class="gap-1 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
-														>
-															{#if presetItemActionTarget}
-																<Drawer.Header class="px-1 pb-2 text-left">
-																	<Drawer.Title class="truncate">
-																		{presetItemActionTarget.name}
-																	</Drawer.Title>
-																</Drawer.Header>
-																{@render presetActionItems(presetItemActionTarget, true)}
-																<Button
-																	variant="outline"
-																	class="mt-1 h-11 w-full"
-																	onclick={closePresetItemActions}
-																>
-																	{t(m.cancel)}
-																</Button>
-															{/if}
-														</Drawer.Content>
-													</Drawer.NestedRoot>
-												</div>
-											</Drawer.Content>
-										</Drawer.Root>
-									{:else}
-										<Popover.Root open={presetMenuOpen} onOpenChange={handlePresetComboOpenChange}>
-											<Popover.Trigger>
-												{#snippet child({ props })}
-													{@render presetSelectorButton(props as PresetTriggerProps)}
-												{/snippet}
-											</Popover.Trigger>
-											<Popover.Content
-												align="center"
-												alignOffset={presetMenuAlignOffset}
-												collisionBoundary={settingsPanel}
-												onkeydowncapture={handlePresetComboReorder}
-												collisionPadding={16}
-												class="w-[var(--bits-popover-content-available-width)] gap-0 overflow-hidden rounded-lg p-px ring-1 ring-foreground/5 ring-inset dark:ring-foreground/10"
-											>
-												{#if userPresets.length > 0}
-													<Command.Root
-														bind:value={presetComboValue}
-														shouldFilter={false}
-														disablePointerSelection={presetComboReorderId !== null}
-														class="min-h-0 rounded-lg **:data-[slot=command-item]:rounded-md **:data-[slot=input-group]:rounded-md"
-													>
-														{#if userPresets.length > 1}
-															<Command.Input
-																bind:value={presetSearch}
-																placeholder={t(m.search_profiles_placeholder)}
-																aria-label={t(m.search_profiles)}
-															/>
-														{/if}
-														<Command.List
-															id="preset-combobox-options"
-															bind:ref={presetComboList}
-															class="max-h-[min(24rem,60dvh)] overscroll-contain"
-															data-preset-list
-														>
-															<Command.Viewport>
-																{#if userPresets.length > 0}
-																	<Command.Empty>{t(m.no_profiles_found)}</Command.Empty>
-																{/if}
-																{#each filteredUserPresets as preset (preset.id)}
-																	<div
-																		role="presentation"
-																		data-preset-id={preset.id}
-																		class={[
-																			'group relative flex items-center rounded-md focus-within:bg-accent hover:bg-accent',
-																			{
-																				'relative z-10': draggingPresetId === preset.id,
-																				'bg-accent': draggingPresetId === preset.id,
-																				'transition-transform duration-150':
-																					draggingPresetId !== null &&
-																					draggingPresetId !== preset.id
-																			}
-																		]}
-																		style:transform={presetRowTransform(preset.id)}
-																		animate:flip={{
-																			duration: prefersReducedMotion.current ? 0 : 140
-																		}}
-																		oncontextmenu={(event) =>
-																			handlePresetRowContextMenu(event, preset.id)}
-																	>
-																		<Command.Item
-																			value={preset.id}
-																			data-checked={selectedPresetId === preset.id}
-																			class={[
-																				'group relative min-w-0 flex-1 touch-none focus:bg-transparent',
-																				draggingPresetId ? 'cursor-grabbing' : 'cursor-pointer',
-																				selectedPresetId === preset.id ? 'pr-3' : 'pr-10'
-																			]}
-																			aria-current={selectedPresetId === preset.id
-																				? 'true'
-																				: undefined}
-																			aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
-																			onpointerdown={(event: PointerEvent) =>
-																				beginPresetPointerGesture(event, preset.id)}
-																			onpointermove={(event: PointerEvent) =>
-																				updatePresetDrag(event)}
-																			onpointerup={finishPresetDrag}
-																			onpointercancel={finishPresetDrag}
-																			onSelect={() => {
-																				if (suppressPresetSelection || draggingPresetId) return;
-																				selectPreset(preset);
-																			}}
-																		>
-																			<span class="min-w-0 flex-1 truncate">{preset.name}</span>
-																			{#if selectedPresetId !== preset.id}
-																				<DropdownMenu.Root
-																					open={presetRowActionsOpenId === preset.id}
-																					onOpenChange={(open) => {
-																						if (open) presetRowActionsOpenId = preset.id;
-																						else if (presetRowActionsOpenId === preset.id)
-																							presetRowActionsOpenId = null;
-																					}}
-																				>
-																					<DropdownMenu.Trigger>
-																						{#snippet child({
-																							props
-																						}: {
-																							props: PresetTriggerProps;
-																						})}
-																							<Button
-																								{...props}
-																								variant="ghost"
-																								size="icon"
-																								class="absolute top-1/2 right-1 z-10 size-8 -translate-y-1/2 text-muted-foreground opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
-																								aria-label={t(m.actions_for_name, {
-																									name: preset.name
-																								})}
-																								disabled={isGenerating}
-																								onpointerdown={(event: PointerEvent) => {
-																									event.stopPropagation();
-																									props.onpointerdown?.(event);
-																								}}
-																								onclick={(event: MouseEvent) =>
-																									event.stopPropagation()}
-																							>
-																								<Ellipsis class="size-4" aria-hidden="true" />
-																							</Button>
-																						{/snippet}
-																					</DropdownMenu.Trigger>
-																					<DropdownMenu.Content align="end" class="w-48">
-																						{@render presetActionItems(preset, false)}
-																					</DropdownMenu.Content>
-																				</DropdownMenu.Root>
-																			{/if}
-																		</Command.Item>
-																	</div>
-																{/each}
-															</Command.Viewport>
-														</Command.List>
-													</Command.Root>
-												{/if}
-												<div
-													class={userPresets.length > 0
-														? 'border-t border-border/60 p-1.5'
-														: 'p-1.5'}
-												>
-													<Button
-														variant="ghost"
-														class="h-9 w-full justify-start gap-2 px-3"
-														disabled={isGenerating}
-														onclick={() => void createPreset()}
-													>
-														<Plus class="size-4" aria-hidden="true" />
-														{t(m.create_new_profile)}
-													</Button>
-												</div>
-											</Popover.Content>
-										</Popover.Root>
-									{/if}
-								{/if}
-							</h1>
-							{#if isMobilePreview}
-								<Drawer.Root bind:open={presetActionsOpen} direction="bottom">
-									<Drawer.Trigger>
-										{#snippet child({ props })}
-											{@render profileActionsTrigger(props as PresetTriggerProps)}
-										{/snippet}
-									</Drawer.Trigger>
-									<Drawer.Content
-										showHandle={false}
-										class="gap-1 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
-									>
-										{#if selectedPreset}
-											<Drawer.Header class="px-1 pb-2 text-left">
-												<Drawer.Title class="truncate">{selectedPreset.name}</Drawer.Title>
-											</Drawer.Header>
-											{@render presetActionItems(selectedPreset, true)}
-											<Button
-												variant="ghost"
-												class="h-12 w-full justify-start gap-3 px-3"
-												onclick={() => preparePresetConfirmation('reset')}
-											>
-												<RotateCcw class="size-4" aria-hidden="true" />
-												{t(m.restore_default_settings)}
-											</Button>
-										{:else}
-											<Button
-												variant="ghost"
-												class="h-12 w-full justify-start gap-3 px-3"
-												onclick={() => profileFileInput?.click()}
-											>
-												<ImportIcon class="size-4" aria-hidden="true" />
-												{t(m.import_profile_json)}
-											</Button>
-											<Button
-												variant="ghost"
-												class="h-12 w-full justify-start gap-3 px-3"
-												onclick={() => preparePresetConfirmation('reset')}
-											>
-												<RotateCcw class="size-4" aria-hidden="true" />
-												{t(m.restore_default_settings)}
-											</Button>
-										{/if}
-									</Drawer.Content>
-								</Drawer.Root>
-							{:else}
-								<DropdownMenu.Root bind:open={presetActionsOpen}>
-									<DropdownMenu.Trigger>
-										{#snippet child({ props })}
-											{@render profileActionsTrigger(props as PresetTriggerProps)}
-										{/snippet}
-									</DropdownMenu.Trigger>
-									<DropdownMenu.Content align="end" class="w-56">
-										{#if selectedPreset}
-											{@render presetActionItems(selectedPreset, false)}
-											<DropdownMenu.Separator />
-											<DropdownMenu.Item onSelect={() => preparePresetConfirmation('reset')}>
-												<RotateCcw class="size-4" aria-hidden="true" />
-												{t(m.restore_default_settings)}
-											</DropdownMenu.Item>
-										{:else}
-											<DropdownMenu.Item onSelect={() => profileFileInput?.click()}>
-												<ImportIcon class="size-4" aria-hidden="true" />
-												{t(m.import_profile_json)}
-											</DropdownMenu.Item>
-											<DropdownMenu.Separator />
-											<DropdownMenu.Item onSelect={() => preparePresetConfirmation('reset')}>
-												<RotateCcw class="size-4" aria-hidden="true" />
-												{t(m.restore_default_settings)}
-											</DropdownMenu.Item>
-										{/if}
-									</DropdownMenu.Content>
-								</DropdownMenu.Root>
-							{/if}
-						</div>
-						{#if settingsReady}
-							<Field.Group
-								class="mt-5 gap-5 not-md:grid not-md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] not-md:gap-x-4 not-md:gap-y-4.5 max-[480px]:grid-cols-[max-content_minmax(0,1fr)]"
+				<Logotype class="h-7 w-auto not-md:h-4" title="bulkdoku" />
+			</a>
+			<!-- eslint-enable svelte/no-navigation-without-resolve -->
+			<MoreActions
+				includeTheme
+				triggerClass="not-md:flex hidden h-11 w-11"
+				onAbout={() => (appInfoOpen = true)}
+			/>
+		</div>
+		<div class="flex items-center gap-1.5">
+			<div class="flex items-center gap-1 not-md:hidden">
+				<Tooltip.Root>
+					<Tooltip.Trigger>
+						{#snippet child({ props })}
+							<Button
+								{...props}
+								variant="ghost"
+								size="icon-sm"
+								aria-label="About bulkdoku"
+								onclick={() => (appInfoOpen = true)}
 							>
-								<Field.Field class={fieldRowClass}>
-									<Field.Label for="page-count">{t(m.page_count)}</Field.Label>
-									<CountInput
-										id="page-count"
-										label={t(m.page_count_lowercase)}
-										value={settings.pageCount}
-										max={liftPageLimit ? Number.MAX_SAFE_INTEGER : MAX_PAGE_COUNT}
-										disabled={isGenerating}
-										onChange={(count: number) => {
-											settings.pageCount = count;
-											persistSettings();
-										}}
-									/>
-								</Field.Field>
-								<Field.Field class={fieldRowClass}>
-									<Field.Label for="difficulty">{t(m.difficulty)}</Field.Label>
-									<Select.Root
-										type="single"
-										bind:value={settings.difficulty}
-										onValueChange={persistSettings}
-										disabled={isGenerating}
-									>
-										<Select.Trigger
-											id="difficulty"
-											class="w-full data-[size=default]:h-11.5 not-md:data-[size=default]:h-12"
-										>
-											{t(difficultyMessages[settings.difficulty])}
-										</Select.Trigger>
-										<Select.Content>
-											{#each DIFFICULTY_LEVELS as level, index (level)}
-												{@const preset = DIFFICULTIES[level]}
-												<Select.Item
-													value={level}
-													label={t(difficultyMessages[level])}
-													showSelectedCheck={false}
-													class="pr-3"
-												>
-													<span
-														class="grid w-full grid-cols-[minmax(0,1fr)_5.25rem] items-center gap-x-3 whitespace-normal"
-													>
-														<span class="grid min-w-0 gap-1">
-															<span class="inline-flex items-center gap-1.5 font-semibold">
-																{t(difficultyMessages[level])}
-																{#if settings.difficulty === level}
-																	<Check class="size-3.5 shrink-0" aria-hidden="true" />
-																{/if}
-															</span>
-															<span class="text-xs leading-snug text-muted-foreground">
-																{t(techniqueLabels[level])}
-															</span>
-														</span>
-														<span class="flex flex-col items-end gap-1.5">
-															<span class="flex gap-1" aria-hidden="true">
-																{#each DIFFICULTY_LEVELS as step, position (step)}
-																	<span
-																		class="h-1.5 w-3.5 rounded-full {position <= index
-																			? difficultyToneClasses[preset.color]
-																			: 'bg-muted-foreground/20'}"
-																	></span>
-																{/each}
-															</span>
-															<span class="text-right text-xs text-muted-foreground tabular-nums">
-																{t(m.min_max_clues, {
-																	min: preset.minClues,
-																	max: preset.maxClues
-																})}
-															</span>
-														</span>
-													</span>
-												</Select.Item>
-											{/each}
-										</Select.Content>
-									</Select.Root>
-								</Field.Field>
-								<Field.Field class={fieldRowClass}>
-									<Field.Label for="paper-size">{t(m.paper_size)}</Field.Label>
-									<Popover.Root bind:open={paperSizePickerOpen}>
-										<Popover.Trigger
-											id="paper-size"
-											role="combobox"
-											aria-label={t(m.paper_size_size, { size: customPaperSizeTriggerLabel })}
-											disabled={isGenerating}
-											class="flex h-11.5 w-full min-w-0 items-center justify-between gap-1.5 rounded-md border border-transparent bg-input/50 px-3 py-2 text-sm whitespace-nowrap transition-[color,box-shadow,background-color] outline-none not-md:h-12 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
-										>
-											<span class="truncate">{customPaperSizeTriggerLabel}</span>
-											<ChevronDown
-												class="pointer-events-none size-4 shrink-0 text-muted-foreground"
-											/>
-										</Popover.Trigger>
-										<Popover.Content
-											class="max-h-(--bits-popover-content-available-height) w-(--bits-popover-anchor-width) gap-0 overflow-hidden rounded-lg p-px ring-1 ring-foreground/5 ring-inset dark:ring-foreground/10"
-											onCloseAutoFocus={(event: Event) => {
-												if (customPaperSizeDialogOpen) event.preventDefault();
-											}}
-										>
-											<Command.Root
-												class="min-h-0 rounded-none **:data-[slot=command-item]:rounded-md **:data-[slot=input-group]:rounded-md"
-											>
-												<Command.Input
-													placeholder={t(m.search_paper_sizes_placeholder)}
-													aria-label={t(m.search_paper_sizes)}
-												/>
-												<Command.List class="min-h-0 overscroll-contain">
-													<Command.Empty>{t(m.no_paper_sizes_found)}</Command.Empty>
-													{#each PAPER_SIZE_GROUPS as group (group.label)}
-														<Command.Group
-															heading={group.label
-																? t(paperSizeGroupMessages[group.label])
-																: undefined}
-															class="p-0"
-														>
-															{#each group.sizes as size (size.value)}
-																<Command.Item
-																	value={size.value}
-																	keywords={[
-																		size.description,
-																		...(size.value === 'Statement' ? [t(m.half_letter)] : []),
-																		...(group.label
-																			? [group.label, t(paperSizeGroupMessages[group.label])]
-																			: [])
-																	]}
-																	data-checked={settings.paperSize === size.value}
-																	onSelect={() => selectPaperSize(size.value)}
-																>
-																	<span class="grid min-w-0 gap-1">
-																		<span class="font-semibold">{size.value}</span>
-																		<span class="text-xs leading-snug text-muted-foreground">
-																			{size.value === 'Statement'
-																				? size.description.replace('Half Letter', t(m.half_letter))
-																				: size.description}
-																		</span>
-																	</span>
-																</Command.Item>
-															{/each}
-														</Command.Group>
-													{/each}
-													<Command.Item
-														value="Custom"
-														keywords={[t(m.custom)]}
-														data-checked={settings.paperSize === 'Custom'}
-														onSelect={() => selectPaperSize('Custom')}
-													>
-														<span class="grid min-w-0 gap-1">
-															<span class="font-semibold">{t(m.custom)}</span>
-															<span class="text-xs leading-snug text-muted-foreground">
-																{customPaperDimensionsLabel}
-																{t(m.click_to_edit)}
-															</span>
-														</span>
-													</Command.Item>
-												</Command.List>
-											</Command.Root>
-										</Popover.Content>
-									</Popover.Root>
-								</Field.Field>
-								<Field.Field class={fieldRowClass}>
-									<Field.Title id="page-orientation-label">{t(m.orientation)}</Field.Title>
-									<ToggleGroup.Root
-										type="single"
-										bind:value={
-											() => (draftPlan.booklet ? 'landscape' : settings.orientation),
-											(value) => {
-												if (value !== 'portrait' && value !== 'landscape') return;
-												settings.orientation = value;
-												persistSettings();
-											}
-										}
-										disabled={isGenerating || draftPlan.booklet}
-										aria-labelledby="page-orientation-label"
-										spacing={1}
-										class="h-11.5 w-full gap-1 rounded-md border border-transparent bg-input/50 p-1 not-md:h-12 data-disabled:bg-muted"
-									>
-										<ToggleGroup.Item value="portrait" class={orientationItemClass}>
-											<span class="flex items-center justify-center gap-2">
-												<RectangleVertical class="size-4" aria-hidden="true" />
-												{t(m.portrait)}
-											</span>
-										</ToggleGroup.Item>
-										<ToggleGroup.Item value="landscape" class={orientationItemClass}>
-											<span class="flex items-center justify-center gap-2">
-												<RectangleHorizontal class="size-4" aria-hidden="true" />
-												{t(m.landscape)}
-											</span>
-										</ToggleGroup.Item>
-									</ToggleGroup.Root>
-								</Field.Field>
-							</Field.Group>
-							<PageLayoutSettings
-								layout={pageSettings}
-								plan={draftPlan}
-								{guides}
-								unit={customUnit}
-								disabled={isGenerating}
-								onChange={setPageSettings}
-								onGuidesChange={(value: boolean) => (guides = value)}
-								onUnitChange={setCustomUnit}
-							/>
-						{:else}
-							<div
-								class="mt-5 grid gap-5 not-md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] not-md:gap-x-4 not-md:gap-y-4.5 max-[480px]:grid-cols-[max-content_minmax(0,1fr)]"
-								aria-hidden="true"
-							>
-								{#each [m.page_count, m.difficulty, m.paper_size, m.orientation] as label (label)}
-									<div
-										class="grid gap-2 not-md:col-span-2 not-md:grid-cols-subgrid not-md:items-center not-md:gap-y-0"
-									>
-										<span class="text-sm font-medium">{t(label)}</span>
-										<div
-											class="h-11.5 rounded-md bg-muted not-md:h-12 motion-safe:animate-settings-shimmer motion-safe:bg-[linear-gradient(105deg,var(--muted)_30%,var(--background)_50%,var(--muted)_70%)] motion-safe:bg-size-[220%_100%]"
-										></div>
-									</div>
-								{/each}
-							</div>
-						{/if}
-					</div>
-
-					{#if isGenerating && showProgressStatus}
-						<div
-							class="grid min-w-0 gap-1.5 border-b border-border px-6 py-3 tabular-nums not-md:px-4"
-						>
-							<div class="flex min-w-0 items-center gap-2">
-								<div class="grid min-w-0 flex-1 gap-1.5">
-									{#if stage === 'preparing'}
-										<p class="text-sm" role="status">{t(m.preparing_generator)}</p>
-									{:else if stage === 'generating'}
-										<div class="grid grid-cols-[1fr_auto] items-baseline gap-x-2">
-											<span>
-												<NumberFlow
-													locales={language.locale}
-													value={progress.completed}
-													format={{ useGrouping: true }}
-												/>
-											</span>
-											<span class="text-right">{formatEta(etaSeconds)}</span>
-											<span class="text-xs text-muted-foreground">
-												/ <NumberFlow
-													locales={language.locale}
-													value={progress.total}
-													format={{ useGrouping: true }}
-												/>
-												{t(m.puzzles)}
-											</span>
-											<span class="text-right text-xs text-muted-foreground">
-												{puzzlesPerSec}{t(m.per_second)}
-											</span>
-										</div>
-										<Progress
-											value={progress.completed}
-											max={progress.total}
-											class="h-2 motion-reduce:**:data-[slot=progress-indicator]:transition-none"
-											aria-label={t(m.puzzles_generated)}
-										/>
-									{:else}
-										<p class="text-sm" role="status">{t(m.building_pdf)}</p>
-										<Progress
-											value={pdfProgress.completed}
-											max={pdfProgress.total}
-											class="h-2 motion-reduce:**:data-[slot=progress-indicator]:transition-none"
-											aria-label={t(m.pdf_built)}
-										/>
-									{/if}
-								</div>
-								{#if stage !== 'pdf'}
-									<Button
-										variant="ghost"
-										size="icon-sm"
-										class="shrink-0 rounded-full"
-										aria-label={t(m.cancel_generation)}
-										disabled={savingBook}
-										onclick={() => activeRun?.abort()}
-									>
-										<X size={16} />
-									</Button>
-								{/if}
-							</div>
-						</div>
-					{:else if generationNotice}
-						<div
-							role="status"
-							aria-live="polite"
-							transition:fly={{ y: 8, duration: prefersReducedMotion.current ? 0 : 180 }}
-							class="grid min-w-0 gap-1.5 border-b border-border px-6 py-3 tabular-nums not-md:flex not-md:flex-wrap not-md:items-center not-md:gap-x-2 not-md:gap-y-1 not-md:px-4"
-						>
-							{#if generationNotice.status === 'complete'}
-								{@const difficultyColor = DIFFICULTIES[generationNotice.difficulty].color}
-								<div class="flex min-w-0 items-center gap-2 not-md:shrink-0">
-									<span
-										class="grid size-5 shrink-0 place-items-center rounded-full bg-emerald-600/10 text-emerald-700 dark:text-emerald-300"
-										aria-hidden="true"
-									>
-										<Check size={13} />
-									</span>
-									<p class="min-w-0 truncate text-sm font-medium">
-										<NumberFlow
-											locales={language.locale}
-											value={generationNotice.puzzleCount}
-											format={{ useGrouping: true }}
-										/>
-										{t(m.puzzles_generated_count)}
-									</p>
-								</div>
-								<div
-									class="ml-7 flex min-w-0 flex-wrap gap-1.5 text-xs not-md:ml-auto not-md:w-max not-md:shrink-0 not-md:flex-nowrap"
-								>
-									<span
-										class="inline-flex h-5.5 items-center rounded-full border px-2 font-medium {difficultyBadgeClasses[
-											difficultyColor
-										]}"
-									>
-										{t(difficultyMessages[generationNotice.difficulty])}
-									</span>
-									<span
-										class="inline-flex h-5.5 items-center rounded-full border border-border bg-transparent px-2 text-muted-foreground"
-									>
-										{t(generationNotice.pageCount === 1 ? m.count_page : m.count_pages, {
-											count: generationNotice.pageCount
-										})}
-									</span>
-									<span
-										class="inline-flex h-5.5 items-center rounded-full border border-border bg-transparent px-2 text-muted-foreground"
-									>
-										{formatDuration(generationNotice.durationMs)}
-									</span>
-								</div>
-							{:else}
-								<div class="flex min-w-0 items-center gap-2">
-									<span
-										class="grid size-5 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground"
-										aria-hidden="true"
-									>
-										<Ban size={13} />
-									</span>
-									<p class="min-w-0 truncate text-sm font-medium">{t(m.generation_canceled)}</p>
-								</div>
-							{/if}
-						</div>
-					{:else}
-						<Separator />
-					{/if}
-					<div class="flex flex-none items-center px-6 py-3 not-md:px-4 md:h-17.5">
-						<Button
-							size="lg"
-							class={[
-								'w-full not-md:h-13.5 not-md:text-[15px]',
-								{
-									'pointer-events-none opacity-50':
-										!canGenerate || isGenerating || Boolean(draftPlan.problem)
-								}
-							]}
-							aria-disabled={!canGenerate || isGenerating || Boolean(draftPlan.problem)}
-							tabindex={!canGenerate || isGenerating || Boolean(draftPlan.problem) ? -1 : undefined}
-							onclick={() => {
-								if (canGenerate && !isGenerating && !draftPlan.problem) void generate();
-							}}
-							disabled={!canGenerate || isGenerating || Boolean(draftPlan.problem)}
-						>
-							{isGenerating ? t(m.generating) : t(m.generate)}
-						</Button>
-					</div>
-				</div>
-			</aside>
-			<section
-				class="relative grid min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_auto_auto] not-md:row-start-1 not-md:h-[calc(100%-var(--settings-pane-height)+0.75rem)] not-md:grid-rows-1"
-				aria-label={t(m.book_preview)}
-			>
-				<div class="relative min-h-0 overflow-clip bg-secondary">
-					<VersionWatermark />
-					{#if !settingsReady}
-						<div
-							class="absolute inset-0 grid place-items-center"
-							transition:fade={{ duration: prefersReducedMotion.current ? 0 : 200 }}
-						>
-							<LoadingScreen />
-						</div>
-					{:else}
-						<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (custom document canvas has arrow, zoom, pan and gesture controls) -->
-						<div
-							class={[
-								'absolute inset-0 grid touch-pinch-zoom place-items-center outline-none select-none not-md:bottom-[4.5rem] focus-visible:shadow-[inset_0_0_0_2px_var(--ring)] pointer-coarse:touch-none',
-								{ 'cursor-grabbing!': isPanning }
-							]}
-							style:cursor={isPanning ? 'grabbing' : wheelZoomTarget > 100 ? 'grab' : 'zoom-in'}
-							transition:fade={{ duration: prefersReducedMotion.current ? 0 : 200 }}
-							data-preview-viewport
-							tabindex="0"
-							role="application"
-							aria-label={t(m.document_preview_scroll_to_zoom_around_the_pointer)}
-							onpointerdown={handlePreviewPointerDown}
-							onpointermove={handlePreviewPointerMove}
-							onpointerup={handlePreviewPointerUp}
-							onpointercancel={handlePreviewPointerUp}
-							onwheel={handlePreviewWheel}
-							ondblclick={handlePreviewDoubleClick}
-							onclick={handlePreviewClick}
-							onkeydown={handlePreviewKeydown}
-						>
-							<div class="@container-size absolute inset-0 grid place-items-center">
-								<div
-									class="paper-wrap relative aspect-(--paper-ratio) w-[min(94%,calc((100svh-180px)*var(--paper-ratio-value)))] supports-[width:1cqh]:w-[min(94cqw,calc(94cqh*var(--paper-ratio-value)))]"
-									style={`--paper-ratio: ${paperRatio}; --paper-ratio-value: ${paperRatioValue}`}
-									data-mobile-fit-width={isMobilePreview}
-								>
-									<button
-										class="absolute rounded-none bg-white shadow-md"
-										style:width={`${previewRenderZoom}%`}
-										style:height={`${previewRenderZoom}%`}
-										style:left={`${previewRenderOffset}%`}
-										style:top={`${previewRenderOffset}%`}
-										style:transform={`translate(${pan.x}px, ${pan.y}px) scale(${zoom / previewRenderZoom})`}
-										style:will-change={zoom !== previewRenderZoom ? 'transform' : undefined}
-										style:cursor="inherit"
-										aria-label={zoom > 100
-											? isMobilePreview
-												? t(m.fit_width_to_preview)
-												: t(m.fit_page_to_preview)
-											: t(m.zoom_in_on_page)}
-									>
-										<PreviewPage drawing={previewDrawing} />
-									</button>
-								</div>
-							</div>
-						</div>
-						{#if draftPlan.problem}
-							<p
-								class="pointer-events-none absolute inset-x-2 top-2 z-10 mx-auto w-fit rounded-md bg-background px-2.5 py-1 text-center text-xs text-muted-foreground shadow-sm"
-								role="status"
-							>
-								{t(m.showing_last_layout_that_fits)}
-							</p>
-						{/if}
-					{/if}
-				</div>
-				<Separator class="not-md:hidden" />
-				{#if settingsReady}
-					<div
-						data-preview-island
-						class="not-md:absolute not-md:inset-x-0 not-md:bottom-6 not-md:z-10"
-					>
-						<div
-							transition:revealIsland
-							class="grid items-center bg-background not-md:mx-auto not-md:h-12 not-md:w-fit not-md:max-w-[calc(100vw-1rem)] not-md:grid-cols-[minmax(0,1fr)] not-md:overflow-x-auto not-md:rounded-full not-md:border not-md:border-border/60 not-md:bg-background/75 not-md:px-1 not-md:shadow-2xl not-md:backdrop-blur-md md:flex md:h-17.5 md:gap-2 md:px-2 lg:gap-4.5 lg:px-6"
-						>
-							<div
-								class="flex items-center gap-0 tabular-nums not-md:justify-self-center not-md:[grid-area:1/1] lg:gap-3"
-							>
-								<div class="flex items-center gap-1 not-md:gap-0.5">
-									<Tooltip.Root>
-										<Tooltip.Trigger>
-											{#snippet child({ props })}
-												<Button
-													{...props}
-													variant="ghost"
-													size="icon-lg"
-													class="relative not-md:rounded-full after:absolute after:-inset-1 after:content-[''] md:max-lg:w-9"
-													aria-label={bookletSide ? t(m.previous_sheet_side) : t(m.previous_page)}
-													onclick={() => goToPage(pageNumber - 1)}
-													disabled={pageNumber <= 1}
-												>
-													<ChevronLeft size={18} />
-												</Button>
-											{/snippet}
-										</Tooltip.Trigger>
-										<Tooltip.Content>
-											{bookletSide ? t(m.previous_sheet_side) : t(m.previous_page)}
-										</Tooltip.Content>
-									</Tooltip.Root>
-									<label>
-										<span class="sr-only">{t(m.current_page)}</span><Input
-											aria-label={bookletSide ? t(m.current_sheet_side) : t(m.current_page)}
-											class="h-8.5 w-12 px-1 text-center not-md:w-10"
-											type="text"
-											inputmode="numeric"
-											pattern="[0-9]*"
-											bind:value={pageInput}
-											onchange={() => goToPage(Number(pageInput))}
-										/>
-									</label>
-									<span class="text-xs whitespace-nowrap text-muted-foreground">
-										/ {pageCount}
-									</span>
-									<Tooltip.Root>
-										<Tooltip.Trigger>
-											{#snippet child({ props })}
-												<Button
-													{...props}
-													variant="ghost"
-													size="icon-lg"
-													class="relative not-md:rounded-full after:absolute after:-inset-1 after:content-[''] md:max-lg:w-9"
-													aria-label={bookletSide ? t(m.next_sheet_side) : t(m.next_page)}
-													onclick={() => goToPage(pageNumber + 1)}
-													disabled={pageNumber >= pageCount}
-												>
-													<ChevronRight size={18} />
-												</Button>
-											{/snippet}
-										</Tooltip.Trigger>
-										<Tooltip.Content>
-											{bookletSide ? t(m.next_sheet_side) : t(m.next_page)}
-										</Tooltip.Content>
-									</Tooltip.Root>
-								</div>
-								<div class="flex items-center gap-0.5">
-									{#if previewPlan.booklet}
-										<div class="shrink-0" transition:revealIslandItem>
-											<Tooltip.Root>
-												<Tooltip.Trigger>
-													{#snippet child({ props })}
-														<Button
-															{...props}
-															variant={bookletSide ? 'secondary' : 'ghost'}
-															size="icon-lg"
-															class="not-md:rounded-full"
-															aria-label={bookletSide
-																? t(m.show_reading_order)
-																: t(m.show_imposed_sheets)}
-															onclick={switchPreviewView}
-														>
-															<BookOpen size={16} />
-														</Button>
-													{/snippet}
-												</Tooltip.Trigger>
-												<Tooltip.Content>
-													{bookletSide ? t(m.show_reading_order) : t(m.show_imposed_sheets)}
-												</Tooltip.Content>
-											</Tooltip.Root>
-										</div>
-										{#if bookletSide}
-											<div class="shrink-0" transition:revealIslandItem>
-												<span
-													class="block w-max px-1 text-xs text-muted-foreground"
-													aria-live="polite"
-												>
-													{pageNumber % 2 ? t(m.front) : t(m.back)}
-												</span>
-											</div>
-										{/if}
-									{/if}
-									{#if isMobilePreview && wheelZoomTarget > 100}
-										<div class="shrink-0" transition:revealIslandItem>
-											<Button
-												variant="ghost"
-												size="icon-lg"
-												class="rounded-full"
-												aria-label={t(m.fit_width_to_preview)}
-												onclick={() => animateToZoom(100)}
-											>
-												<Minimize2 size={16} />
-											</Button>
-										</div>
-									{/if}
-								</div>
-
-								<div class="flex items-center justify-start not-md:hidden">
-									<Tooltip.Root>
-										<Tooltip.Trigger>
-											{#snippet child({ props })}
-												<Button
-													{...props}
-													variant="ghost"
-													size="icon-sm"
-													class="md:max-lg:w-7"
-													aria-label={t(m.zoom_out)}
-													onclick={() => zoomByWheelStep(-1)}
-													disabled={zoom <= 100}
-												>
-													<Minus size={16} />
-												</Button>
-											{/snippet}
-										</Tooltip.Trigger>
-										<Tooltip.Content>{t(m.zoom_out)}</Tooltip.Content>
-									</Tooltip.Root>
-									<Tooltip.Root>
-										<Tooltip.Trigger>
-											{#snippet child({ props })}
-												<Button
-													{...props}
-													variant="ghost"
-													size="icon-sm"
-													class="md:max-lg:w-7"
-													aria-label={isMobilePreview
-														? t(m.fit_width_to_preview)
-														: t(m.fit_page_to_preview)}
-													onclick={() => animateToZoom(100)}
-													disabled={zoom <= 100}
-												>
-													<ZoomOut size={16} />
-												</Button>
-											{/snippet}
-										</Tooltip.Trigger>
-										<Tooltip.Content>
-											{isMobilePreview ? t(m.fit_width) : t(m.fit_page)}
-										</Tooltip.Content>
-									</Tooltip.Root>
-									<Tooltip.Root>
-										<Tooltip.Trigger>
-											{#snippet child({ props })}
-												<Button
-													{...props}
-													variant="ghost"
-													size="icon-sm"
-													class="md:max-lg:w-7"
-													aria-label={t(m.zoom_in)}
-													onclick={() => zoomByWheelStep(1)}
-													disabled={zoom >= 1000}
-												>
-													<Plus size={16} />
-												</Button>
-											{/snippet}
-										</Tooltip.Trigger>
-										<Tooltip.Content>{t(m.zoom_in)}</Tooltip.Content>
-									</Tooltip.Root>
-								</div>
-							</div>
-
-							<div class="flex items-center gap-2 not-md:hidden md:ml-auto">
-								<DownloadActions
-									pageCount={exportPageCount}
-									pageNumber={exportPageNumber}
-									disabled={!completed}
-									booklet={completedPlan?.booklet ?? false}
-									bind:pageScope={exportPageScope}
-									bind:customPageRange={exportCustomPageRange}
-									onPrint={printBook}
-									onDownload={downloadBook}
-								/>
-							</div>
-						</div>
-					</div>
-				{:else}
-					<div
-						data-preview-island
-						class="hidden bg-background md:block md:h-17.5"
-						aria-hidden="true"
-					></div>
-				{/if}
-			</section>
-		</main>
-		{#if completed && completedPlan && printReady}
-			<div class="hidden print:block" aria-hidden="true">
-				{#each Array.from({ length: exportPageCount }, (_, index) => index) as side (side)}
-					<article
-						class="break-after-page overflow-hidden bg-white print:last:break-after-auto"
-						style:width={completedPlan.sheetWidth + 'mm'}
-						style:height={completedPlan.sheetHeight + 'mm'}
-					>
-						<PreviewPage
-							drawing={{
-								plan: completedPlan,
-								puzzlePageCount: completed.book.pages.length,
-								index: side,
-								puzzles: (page: number) => completed?.book.pages[page].puzzles ?? [],
-								digitFont: completed.book.digitFont,
-								coverArtwork: completed.book.coverArtwork,
-								createdAt: completed.book.createdAt
-							}}
-						/>
-					</article>
-				{/each}
-			</div>
-		{/if}
-		<Dialog.Root
-			open={customPaperSizeDialogOpen}
-			onOpenChange={handleCustomPaperSizeDialogOpenChange}
-		>
-			<Dialog.Content showCloseButton={false}>
-				<Dialog.Header>
-					<Dialog.Title>{t(m.custom_paper_size)}</Dialog.Title>
-					<Dialog.Description>{t(m.enter_the_width_and_height_for_your_paper)}</Dialog.Description>
-				</Dialog.Header>
-				<div
-					class="grid grid-cols-2 items-end gap-3 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]"
-				>
-					<div class="col-span-2 flex flex-col gap-1.5 sm:col-span-1">
-						<span class="text-sm font-medium">{t(m.units)}</span>
-						<MeasurementUnits value={customUnit} onChange={setCustomUnit} />
-					</div>
-					<label class="grid min-w-0 gap-1.5 text-sm font-medium" for="custom-width">
-						{t(m.width)}
-						<span class="relative block">
-							<Input
-								id="custom-width"
-								type="number"
-								step="any"
-								bind:value={customWidthInput}
-								oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
-									(customWidthMm = customDimensionToMm(event.currentTarget.valueAsNumber))}
-								aria-invalid={!customWidthDraftValid}
-								aria-describedby={!customWidthDraftValid ? 'custom-width-error' : undefined}
-								class="custom-dimension-input h-10 pr-10"
-							/>
-							<span
-								class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-muted-foreground"
-								aria-hidden="true"
-							>
-								{customUnit}
-							</span>
-						</span>
-						{#if !customWidthDraftValid}
-							<span id="custom-width-error" class="text-xs font-normal text-destructive">
-								{t(m.width_must_be_between_range, {
-									range:
-										customUnit === 'mm'
-											? t(m.millimeter_dimension_range)
-											: t(m.inch_dimension_range)
-								})}
-							</span>
-						{/if}
-					</label>
-					<label class="grid min-w-0 gap-1.5 text-sm font-medium" for="custom-height">
-						{t(m.height)}
-						<span class="relative block">
-							<Input
-								id="custom-height"
-								type="number"
-								step="any"
-								bind:value={customHeightInput}
-								oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
-									(customHeightMm = customDimensionToMm(event.currentTarget.valueAsNumber))}
-								aria-invalid={!customHeightDraftValid}
-								aria-describedby={!customHeightDraftValid ? 'custom-height-error' : undefined}
-								class="custom-dimension-input h-10 pr-10"
-							/>
-							<span
-								class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-muted-foreground"
-								aria-hidden="true"
-							>
-								{customUnit}
-							</span>
-						</span>
-						{#if !customHeightDraftValid}
-							<span id="custom-height-error" class="text-xs font-normal text-destructive">
-								{t(m.height_must_be_between_range, {
-									range:
-										customUnit === 'mm'
-											? t(m.millimeter_dimension_range)
-											: t(m.inch_dimension_range)
-								})}
-							</span>
-						{/if}
-					</label>
-				</div>
-				<Dialog.Footer>
-					<Button variant="outline" onclick={() => handleCustomPaperSizeDialogOpenChange(false)}>
-						{t(m.cancel)}
-					</Button>
-					<Button disabled={!customPaperSizeDraftValid} onclick={saveCustomPaperSize}>
-						{t(m.use_size)}
-					</Button>
-				</Dialog.Footer>
-			</Dialog.Content>
-		</Dialog.Root>
-		<Dialog.Root open={renamePresetDialogOpen} onOpenChange={handlePresetRenameDialogOpenChange}>
-			<Dialog.Content showCloseButton={false}>
-				<Dialog.Header>
-					<Dialog.Title>{t(m.rename_profile)}</Dialog.Title>
-					<Dialog.Description>
-						{t(m.choose_a_new_name_for_name, { name: editingPreset?.name ?? t(m.this_profile) })}
-					</Dialog.Description>
-				</Dialog.Header>
-				<Input
-					bind:ref={renamePresetDialogInput}
-					bind:value={presetNameDraft}
-					aria-label={t(m.profile_name)}
-					maxlength={60}
-					onkeydown={handlePresetRenameDialogKeydown}
-				/>
-				<Dialog.Footer>
-					<Button variant="outline" onclick={cancelPresetRename}>{t(m.cancel)}</Button>
-					<Button disabled={!presetNameDraft.trim()} onclick={commitPresetRename}>
-						{t(m.save)}
-					</Button>
-				</Dialog.Footer>
-			</Dialog.Content>
-		</Dialog.Root>
-		<Dialog.Root open={presetConfirmationOpen} onOpenChange={handlePresetConfirmationOpenChange}>
-			<Dialog.Content showCloseButton={false}>
-				<Dialog.Header>
-					{#if presetConfirmationAction === 'delete'}
-						<Dialog.Title>
-							{t(m.confirm_delete_profile, {
-								name: pendingDeletePresetName ?? t(m.profile_lowercase)
-							})}
-						</Dialog.Title>
-					{:else}
-						<Dialog.Title>{t(m.confirm_reset_settings)}</Dialog.Title>
-						<Dialog.Description>
-							{t(m.reset_settings_description)}
-						</Dialog.Description>
-					{/if}
-				</Dialog.Header>
-				<Dialog.Footer>
-					<Button variant="outline" onclick={() => handlePresetConfirmationOpenChange(false)}>
-						{t(m.cancel)}
-					</Button>
-					<Button
-						variant={presetConfirmationAction === 'delete' ? 'destructive' : 'secondary'}
-						onclick={confirmPresetAction}
-					>
-						{presetConfirmationAction === 'delete' ? t(m.delete) : t(m.reset)}
-					</Button>
-				</Dialog.Footer>
-			</Dialog.Content>
-		</Dialog.Root>
-		<Dialog.Root bind:open={appInfoOpen}>
-			<Dialog.Content>
-				<Dialog.Header>
-					<Dialog.Title>{t(m.about)}</Dialog.Title>
-					<Dialog.Description>
-						{t(m.about_description)}
-					</Dialog.Description>
-				</Dialog.Header>
-				<div>
-					<p class="text-muted-foreground">
-						{t(m.version_label)}
-						<span class="font-medium text-foreground">{__APP_VERSION__}</span>
-					</p>
-					<p class="text-muted-foreground">
-						{t(m.created_by)}
-						<a
-							class="font-medium text-foreground underline underline-offset-4 hover:text-foreground"
-							href="https://rens.vercel.app/"
-							target="_blank"
-							rel="noreferrer"
-						>
-							rens <ArrowUpRight class="inline size-3.5" aria-hidden="true" />
-						</a>
-						<a
-							class="font-medium text-foreground hover:text-foreground"
-							href="https://github.com/1rens1"
-							target="_blank"
-							rel="noreferrer"
-						>
-							(<Icon icon={github} class="inline size-3.5" aria-hidden="true" />
-							<span class="underline underline-offset-4">1rens1</span>) <ArrowUpRight
-								class="inline size-3.5"
-								aria-hidden="true"
-							/>
-						</a>
-					</p>
-				</div>
-
-				<section class="space-y-2 border-t pt-3 text-sm">
-					<h3 class="font-medium">{t(m.legal_and_attribution)}</h3>
-					<p class="text-muted-foreground">{t(m.license_notice)}</p>
-					<ul class="space-y-1 text-muted-foreground">
-						<li>
-							<a
-								class="underline underline-offset-4 hover:text-foreground"
-								href="https://github.com/1rens1/bulkdoku/blob/main/LICENSE"
+								<Info class="size-4" aria-hidden="true" />
+							</Button>
+						{/snippet}
+					</Tooltip.Trigger>
+					<Tooltip.Content>About</Tooltip.Content>
+				</Tooltip.Root>
+				<Tooltip.Root>
+					<Tooltip.Trigger>
+						{#snippet child({ props })}
+							<Button
+								{...props}
+								href="https://github.com/1rens1/bulkdoku"
 								target="_blank"
 								rel="noreferrer"
+								variant="ghost"
+								size="sm"
+								aria-label={t(m.github_repository_new_tab)}
 							>
-								{t(m.project_license)}
-							</a>
-						</li>
-						<li>
-							<a
-								href="#third-party-notices"
-								class="underline underline-offset-4 hover:text-foreground"
-								onclick={(event) => {
-									event.preventDefault();
-									thirdPartyNoticesOpen = true;
-								}}
-							>
-								{t(m.third_party_notices)}
-							</a>
-						</li>
-					</ul>
-				</section>
+								<Icon icon={github} class="size-4" aria-hidden="true" />
+								<ArrowUpRight class="size-4" aria-hidden="true" />
+							</Button>
+						{/snippet}
+					</Tooltip.Trigger>
+					<Tooltip.Content>{t(m.open_github_repository)}</Tooltip.Content>
+				</Tooltip.Root>
+				<LanguageToggle />
+				<ThemeToggle />
+			</div>
 
-				<div class="flex flex-wrap items-center gap-x-5 gap-y-1">
-					<Button
-						href="https://github.com/1rens1/bulkdoku"
-						target="_blank"
-						rel="noreferrer"
-						variant="link"
-						class="px-0"
-						size="sm"
-					>
-						<Icon icon={github} class="size-4" aria-hidden="true" />
-						{t(m.github_repository)}
-						<ArrowUpRight class="size-4" aria-hidden="true" />
-					</Button>
-					<Button
-						href="https://github.com/1rens1/bulkdoku/issues/new/choose"
-						target="_blank"
-						rel="noreferrer"
-						variant="link"
-						class="px-0"
-						size="sm"
-					>
-						<Bug class="size-4" aria-hidden="true" />
-						{t(m.report_issue)}
-						<ArrowUpRight class="size-4" aria-hidden="true" />
-					</Button>
+			{#if isMobilePreview}
+				<div class="flex items-center gap-1.5 not-sm:gap-1">
+					<DownloadActions
+						pageCount={exportPageCount}
+						pageNumber={exportPageNumber}
+						mobile
+						compact={isCompactHeader}
+						disabled={!completed}
+						booklet={completedPlan?.booklet ?? false}
+						bind:pageScope={exportPageScope}
+						bind:customPageRange={exportCustomPageRange}
+						onPrint={printBook}
+						onDownload={downloadBook}
+					/>
+				</div>
+			{/if}
+		</div>
+	</header>
+	<main
+		style={`--settings-pane-height: ${settingsPaneSize}%`}
+		class="relative grid min-h-0 flex-1 grid-cols-[320px_minmax(0,1fr)] not-md:grid-cols-1 not-md:grid-rows-1 md:max-[50rem]:grid-cols-[288px_minmax(0,1fr)] print:hidden"
+	>
+		<aside
+			{@attach attachSettingsPanelBoundary}
+			class="relative flex min-h-0 flex-col border-r border-border bg-background not-md:absolute not-md:inset-x-0 not-md:bottom-0 not-md:z-20 not-md:h-(--settings-pane-height) not-md:rounded-t-xl not-md:border-t not-md:border-r-0"
+			aria-label={t(m.book_settings)}
+		>
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (keyboard-operable splitter control) -->
+			<div
+				role="separator"
+				aria-label={t(m.resize_preview_and_settings)}
+				aria-orientation="horizontal"
+				aria-valuemin="40"
+				aria-valuemax="66"
+				aria-valuenow={settingsPaneSize}
+				tabindex="0"
+				class="group mx-auto hidden h-8 w-25 flex-none cursor-row-resize touch-none place-items-center rounded-md pt-3 not-md:grid"
+				onpointerdown={startSettingsResize}
+				onpointermove={moveSettingsResize}
+				onpointerup={stopSettingsResize}
+				onpointercancel={stopSettingsResize}
+				onkeydown={handleSettingsResizeKeydown}
+			>
+				<span
+					class="h-1.5 w-full rounded-full bg-muted-foreground/30 group-active:bg-muted-foreground/55"
+				></span>
+			</div>
+			<div class="flex min-h-0 flex-1 flex-col">
+				<div
+					data-settings-scroll
+					class="min-h-0 flex-1 overflow-y-auto px-6 pt-6 pb-6 [overflow-anchor:none] not-md:px-4 not-md:pt-0 not-md:pb-3"
+				>
+					<div class="flex min-w-0 items-center justify-between gap-1">
+						<h1 class="m-0 flex min-w-0 flex-1 items-center text-lg font-bold">
+							{#if !presetsReady}
+								<div class="grid h-10 w-28 items-center" role="status">
+									<div
+										class="h-7 w-full rounded-md bg-muted motion-safe:animate-settings-shimmer motion-safe:bg-[linear-gradient(105deg,var(--muted)_30%,var(--background)_50%,var(--muted)_70%)] motion-safe:bg-size-[220%_100%]"
+										aria-hidden="true"
+									></div>
+									<span class="sr-only">{t(m.loading_profiles)}</span>
+								</div>
+							{:else if selectedPreset && editingPresetId === selectedPreset.id}
+								<Input
+									bind:ref={presetNameInput}
+									bind:value={presetNameDraft}
+									aria-label={t(m.profile_name)}
+									maxlength={60}
+									onblur={commitPresetRename}
+									onkeydown={handlePresetNameKeydown}
+									class="h-9 max-w-64 font-bold"
+								/>
+							{:else}
+								{#if isMobilePreview}
+									<Drawer.Root bind:open={presetMenuOpen} direction="bottom" scrollLockTimeout={0}>
+										<Drawer.Trigger>
+											{#snippet child({ props })}
+												{@render presetSelectorButton(props as PresetTriggerProps)}
+											{/snippet}
+										</Drawer.Trigger>
+										<Drawer.Content
+											showHandle={false}
+											aria-label={t(m.choose_a_profile)}
+											class="h-[70dvh] max-h-[80dvh] gap-0 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+											onkeydown={(event: KeyboardEvent) => {
+												if (event.target instanceof HTMLInputElement)
+													stopPresetSearchMenuKeys(event);
+											}}
+										>
+											<div class="flex h-full min-h-0 flex-1 flex-col">
+												{@render presetOptions()}
+												<Drawer.NestedRoot bind:open={presetItemActionsOpen} direction="bottom">
+													<Drawer.Content
+														showHandle={false}
+														class="gap-1 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+													>
+														{#if presetItemActionTarget}
+															<Drawer.Header class="px-1 pb-2 text-left">
+																<Drawer.Title class="truncate">
+																	{presetItemActionTarget.name}
+																</Drawer.Title>
+															</Drawer.Header>
+															{@render presetActionItems(presetItemActionTarget, true)}
+															<Button
+																variant="outline"
+																class="mt-1 h-11 w-full"
+																onclick={closePresetItemActions}
+															>
+																{t(m.cancel)}
+															</Button>
+														{/if}
+													</Drawer.Content>
+												</Drawer.NestedRoot>
+											</div>
+										</Drawer.Content>
+									</Drawer.Root>
+								{:else}
+									<Popover.Root open={presetMenuOpen} onOpenChange={handlePresetComboOpenChange}>
+										<Popover.Trigger>
+											{#snippet child({ props })}
+												{@render presetSelectorButton(props as PresetTriggerProps)}
+											{/snippet}
+										</Popover.Trigger>
+										<Popover.Content
+											align="center"
+											alignOffset={presetMenuAlignOffset}
+											collisionBoundary={settingsPanel}
+											onkeydowncapture={handlePresetComboReorder}
+											collisionPadding={16}
+											class="w-[var(--bits-popover-content-available-width)] gap-0 overflow-hidden rounded-lg p-px ring-1 ring-foreground/5 ring-inset dark:ring-foreground/10"
+										>
+											{#if userPresets.length > 0}
+												<Command.Root
+													bind:value={presetComboValue}
+													shouldFilter={false}
+													disablePointerSelection={presetComboReorderId !== null}
+													class="min-h-0 rounded-lg **:data-[slot=command-item]:rounded-md **:data-[slot=input-group]:rounded-md"
+												>
+													{#if userPresets.length > 1}
+														<Command.Input
+															bind:value={presetSearch}
+															placeholder={t(m.search_profiles_placeholder)}
+															aria-label={t(m.search_profiles)}
+														/>
+													{/if}
+													<Command.List
+														id="preset-combobox-options"
+														bind:ref={presetComboList}
+														class="max-h-[min(24rem,60dvh)] overscroll-contain"
+														data-preset-list
+													>
+														<Command.Viewport>
+															{#if userPresets.length > 0}
+																<Command.Empty>{t(m.no_profiles_found)}</Command.Empty>
+															{/if}
+															{#each filteredUserPresets as preset (preset.id)}
+																<div
+																	role="presentation"
+																	data-preset-id={preset.id}
+																	class={[
+																		'group relative flex items-center rounded-md focus-within:bg-accent hover:bg-accent',
+																		{
+																			'relative z-10': draggingPresetId === preset.id,
+																			'bg-accent': draggingPresetId === preset.id,
+																			'transition-transform duration-150':
+																				draggingPresetId !== null && draggingPresetId !== preset.id
+																		}
+																	]}
+																	style:transform={presetRowTransform(preset.id)}
+																	animate:flip={{
+																		duration: prefersReducedMotion.current ? 0 : 140
+																	}}
+																	oncontextmenu={(event) =>
+																		handlePresetRowContextMenu(event, preset.id)}
+																>
+																	<Command.Item
+																		value={preset.id}
+																		data-checked={selectedPresetId === preset.id}
+																		class={[
+																			'group relative min-w-0 flex-1 touch-none focus:bg-transparent',
+																			draggingPresetId ? 'cursor-grabbing' : 'cursor-pointer',
+																			selectedPresetId === preset.id ? 'pr-3' : 'pr-10'
+																		]}
+																		aria-current={selectedPresetId === preset.id
+																			? 'true'
+																			: undefined}
+																		aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+																		onpointerdown={(event: PointerEvent) =>
+																			beginPresetPointerGesture(event, preset.id)}
+																		onpointermove={(event: PointerEvent) => updatePresetDrag(event)}
+																		onpointerup={finishPresetDrag}
+																		onpointercancel={finishPresetDrag}
+																		onSelect={() => {
+																			if (suppressPresetSelection || draggingPresetId) return;
+																			selectPreset(preset);
+																		}}
+																	>
+																		<span class="min-w-0 flex-1 truncate">{preset.name}</span>
+																		{#if selectedPresetId !== preset.id}
+																			<DropdownMenu.Root
+																				open={presetRowActionsOpenId === preset.id}
+																				onOpenChange={(open) => {
+																					if (open) presetRowActionsOpenId = preset.id;
+																					else if (presetRowActionsOpenId === preset.id)
+																						presetRowActionsOpenId = null;
+																				}}
+																			>
+																				<DropdownMenu.Trigger>
+																					{#snippet child({ props }: { props: PresetTriggerProps })}
+																						<Button
+																							{...props}
+																							variant="ghost"
+																							size="icon"
+																							class="absolute top-1/2 right-1 z-10 size-8 -translate-y-1/2 text-muted-foreground opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
+																							aria-label={t(m.actions_for_name, {
+																								name: preset.name
+																							})}
+																							disabled={isGenerating}
+																							onpointerdown={(event: PointerEvent) => {
+																								event.stopPropagation();
+																								props.onpointerdown?.(event);
+																							}}
+																							onclick={(event: MouseEvent) =>
+																								event.stopPropagation()}
+																						>
+																							<Ellipsis class="size-4" aria-hidden="true" />
+																						</Button>
+																					{/snippet}
+																				</DropdownMenu.Trigger>
+																				<DropdownMenu.Content align="end" class="w-48">
+																					{@render presetActionItems(preset, false)}
+																				</DropdownMenu.Content>
+																			</DropdownMenu.Root>
+																		{/if}
+																	</Command.Item>
+																</div>
+															{/each}
+														</Command.Viewport>
+													</Command.List>
+												</Command.Root>
+											{/if}
+											<div
+												class={userPresets.length > 0 ? 'border-t border-border/60 p-1.5' : 'p-1.5'}
+											>
+												<Button
+													variant="ghost"
+													class="h-9 w-full justify-start gap-2 px-3"
+													disabled={isGenerating}
+													onclick={() => void createPreset()}
+												>
+													<Plus class="size-4" aria-hidden="true" />
+													{t(m.create_new_profile)}
+												</Button>
+											</div>
+										</Popover.Content>
+									</Popover.Root>
+								{/if}
+							{/if}
+						</h1>
+						{#if isMobilePreview}
+							<Drawer.Root bind:open={presetActionsOpen} direction="bottom">
+								<Drawer.Trigger>
+									{#snippet child({ props })}
+										{@render profileActionsTrigger(props as PresetTriggerProps)}
+									{/snippet}
+								</Drawer.Trigger>
+								<Drawer.Content
+									showHandle={false}
+									class="gap-1 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+								>
+									{#if selectedPreset}
+										<Drawer.Header class="px-1 pb-2 text-left">
+											<Drawer.Title class="truncate">{selectedPreset.name}</Drawer.Title>
+										</Drawer.Header>
+										{@render presetActionItems(selectedPreset, true)}
+										<Button
+											variant="ghost"
+											class="h-12 w-full justify-start gap-3 px-3"
+											onclick={() => preparePresetConfirmation('reset')}
+										>
+											<RotateCcw class="size-4" aria-hidden="true" />
+											{t(m.restore_default_settings)}
+										</Button>
+									{:else}
+										<Button
+											variant="ghost"
+											class="h-12 w-full justify-start gap-3 px-3"
+											onclick={() => profileFileInput?.click()}
+										>
+											<ImportIcon class="size-4" aria-hidden="true" />
+											{t(m.import_profile_json)}
+										</Button>
+										<Button
+											variant="ghost"
+											class="h-12 w-full justify-start gap-3 px-3"
+											onclick={() => preparePresetConfirmation('reset')}
+										>
+											<RotateCcw class="size-4" aria-hidden="true" />
+											{t(m.restore_default_settings)}
+										</Button>
+									{/if}
+								</Drawer.Content>
+							</Drawer.Root>
+						{:else}
+							<DropdownMenu.Root bind:open={presetActionsOpen}>
+								<DropdownMenu.Trigger>
+									{#snippet child({ props })}
+										{@render profileActionsTrigger(props as PresetTriggerProps)}
+									{/snippet}
+								</DropdownMenu.Trigger>
+								<DropdownMenu.Content align="end" class="w-56">
+									{#if selectedPreset}
+										{@render presetActionItems(selectedPreset, false)}
+										<DropdownMenu.Separator />
+										<DropdownMenu.Item onSelect={() => preparePresetConfirmation('reset')}>
+											<RotateCcw class="size-4" aria-hidden="true" />
+											{t(m.restore_default_settings)}
+										</DropdownMenu.Item>
+									{:else}
+										<DropdownMenu.Item onSelect={() => profileFileInput?.click()}>
+											<ImportIcon class="size-4" aria-hidden="true" />
+											{t(m.import_profile_json)}
+										</DropdownMenu.Item>
+										<DropdownMenu.Separator />
+										<DropdownMenu.Item onSelect={() => preparePresetConfirmation('reset')}>
+											<RotateCcw class="size-4" aria-hidden="true" />
+											{t(m.restore_default_settings)}
+										</DropdownMenu.Item>
+									{/if}
+								</DropdownMenu.Content>
+							</DropdownMenu.Root>
+						{/if}
+					</div>
+					{#if settingsReady}
+						<Field.Group
+							class="mt-5 gap-5 not-md:grid not-md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] not-md:gap-x-4 not-md:gap-y-4.5 max-[480px]:grid-cols-[max-content_minmax(0,1fr)]"
+						>
+							<Field.Field class={fieldRowClass}>
+								<Field.Label for="page-count">{t(m.page_count)}</Field.Label>
+								<CountInput
+									id="page-count"
+									label={t(m.page_count_lowercase)}
+									value={settings.pageCount}
+									max={liftPageLimit ? Number.MAX_SAFE_INTEGER : MAX_PAGE_COUNT}
+									disabled={isGenerating}
+									onChange={(count: number) => {
+										settings.pageCount = count;
+										persistSettings();
+									}}
+								/>
+							</Field.Field>
+							<Field.Field class={fieldRowClass}>
+								<Field.Label for="difficulty">{t(m.difficulty)}</Field.Label>
+								<Select.Root
+									type="single"
+									bind:value={settings.difficulty}
+									onValueChange={persistSettings}
+									disabled={isGenerating}
+								>
+									<Select.Trigger
+										id="difficulty"
+										class="w-full data-[size=default]:h-11.5 not-md:data-[size=default]:h-12"
+									>
+										{t(difficultyMessages[settings.difficulty])}
+									</Select.Trigger>
+									<Select.Content>
+										{#each DIFFICULTY_LEVELS as level, index (level)}
+											{@const preset = DIFFICULTIES[level]}
+											<Select.Item
+												value={level}
+												label={t(difficultyMessages[level])}
+												showSelectedCheck={false}
+												class="pr-3"
+											>
+												<span
+													class="grid w-full grid-cols-[minmax(0,1fr)_5.25rem] items-center gap-x-3 whitespace-normal"
+												>
+													<span class="grid min-w-0 gap-1">
+														<span class="inline-flex items-center gap-1.5 font-semibold">
+															{t(difficultyMessages[level])}
+															{#if settings.difficulty === level}
+																<Check class="size-3.5 shrink-0" aria-hidden="true" />
+															{/if}
+														</span>
+														<span class="text-xs leading-snug text-muted-foreground">
+															{t(techniqueLabels[level])}
+														</span>
+													</span>
+													<span class="flex flex-col items-end gap-1.5">
+														<span class="flex gap-1" aria-hidden="true">
+															{#each DIFFICULTY_LEVELS as step, position (step)}
+																<span
+																	class="h-1.5 w-3.5 rounded-full {position <= index
+																		? difficultyToneClasses[preset.color]
+																		: 'bg-muted-foreground/20'}"
+																></span>
+															{/each}
+														</span>
+														<span class="text-right text-xs text-muted-foreground tabular-nums">
+															{t(m.min_max_clues, {
+																min: preset.minClues,
+																max: preset.maxClues
+															})}
+														</span>
+													</span>
+												</span>
+											</Select.Item>
+										{/each}
+									</Select.Content>
+								</Select.Root>
+							</Field.Field>
+							<Field.Field class={fieldRowClass}>
+								<Field.Label for="paper-size">{t(m.paper_size)}</Field.Label>
+								<Popover.Root bind:open={paperSizePickerOpen}>
+									<Popover.Trigger
+										id="paper-size"
+										role="combobox"
+										aria-label={t(m.paper_size_size, { size: customPaperSizeTriggerLabel })}
+										disabled={isGenerating}
+										class="flex h-11.5 w-full min-w-0 items-center justify-between gap-1.5 rounded-md border border-transparent bg-input/50 px-3 py-2 text-sm whitespace-nowrap transition-[color,box-shadow,background-color] outline-none not-md:h-12 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
+									>
+										<span class="truncate">{customPaperSizeTriggerLabel}</span>
+										<ChevronDown
+											class="pointer-events-none size-4 shrink-0 text-muted-foreground"
+										/>
+									</Popover.Trigger>
+									<Popover.Content
+										class="max-h-(--bits-popover-content-available-height) w-(--bits-popover-anchor-width) gap-0 overflow-hidden rounded-lg p-px ring-1 ring-foreground/5 ring-inset dark:ring-foreground/10"
+										onCloseAutoFocus={(event: Event) => {
+											if (customPaperSizeDialogOpen) event.preventDefault();
+										}}
+									>
+										<Command.Root
+											class="min-h-0 rounded-none **:data-[slot=command-item]:rounded-md **:data-[slot=input-group]:rounded-md"
+										>
+											<Command.Input
+												placeholder={t(m.search_paper_sizes_placeholder)}
+												aria-label={t(m.search_paper_sizes)}
+											/>
+											<Command.List class="min-h-0 overscroll-contain">
+												<Command.Empty>{t(m.no_paper_sizes_found)}</Command.Empty>
+												{#each PAPER_SIZE_GROUPS as group (group.label)}
+													<Command.Group
+														heading={group.label
+															? t(paperSizeGroupMessages[group.label])
+															: undefined}
+														class="p-0"
+													>
+														{#each group.sizes as size (size.value)}
+															<Command.Item
+																value={size.value}
+																keywords={[
+																	size.description,
+																	...(size.value === 'Statement' ? [t(m.half_letter)] : []),
+																	...(group.label
+																		? [group.label, t(paperSizeGroupMessages[group.label])]
+																		: [])
+																]}
+																data-checked={settings.paperSize === size.value}
+																onSelect={() => selectPaperSize(size.value)}
+															>
+																<span class="grid min-w-0 gap-1">
+																	<span class="font-semibold">{size.value}</span>
+																	<span class="text-xs leading-snug text-muted-foreground">
+																		{size.value === 'Statement'
+																			? size.description.replace('Half Letter', t(m.half_letter))
+																			: size.description}
+																	</span>
+																</span>
+															</Command.Item>
+														{/each}
+													</Command.Group>
+												{/each}
+												<Command.Item
+													value="Custom"
+													keywords={[t(m.custom)]}
+													data-checked={settings.paperSize === 'Custom'}
+													onSelect={() => selectPaperSize('Custom')}
+												>
+													<span class="grid min-w-0 gap-1">
+														<span class="font-semibold">{t(m.custom)}</span>
+														<span class="text-xs leading-snug text-muted-foreground">
+															{customPaperDimensionsLabel}
+															{t(m.click_to_edit)}
+														</span>
+													</span>
+												</Command.Item>
+											</Command.List>
+										</Command.Root>
+									</Popover.Content>
+								</Popover.Root>
+							</Field.Field>
+							<Field.Field class={fieldRowClass}>
+								<Field.Title id="page-orientation-label">{t(m.orientation)}</Field.Title>
+								<ToggleGroup.Root
+									type="single"
+									bind:value={
+										() => (draftPlan.booklet ? 'landscape' : settings.orientation),
+										(value) => {
+											if (value !== 'portrait' && value !== 'landscape') return;
+											settings.orientation = value;
+											persistSettings();
+										}
+									}
+									disabled={isGenerating || draftPlan.booklet}
+									aria-labelledby="page-orientation-label"
+									spacing={1}
+									class="h-11.5 w-full gap-1 rounded-md border border-transparent bg-input/50 p-1 not-md:h-12 data-disabled:bg-muted"
+								>
+									<ToggleGroup.Item value="portrait" class={orientationItemClass}>
+										<span class="flex items-center justify-center gap-2">
+											<RectangleVertical class="size-4" aria-hidden="true" />
+											{t(m.portrait)}
+										</span>
+									</ToggleGroup.Item>
+									<ToggleGroup.Item value="landscape" class={orientationItemClass}>
+										<span class="flex items-center justify-center gap-2">
+											<RectangleHorizontal class="size-4" aria-hidden="true" />
+											{t(m.landscape)}
+										</span>
+									</ToggleGroup.Item>
+								</ToggleGroup.Root>
+							</Field.Field>
+						</Field.Group>
+						<PageLayoutSettings
+							layout={pageSettings}
+							plan={draftPlan}
+							{guides}
+							unit={customUnit}
+							disabled={isGenerating}
+							onChange={setPageSettings}
+							onGuidesChange={(value: boolean) => (guides = value)}
+							onUnitChange={setCustomUnit}
+						/>
+					{:else}
+						<div
+							class="mt-5 grid gap-5 not-md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] not-md:gap-x-4 not-md:gap-y-4.5 max-[480px]:grid-cols-[max-content_minmax(0,1fr)]"
+							aria-hidden="true"
+						>
+							{#each [m.page_count, m.difficulty, m.paper_size, m.orientation] as label (label)}
+								<div
+									class="grid gap-2 not-md:col-span-2 not-md:grid-cols-subgrid not-md:items-center not-md:gap-y-0"
+								>
+									<span class="text-sm font-medium">{t(label)}</span>
+									<div
+										class="h-11.5 rounded-md bg-muted not-md:h-12 motion-safe:animate-settings-shimmer motion-safe:bg-[linear-gradient(105deg,var(--muted)_30%,var(--background)_50%,var(--muted)_70%)] motion-safe:bg-size-[220%_100%]"
+									></div>
+								</div>
+							{/each}
+						</div>
+					{/if}
 				</div>
 
-				<Dialog.Footer>
-					<Button
-						variant="ghost"
-						onclick={() => {
-							window.dispatchEvent(
-								new KeyboardEvent('keydown', {
-									code: 'Slash',
-									key: '/',
-									metaKey: /Mac/.test(navigator.platform),
-									ctrlKey: !/Mac/.test(navigator.platform),
-									bubbles: true
-								})
-							);
-						}}
+				{#if isGenerating && showProgressStatus}
+					<div
+						class="grid min-w-0 gap-1.5 border-b border-border px-6 py-3 tabular-nums not-md:px-4"
 					>
-						{t(m.open_keyboard_shortcuts)}
+						<div class="flex min-w-0 items-center gap-2">
+							<div class="grid min-w-0 flex-1 gap-1.5">
+								{#if stage === 'preparing'}
+									<p class="text-sm" role="status">{t(m.preparing_generator)}</p>
+								{:else if stage === 'generating'}
+									<div class="grid grid-cols-[1fr_auto] items-baseline gap-x-2">
+										<span>
+											<NumberFlow
+												locales={language.locale}
+												value={progress.completed}
+												format={{ useGrouping: true }}
+											/>
+										</span>
+										<span class="text-right">{formatEta(etaSeconds)}</span>
+										<span class="text-xs text-muted-foreground">
+											/ <NumberFlow
+												locales={language.locale}
+												value={progress.total}
+												format={{ useGrouping: true }}
+											/>
+											{t(m.puzzles)}
+										</span>
+										<span class="text-right text-xs text-muted-foreground">
+											{puzzlesPerSec}{t(m.per_second)}
+										</span>
+									</div>
+									<Progress
+										value={progress.completed}
+										max={progress.total}
+										class="h-2 motion-reduce:**:data-[slot=progress-indicator]:transition-none"
+										aria-label={t(m.puzzles_generated)}
+									/>
+								{:else}
+									<p class="text-sm" role="status">{t(m.building_pdf)}</p>
+									<Progress
+										value={pdfProgress.completed}
+										max={pdfProgress.total}
+										class="h-2 motion-reduce:**:data-[slot=progress-indicator]:transition-none"
+										aria-label={t(m.pdf_built)}
+									/>
+								{/if}
+							</div>
+							{#if stage !== 'pdf'}
+								<Button
+									variant="ghost"
+									size="icon-sm"
+									class="shrink-0 rounded-full"
+									aria-label={t(m.cancel_generation)}
+									disabled={savingBook}
+									onclick={() => activeRun?.abort()}
+								>
+									<X size={16} />
+								</Button>
+							{/if}
+						</div>
+					</div>
+				{:else if generationNotice}
+					<div
+						role="status"
+						aria-live="polite"
+						transition:fly={{ y: 8, duration: prefersReducedMotion.current ? 0 : 180 }}
+						class="grid min-w-0 gap-1.5 border-b border-border px-6 py-3 tabular-nums not-md:flex not-md:flex-wrap not-md:items-center not-md:gap-x-2 not-md:gap-y-1 not-md:px-4"
+					>
+						{#if generationNotice.status === 'complete'}
+							{@const difficultyColor = DIFFICULTIES[generationNotice.difficulty].color}
+							<div class="flex min-w-0 items-center gap-2 not-md:shrink-0">
+								<span
+									class="grid size-5 shrink-0 place-items-center rounded-full bg-emerald-600/10 text-emerald-700 dark:text-emerald-300"
+									aria-hidden="true"
+								>
+									<Check size={13} />
+								</span>
+								<p class="min-w-0 truncate text-sm font-medium">
+									<NumberFlow
+										locales={language.locale}
+										value={generationNotice.puzzleCount}
+										format={{ useGrouping: true }}
+									/>
+									{t(m.puzzles_generated_count)}
+								</p>
+							</div>
+							<div
+								class="ml-7 flex min-w-0 flex-wrap gap-1.5 text-xs not-md:ml-auto not-md:w-max not-md:shrink-0 not-md:flex-nowrap"
+							>
+								<span
+									class="inline-flex h-5.5 items-center rounded-full border px-2 font-medium {difficultyBadgeClasses[
+										difficultyColor
+									]}"
+								>
+									{t(difficultyMessages[generationNotice.difficulty])}
+								</span>
+								<span
+									class="inline-flex h-5.5 items-center rounded-full border border-border bg-transparent px-2 text-muted-foreground"
+								>
+									{t(generationNotice.pageCount === 1 ? m.count_page : m.count_pages, {
+										count: generationNotice.pageCount
+									})}
+								</span>
+								<span
+									class="inline-flex h-5.5 items-center rounded-full border border-border bg-transparent px-2 text-muted-foreground"
+								>
+									{formatDuration(generationNotice.durationMs)}
+								</span>
+							</div>
+						{:else}
+							<div class="flex min-w-0 items-center gap-2">
+								<span
+									class="grid size-5 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground"
+									aria-hidden="true"
+								>
+									<Ban size={13} />
+								</span>
+								<p class="min-w-0 truncate text-sm font-medium">{t(m.generation_canceled)}</p>
+							</div>
+						{/if}
+					</div>
+				{:else}
+					<Separator />
+				{/if}
+				<div class="flex flex-none items-center px-6 py-3 not-md:px-4 md:h-17.5">
+					<Button
+						size="lg"
+						class={[
+							'w-full not-md:h-13.5 not-md:text-[15px]',
+							{
+								'pointer-events-none opacity-50':
+									!settingsReady || isGenerating || Boolean(draftPlan.problem)
+							}
+						]}
+						aria-disabled={!settingsReady || isGenerating || Boolean(draftPlan.problem)}
+						tabindex={!settingsReady || isGenerating || Boolean(draftPlan.problem) ? -1 : undefined}
+						onclick={() => {
+							if (settingsReady && !isGenerating && !draftPlan.problem) void generate();
+						}}
+						disabled={!settingsReady || isGenerating || Boolean(draftPlan.problem)}
+					>
+						{isGenerating ? t(m.generating) : t(m.generate)}
 					</Button>
-					<Button variant="ghost-destructive" onclick={() => (clearAppDataOpen = true)}>
-						{t(m.clear_all_app_data)}
-					</Button>
-				</Dialog.Footer>
-			</Dialog.Content>
-		</Dialog.Root>
-		<Dialog.Root bind:open={thirdPartyNoticesOpen}>
-			<Dialog.Content class="max-h-[min(85dvh,48rem)] overflow-hidden sm:max-w-3xl">
-				<Dialog.Header>
-					<Dialog.Title>{t(m.third_party_notices)}</Dialog.Title>
-				</Dialog.Header>
+				</div>
+			</div>
+		</aside>
+		<section
+			class="relative grid min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_auto_auto] not-md:row-start-1 not-md:h-[calc(100%-var(--settings-pane-height)+0.75rem)] not-md:grid-rows-1"
+			aria-label={t(m.book_preview)}
+		>
+			<div class="relative min-h-0 overflow-clip bg-secondary">
+				<VersionWatermark />
+				{#if !settingsReady}
+					<div
+						class="absolute inset-0 grid place-items-center"
+						transition:fade={{ duration: prefersReducedMotion.current ? 0 : 200 }}
+					>
+						<LoadingScreen />
+					</div>
+				{:else}
+					<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (custom document canvas has arrow, zoom, pan and gesture controls) -->
+					<div
+						class={[
+							'absolute inset-0 grid touch-pinch-zoom place-items-center outline-none select-none not-md:bottom-[4.5rem] focus-visible:shadow-[inset_0_0_0_2px_var(--ring)] pointer-coarse:touch-none',
+							{ 'cursor-grabbing!': isPanning }
+						]}
+						style:cursor={isPanning ? 'grabbing' : wheelZoomTarget > 100 ? 'grab' : 'zoom-in'}
+						transition:fade={{ duration: prefersReducedMotion.current ? 0 : 200 }}
+						data-preview-viewport
+						tabindex="0"
+						role="application"
+						aria-label={t(m.document_preview_scroll_to_zoom_around_the_pointer)}
+						onpointerdown={handlePreviewPointerDown}
+						onpointermove={handlePreviewPointerMove}
+						onpointerup={handlePreviewPointerUp}
+						onpointercancel={handlePreviewPointerUp}
+						onwheel={handlePreviewWheel}
+						ondblclick={handlePreviewDoubleClick}
+						onclick={handlePreviewClick}
+						onkeydown={handlePreviewKeydown}
+					>
+						<div class="@container-size absolute inset-0 grid place-items-center">
+							<div
+								class="paper-wrap relative aspect-(--paper-ratio) w-[min(94%,calc((100svh-180px)*var(--paper-ratio-value)))] supports-[width:1cqh]:w-[min(94cqw,calc(94cqh*var(--paper-ratio-value)))]"
+								style={`--paper-ratio: ${paperRatio}; --paper-ratio-value: ${paperRatioValue}`}
+								data-mobile-fit-width={isMobilePreview}
+							>
+								<button
+									class="absolute rounded-none bg-white shadow-md"
+									style:width={`${previewRenderZoom}%`}
+									style:height={`${previewRenderZoom}%`}
+									style:left={`${previewRenderOffset}%`}
+									style:top={`${previewRenderOffset}%`}
+									style:transform={`translate(${pan.x}px, ${pan.y}px) scale(${zoom / previewRenderZoom})`}
+									style:will-change={zoom !== previewRenderZoom ? 'transform' : undefined}
+									style:cursor="inherit"
+									aria-label={zoom > 100
+										? isMobilePreview
+											? t(m.fit_width_to_preview)
+											: t(m.fit_page_to_preview)
+										: t(m.zoom_in_on_page)}
+								>
+									<PreviewPage drawing={previewDrawing} />
+								</button>
+							</div>
+						</div>
+					</div>
+					{#if draftPlan.problem}
+						<p
+							class="pointer-events-none absolute inset-x-2 top-2 z-10 mx-auto w-fit rounded-md bg-background px-2.5 py-1 text-center text-xs text-muted-foreground shadow-sm"
+							role="status"
+						>
+							{t(m.showing_last_layout_that_fits)}
+						</p>
+					{/if}
+				{/if}
+			</div>
+			<Separator class="not-md:hidden" />
+			{#if settingsReady}
+				<div
+					data-preview-island
+					class="not-md:absolute not-md:inset-x-0 not-md:bottom-6 not-md:z-10"
+				>
+					<div
+						transition:revealIsland
+						class="grid items-center bg-background not-md:mx-auto not-md:h-12 not-md:w-fit not-md:max-w-[calc(100vw-1rem)] not-md:grid-cols-[minmax(0,1fr)] not-md:overflow-x-auto not-md:rounded-full not-md:border not-md:border-border/60 not-md:bg-background/75 not-md:px-1 not-md:shadow-2xl not-md:backdrop-blur-md md:flex md:h-17.5 md:gap-2 md:px-2 lg:gap-4.5 lg:px-6"
+					>
+						<div
+							class="flex items-center gap-0 tabular-nums not-md:justify-self-center not-md:[grid-area:1/1] lg:gap-3"
+						>
+							<div class="flex items-center gap-1 not-md:gap-0.5">
+								<Tooltip.Root>
+									<Tooltip.Trigger>
+										{#snippet child({ props })}
+											<Button
+												{...props}
+												variant="ghost"
+												size="icon-lg"
+												class="relative not-md:rounded-full after:absolute after:-inset-1 after:content-[''] md:max-lg:w-9"
+												aria-label={bookletSide ? t(m.previous_sheet_side) : t(m.previous_page)}
+												onclick={() => goToPage(pageNumber - 1)}
+												disabled={pageNumber <= 1}
+											>
+												<ChevronLeft size={18} />
+											</Button>
+										{/snippet}
+									</Tooltip.Trigger>
+									<Tooltip.Content>
+										{bookletSide ? t(m.previous_sheet_side) : t(m.previous_page)}
+									</Tooltip.Content>
+								</Tooltip.Root>
+								<label>
+									<span class="sr-only">{t(m.current_page)}</span><Input
+										aria-label={bookletSide ? t(m.current_sheet_side) : t(m.current_page)}
+										class="h-8.5 w-12 px-1 text-center not-md:w-10"
+										type="text"
+										inputmode="numeric"
+										pattern="[0-9]*"
+										bind:value={pageInput}
+										onchange={() => goToPage(Number(pageInput))}
+									/>
+								</label>
+								<span class="text-xs whitespace-nowrap text-muted-foreground">
+									/ {pageCount}
+								</span>
+								<Tooltip.Root>
+									<Tooltip.Trigger>
+										{#snippet child({ props })}
+											<Button
+												{...props}
+												variant="ghost"
+												size="icon-lg"
+												class="relative not-md:rounded-full after:absolute after:-inset-1 after:content-[''] md:max-lg:w-9"
+												aria-label={bookletSide ? t(m.next_sheet_side) : t(m.next_page)}
+												onclick={() => goToPage(pageNumber + 1)}
+												disabled={pageNumber >= pageCount}
+											>
+												<ChevronRight size={18} />
+											</Button>
+										{/snippet}
+									</Tooltip.Trigger>
+									<Tooltip.Content>
+										{bookletSide ? t(m.next_sheet_side) : t(m.next_page)}
+									</Tooltip.Content>
+								</Tooltip.Root>
+							</div>
+							<div class="flex items-center gap-0.5">
+								{#if previewPlan.booklet}
+									<div class="shrink-0" transition:revealIslandItem>
+										<Tooltip.Root>
+											<Tooltip.Trigger>
+												{#snippet child({ props })}
+													<Button
+														{...props}
+														variant={bookletSide ? 'secondary' : 'ghost'}
+														size="icon-lg"
+														class="not-md:rounded-full"
+														aria-label={bookletSide
+															? t(m.show_reading_order)
+															: t(m.show_imposed_sheets)}
+														onclick={switchPreviewView}
+													>
+														<BookOpen size={16} />
+													</Button>
+												{/snippet}
+											</Tooltip.Trigger>
+											<Tooltip.Content>
+												{bookletSide ? t(m.show_reading_order) : t(m.show_imposed_sheets)}
+											</Tooltip.Content>
+										</Tooltip.Root>
+									</div>
+									{#if bookletSide}
+										<div class="shrink-0" transition:revealIslandItem>
+											<span
+												class="block w-max px-1 text-xs text-muted-foreground"
+												aria-live="polite"
+											>
+												{pageNumber % 2 ? t(m.front) : t(m.back)}
+											</span>
+										</div>
+									{/if}
+								{/if}
+								{#if isMobilePreview && wheelZoomTarget > 100}
+									<div class="shrink-0" transition:revealIslandItem>
+										<Button
+											variant="ghost"
+											size="icon-lg"
+											class="rounded-full"
+											aria-label={t(m.fit_width_to_preview)}
+											onclick={() => animateToZoom(100)}
+										>
+											<Minimize2 size={16} />
+										</Button>
+									</div>
+								{/if}
+							</div>
+
+							<div class="flex items-center justify-start not-md:hidden">
+								<Tooltip.Root>
+									<Tooltip.Trigger>
+										{#snippet child({ props })}
+											<Button
+												{...props}
+												variant="ghost"
+												size="icon-sm"
+												class="md:max-lg:w-7"
+												aria-label={t(m.zoom_out)}
+												onclick={() => zoomByWheelStep(-1)}
+												disabled={zoom <= 100}
+											>
+												<Minus size={16} />
+											</Button>
+										{/snippet}
+									</Tooltip.Trigger>
+									<Tooltip.Content>{t(m.zoom_out)}</Tooltip.Content>
+								</Tooltip.Root>
+								<Tooltip.Root>
+									<Tooltip.Trigger>
+										{#snippet child({ props })}
+											<Button
+												{...props}
+												variant="ghost"
+												size="icon-sm"
+												class="md:max-lg:w-7"
+												aria-label={isMobilePreview
+													? t(m.fit_width_to_preview)
+													: t(m.fit_page_to_preview)}
+												onclick={() => animateToZoom(100)}
+												disabled={zoom <= 100}
+											>
+												<ZoomOut size={16} />
+											</Button>
+										{/snippet}
+									</Tooltip.Trigger>
+									<Tooltip.Content>
+										{isMobilePreview ? t(m.fit_width) : t(m.fit_page)}
+									</Tooltip.Content>
+								</Tooltip.Root>
+								<Tooltip.Root>
+									<Tooltip.Trigger>
+										{#snippet child({ props })}
+											<Button
+												{...props}
+												variant="ghost"
+												size="icon-sm"
+												class="md:max-lg:w-7"
+												aria-label={t(m.zoom_in)}
+												onclick={() => zoomByWheelStep(1)}
+												disabled={zoom >= 1000}
+											>
+												<Plus size={16} />
+											</Button>
+										{/snippet}
+									</Tooltip.Trigger>
+									<Tooltip.Content>{t(m.zoom_in)}</Tooltip.Content>
+								</Tooltip.Root>
+							</div>
+						</div>
+
+						<div class="flex items-center gap-2 not-md:hidden md:ml-auto">
+							<DownloadActions
+								pageCount={exportPageCount}
+								pageNumber={exportPageNumber}
+								disabled={!completed}
+								booklet={completedPlan?.booklet ?? false}
+								bind:pageScope={exportPageScope}
+								bind:customPageRange={exportCustomPageRange}
+								onPrint={printBook}
+								onDownload={downloadBook}
+							/>
+						</div>
+					</div>
+				</div>
+			{:else}
+				<div
+					data-preview-island
+					class="hidden bg-background md:block md:h-17.5"
+					aria-hidden="true"
+				></div>
+			{/if}
+		</section>
+	</main>
+	{#if completed && completedPlan && printReady}
+		<div class="hidden print:block" aria-hidden="true">
+			{#each Array.from({ length: exportPageCount }, (_, index) => index) as side (side)}
+				<article
+					class="break-after-page overflow-hidden bg-white print:last:break-after-auto"
+					style:width={completedPlan.sheetWidth + 'mm'}
+					style:height={completedPlan.sheetHeight + 'mm'}
+				>
+					<PreviewPage
+						drawing={{
+							plan: completedPlan,
+							puzzlePageCount: completed.book.pages.length,
+							index: side,
+							puzzles: (page: number) => completed?.book.pages[page].puzzles ?? [],
+							digitFont: completed.book.digitFont,
+							coverArtwork: completed.book.coverArtwork,
+							createdAt: completed.book.createdAt
+						}}
+					/>
+				</article>
+			{/each}
+		</div>
+	{/if}
+	<Dialog.Root
+		open={customPaperSizeDialogOpen}
+		onOpenChange={handleCustomPaperSizeDialogOpenChange}
+	>
+		<Dialog.Content showCloseButton={false}>
+			<Dialog.Header>
+				<Dialog.Title>{t(m.custom_paper_size)}</Dialog.Title>
+				<Dialog.Description>{t(m.enter_the_width_and_height_for_your_paper)}</Dialog.Description>
+			</Dialog.Header>
+			<div class="grid grid-cols-2 items-end gap-3 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]">
+				<div class="col-span-2 flex flex-col gap-1.5 sm:col-span-1">
+					<span class="text-sm font-medium">{t(m.units)}</span>
+					<MeasurementUnits value={customUnit} onChange={setCustomUnit} />
+				</div>
+				<label class="grid min-w-0 gap-1.5 text-sm font-medium" for="custom-width">
+					{t(m.width)}
+					<span class="relative block">
+						<Input
+							id="custom-width"
+							type="number"
+							step="any"
+							bind:value={customWidthInput}
+							oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
+								(customWidthMm = customDimensionToMm(event.currentTarget.valueAsNumber))}
+							aria-invalid={!customWidthDraftValid}
+							aria-describedby={!customWidthDraftValid ? 'custom-width-error' : undefined}
+							class="custom-dimension-input h-10 pr-10"
+						/>
+						<span
+							class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-muted-foreground"
+							aria-hidden="true"
+						>
+							{customUnit}
+						</span>
+					</span>
+					{#if !customWidthDraftValid}
+						<span id="custom-width-error" class="text-xs font-normal text-destructive">
+							{t(m.width_must_be_between_range, {
+								range:
+									customUnit === 'mm' ? t(m.millimeter_dimension_range) : t(m.inch_dimension_range)
+							})}
+						</span>
+					{/if}
+				</label>
+				<label class="grid min-w-0 gap-1.5 text-sm font-medium" for="custom-height">
+					{t(m.height)}
+					<span class="relative block">
+						<Input
+							id="custom-height"
+							type="number"
+							step="any"
+							bind:value={customHeightInput}
+							oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
+								(customHeightMm = customDimensionToMm(event.currentTarget.valueAsNumber))}
+							aria-invalid={!customHeightDraftValid}
+							aria-describedby={!customHeightDraftValid ? 'custom-height-error' : undefined}
+							class="custom-dimension-input h-10 pr-10"
+						/>
+						<span
+							class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-muted-foreground"
+							aria-hidden="true"
+						>
+							{customUnit}
+						</span>
+					</span>
+					{#if !customHeightDraftValid}
+						<span id="custom-height-error" class="text-xs font-normal text-destructive">
+							{t(m.height_must_be_between_range, {
+								range:
+									customUnit === 'mm' ? t(m.millimeter_dimension_range) : t(m.inch_dimension_range)
+							})}
+						</span>
+					{/if}
+				</label>
+			</div>
+			<Dialog.Footer>
+				<Button variant="outline" onclick={() => handleCustomPaperSizeDialogOpenChange(false)}>
+					{t(m.cancel)}
+				</Button>
+				<Button disabled={!customPaperSizeDraftValid} onclick={saveCustomPaperSize}>
+					{t(m.use_size)}
+				</Button>
+			</Dialog.Footer>
+		</Dialog.Content>
+	</Dialog.Root>
+	<Dialog.Root open={renamePresetDialogOpen} onOpenChange={handlePresetRenameDialogOpenChange}>
+		<Dialog.Content showCloseButton={false}>
+			<Dialog.Header>
+				<Dialog.Title>{t(m.rename_profile)}</Dialog.Title>
+				<Dialog.Description>
+					{t(m.choose_a_new_name_for_name, { name: editingPreset?.name ?? t(m.this_profile) })}
+				</Dialog.Description>
+			</Dialog.Header>
+			<Input
+				bind:ref={renamePresetDialogInput}
+				bind:value={presetNameDraft}
+				aria-label={t(m.profile_name)}
+				maxlength={60}
+				onkeydown={handlePresetRenameDialogKeydown}
+			/>
+			<Dialog.Footer>
+				<Button variant="outline" onclick={cancelPresetRename}>{t(m.cancel)}</Button>
+				<Button disabled={!presetNameDraft.trim()} onclick={commitPresetRename}>
+					{t(m.save)}
+				</Button>
+			</Dialog.Footer>
+		</Dialog.Content>
+	</Dialog.Root>
+	<Dialog.Root open={presetConfirmationOpen} onOpenChange={handlePresetConfirmationOpenChange}>
+		<Dialog.Content showCloseButton={false}>
+			<Dialog.Header>
+				{#if presetConfirmationAction === 'delete'}
+					<Dialog.Title>
+						{t(m.confirm_delete_profile, {
+							name: pendingDeletePresetName ?? t(m.profile_lowercase)
+						})}
+					</Dialog.Title>
+				{:else}
+					<Dialog.Title>{t(m.confirm_reset_settings)}</Dialog.Title>
+					<Dialog.Description>
+						{t(m.reset_settings_description)}
+					</Dialog.Description>
+				{/if}
+			</Dialog.Header>
+			<Dialog.Footer>
+				<Button variant="outline" onclick={() => handlePresetConfirmationOpenChange(false)}>
+					{t(m.cancel)}
+				</Button>
+				<Button
+					variant={presetConfirmationAction === 'delete' ? 'destructive' : 'secondary'}
+					onclick={confirmPresetAction}
+				>
+					{presetConfirmationAction === 'delete' ? t(m.delete) : t(m.reset)}
+				</Button>
+			</Dialog.Footer>
+		</Dialog.Content>
+	</Dialog.Root>
+	<Dialog.Root bind:open={appInfoOpen}>
+		<Dialog.Content>
+			<Dialog.Header>
+				<Dialog.Title>{t(m.about)}</Dialog.Title>
+				<Dialog.Description>
+					{t(m.about_description)}
+				</Dialog.Description>
+			</Dialog.Header>
+			<div>
+				<p class="text-muted-foreground">
+					{t(m.version_label)}
+					<span class="font-medium text-foreground">{__APP_VERSION__}</span>
+				</p>
+				<p class="text-muted-foreground">
+					{t(m.created_by)}
+					<a
+						class="font-medium text-foreground underline underline-offset-4 hover:text-foreground"
+						href="https://rens.vercel.app/"
+						target="_blank"
+						rel="noreferrer"
+					>
+						rens <ArrowUpRight class="inline size-3.5" aria-hidden="true" />
+					</a>
+					<a
+						class="font-medium text-foreground hover:text-foreground"
+						href="https://github.com/1rens1"
+						target="_blank"
+						rel="noreferrer"
+					>
+						(<Icon icon={github} class="inline size-3.5" aria-hidden="true" />
+						<span class="underline underline-offset-4">1rens1</span>) <ArrowUpRight
+							class="inline size-3.5"
+							aria-hidden="true"
+						/>
+					</a>
+				</p>
+			</div>
+
+			<section class="space-y-2 border-t pt-3 text-sm">
+				<h3 class="font-medium">{t(m.legal_and_attribution)}</h3>
+				<p class="text-muted-foreground">{t(m.license_notice)}</p>
+				<ul class="space-y-1 text-muted-foreground">
+					<li>
+						<a
+							class="underline underline-offset-4 hover:text-foreground"
+							href="https://github.com/1rens1/bulkdoku/blob/main/LICENSE"
+							target="_blank"
+							rel="noreferrer"
+						>
+							{t(m.project_license)}
+						</a>
+					</li>
+					<li>
+						<a
+							href="#third-party-notices"
+							class="underline underline-offset-4 hover:text-foreground"
+							onclick={(event) => {
+								event.preventDefault();
+								thirdPartyNoticesOpen = true;
+							}}
+						>
+							{t(m.third_party_notices)}
+						</a>
+					</li>
+				</ul>
+			</section>
+
+			<div class="flex flex-wrap items-center gap-x-5 gap-y-1">
+				<Button
+					href="https://github.com/1rens1/bulkdoku"
+					target="_blank"
+					rel="noreferrer"
+					variant="link"
+					class="px-0"
+					size="sm"
+				>
+					<Icon icon={github} class="size-4" aria-hidden="true" />
+					{t(m.github_repository)}
+					<ArrowUpRight class="size-4" aria-hidden="true" />
+				</Button>
+				<Button
+					href="https://github.com/1rens1/bulkdoku/issues/new/choose"
+					target="_blank"
+					rel="noreferrer"
+					variant="link"
+					class="px-0"
+					size="sm"
+				>
+					<Bug class="size-4" aria-hidden="true" />
+					{t(m.report_issue)}
+					<ArrowUpRight class="size-4" aria-hidden="true" />
+				</Button>
+			</div>
+
+			<Dialog.Footer>
+				<Button
+					variant="ghost"
+					onclick={() => {
+						window.dispatchEvent(
+							new KeyboardEvent('keydown', {
+								code: 'Slash',
+								key: '/',
+								metaKey: /Mac/.test(navigator.platform),
+								ctrlKey: !/Mac/.test(navigator.platform),
+								bubbles: true
+							})
+						);
+					}}
+				>
+					{t(m.open_keyboard_shortcuts)}
+				</Button>
+				<Button variant="ghost-destructive" onclick={() => (clearAppDataOpen = true)}>
+					{t(m.clear_all_app_data)}
+				</Button>
+			</Dialog.Footer>
+		</Dialog.Content>
+	</Dialog.Root>
+	<Dialog.Root bind:open={thirdPartyNoticesOpen}>
+		<Dialog.Content class="max-h-[min(85dvh,48rem)] overflow-hidden sm:max-w-3xl">
+			<Dialog.Header>
+				<Dialog.Title>{t(m.third_party_notices)}</Dialog.Title>
+			</Dialog.Header>
+			{#await import('#lib/legal/third-party-notices.js')}
+				<p role="status">{t(m.third_party_notices)}</p>
+			{:then { thirdPartyNotices }}
 				<Accordion.Root type="multiple" class="max-h-[min(65dvh,34rem)] overflow-y-auto">
 					{#each thirdPartyNotices as notice (notice.name)}
 						<Accordion.Item value={notice.name}>
@@ -3900,29 +3872,37 @@
 						</Accordion.Item>
 					{/each}
 				</Accordion.Root>
-			</Dialog.Content>
-		</Dialog.Root>
-		<Dialog.Root bind:open={clearAppDataOpen}>
-			<Dialog.Content class="sm:max-w-sm">
-				<Dialog.Header>
-					<Dialog.Title>{t(m.clear_all_preferences_data)}</Dialog.Title>
-					<Dialog.Description>
-						{t(m.clear_app_data_description)}
-					</Dialog.Description>
-				</Dialog.Header>
-				<Dialog.Footer>
-					<Button variant="outline" onclick={() => (clearAppDataOpen = false)}>
-						{t(m.cancel)}
-					</Button>
-					<Button variant="destructive" onclick={clearAppData}>{t(m.clear_data)}</Button>
-				</Dialog.Footer>
-			</Dialog.Content>
-		</Dialog.Root>
-		<DebugSettingsDialog bind:open={debugDialogOpen} bind:liftPageLimit bind:verboseGeneration />
-		{#if verboseGeneration}
-			<GenerationLog bind:minimized={generationLogMinimized} entries={generationLogEntries} />
-		{/if}
-	</div>
+			{:catch}
+				<a
+					href="https://github.com/1rens1/bulkdoku/tree/main/src/lib/legal"
+					target="_blank"
+					rel="noreferrer"
+				>
+					{t(m.third_party_notices)}
+				</a>
+			{/await}
+		</Dialog.Content>
+	</Dialog.Root>
+	<Dialog.Root bind:open={clearAppDataOpen}>
+		<Dialog.Content class="sm:max-w-sm">
+			<Dialog.Header>
+				<Dialog.Title>{t(m.clear_all_preferences_data)}</Dialog.Title>
+				<Dialog.Description>
+					{t(m.clear_app_data_description)}
+				</Dialog.Description>
+			</Dialog.Header>
+			<Dialog.Footer>
+				<Button variant="outline" onclick={() => (clearAppDataOpen = false)}>
+					{t(m.cancel)}
+				</Button>
+				<Button variant="destructive" onclick={clearAppData}>{t(m.clear_data)}</Button>
+			</Dialog.Footer>
+		</Dialog.Content>
+	</Dialog.Root>
+	<DebugSettingsDialog bind:open={debugDialogOpen} bind:liftPageLimit bind:verboseGeneration />
+	{#if verboseGeneration}
+		<GenerationLog bind:minimized={generationLogMinimized} entries={generationLogEntries} />
+	{/if}
 </div>
 
 <style>
