@@ -143,11 +143,54 @@ async function checkLanguages(browser: Browser, url: string) {
 	}
 }
 
+async function checkLocalizedPdf(browser: Browser, url: string) {
+	const page = await browser.newPage({
+		viewport: { width: 320, height: 568 },
+		hasTouch: true,
+		isMobile: true,
+		reducedMotion: 'reduce'
+	});
+	page.setDefaultTimeout(12000);
+	try {
+		await page.addInitScript(() => {
+			localStorage.setItem(
+				'bulkdoku.settings.v1',
+				JSON.stringify({
+					pageCount: 2,
+					difficulty: 'Beginner',
+					paperSize: 'A4',
+					layout: {
+						puzzlesPerPage: 2,
+						showDifficulty: true,
+						showTitle: true,
+						pageTitle: '試験 <A&B>'
+					}
+				})
+			);
+		});
+		await page.goto(new URL('ja/', url).href);
+		await page.locator('aside button[aria-disabled=false]').waitFor();
+		await page.keyboard.press('Control+Enter');
+		await page.locator('[data-download-primary]:enabled').waitFor();
+		const [file] = await Promise.all([
+			page.waitForEvent('download'),
+			page.keyboard.press('Control+s')
+		]);
+		const pdf = (await readFile(await file.path())).toString('latin1');
+		// Title and difficulty are reused on both pages.
+		assert.equal(pdf.match(/\/ImageMask true/g)?.length, 2);
+		assert.equal(await page.evaluate(() => document.body.scrollWidth), 320);
+	} finally {
+		await page.close();
+	}
+}
+
 if (import.meta.main) {
 	const server = serveStatic('build');
 	const browser = await launchBrowser();
 	try {
 		await checkLanguages(browser, server.url.href);
+		await checkLocalizedPdf(browser, server.url.href);
 		console.log('Prerendered languages, switching, and offline reload passed.');
 		const page = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: 'en-US' });
 		page.setDefaultTimeout(12_000);

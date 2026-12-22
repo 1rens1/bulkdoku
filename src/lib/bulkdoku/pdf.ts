@@ -42,10 +42,39 @@ function pdfText(value: string): string {
 		.join('');
 }
 
+// Standard PDF Helvetica only covers WinAnsi. Use one reusable stencil per
+// unsupported label so the browser can shape it with its installed fonts.
+function labelStencil(value: string): Stream {
+	const canvas = document.createElement('canvas');
+	const context = canvas.getContext('2d');
+	if (!context) throw new Error('Could not prepare PDF text.');
+	const font = '160px Helvetica, Arial, sans-serif';
+	context.font = font;
+	const natural = context.measureText(value).width;
+	canvas.width = Math.min(4096, Math.max(1, Math.ceil(natural)));
+	canvas.height = 240;
+	const { width, height } = canvas;
+	context.font = font;
+	context.fillText(value, 0, 176, width);
+	const pixels = context.getImageData(0, 0, width, height).data;
+	const stride = Math.ceil(width / 8);
+	const bits = new Uint8Array(stride * height);
+	for (let y = 0; y < height; y++) {
+		for (let x = 0; x < width; x++) {
+			if (pixels[(y * width + x) * 4 + 3] >= 128) bits[y * stride + (x >> 3)] |= 128 >> (x & 7);
+		}
+	}
+	return {
+		dictionary: `/Type /XObject /Subtype /Image /ImageMask true /Decode [1 0] /Width ${width} /Height ${height} /BitsPerComponent 1 `,
+		bytes: zlibSync(bits)
+	};
+}
+
 function pageDrawing(
 	book: PuzzleBook,
 	plan: ReturnType<typeof planBookPage>,
-	index: number
+	index: number,
+	labels: Map<string, string>
 ): string {
 	const unit = fixed(1 / MM_PER_POINT);
 	const commands = [
@@ -84,7 +113,15 @@ function pageDrawing(
 						`q ${fixed(scale)} 0 0 ${fixed(scale)} ${fixed(x)} ${fixed(y)} cm /D${value} Do Q`
 					);
 			},
-			text(value, x, y, size, color) {
+			text(value, x, y, size, color, width) {
+				const label = labels.get(value);
+				if (label) {
+					// The page transform points down. Flip the stencil around its baseline.
+					commands.push(
+						`q ${rgb(color)} rg ${fixed(width)} 0 0 ${fixed(-size * 1.5)} ${fixed(x)} ${fixed(y + size * 0.4)} cm /${label} Do Q`
+					);
+					return;
+				}
 				commands.push(
 					`${rgb(color)} rg BT /F1 ${fixed(size)} Tf 1 0 0 -1 ${fixed(x)} ${fixed(y)} Tm (${pdfText(value)}) Tj ET`
 				);
@@ -127,8 +164,20 @@ export async function createPdf(
 			return `/D${index} ${id} 0 R`;
 		})
 		.join(' ');
+	const labels = new Map<string, string>();
+	const images: string[] = [];
+	for (const row of plan.details) {
+		if (row.kind === 'folio' || labels.has(row.value)) continue;
+		if (
+			[...row.value.normalize('NFC')].every((c) => c.codePointAt(0)! <= 255 || winAnsiBytes.has(c))
+		)
+			continue;
+		const name = 'Label' + labels.size;
+		labels.set(row.value, name);
+		images.push(`/${name} ${pushObject(labelStencil(row.value))} 0 R`);
+	}
 	const assetsId = pushObject(
-		`<< /XObject << ${xObjects} >> /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >> >> >>`
+		`<< /XObject << ${xObjects} ${images.join(' ')} >> /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >> >> >>`
 	);
 	const totalWork = sides.length * 3 + objects.length + 1;
 	const pageIds: number[] = [];
@@ -140,7 +189,7 @@ export async function createPdf(
 	}
 	onProgress?.(completed, totalWork);
 	for (const index of sides) {
-		const streamId = pushObject(stream(pageDrawing(book, plan, index)));
+		const streamId = pushObject(stream(pageDrawing(book, plan, index, labels)));
 		pageIds.push(
 			pushObject(
 				`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${fixed(plan.sheetWidth / MM_PER_POINT)} ${fixed(plan.sheetHeight / MM_PER_POINT)}] /Resources ${assetsId} 0 R /Contents ${streamId} 0 R >>`
