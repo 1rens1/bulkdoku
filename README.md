@@ -15,9 +15,10 @@
 </p>
 
 <p align="center">
-  <img src="./page-details-preview.png" alt="Generated Sudoku worksheet with title, date, difficulty and puzzle grids" width="420" />
-  <img src="./page-details-controls.png" alt="Mobile page detail controls for puzzle and page numbers, difficulty, date and title" width="250" />
+  <img src="./readme-device-mockup.png" alt="bulkdoku running in a MacBook Pro app window and on an iPhone" width="900" />
 </p>
+
+<p align="center"><sub>Device frames from <a href="https://github.com/picturepan2/devices.css">devices.css</a> by Yan Zhu, MIT License.</sub></p>
 
 ## Make a book
 
