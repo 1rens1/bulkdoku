@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <img src="./readme-device-mockup.png" alt="bulkdoku desktop app in a rounded window beside an iPhone 18 Pro device frame" width="900" />
+  <img src="./readme-device-mockup.png" alt="bulkdoku desktop app in a rounded window beside an iPhone 18 Pro with an iOS status bar" width="900" />
 </p>
 
 ## Make a book
