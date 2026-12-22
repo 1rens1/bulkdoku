@@ -275,6 +275,8 @@
 	let exportPageScope = $state<'all' | 'current' | 'custom'>('all');
 	let exportCustomPageRange = $state('');
 	let zoom = $state(100);
+	let previewRenderZoom = $state(100);
+	const previewRenderOffset = $derived((100 - previewRenderZoom) / 2);
 	let pan = $state({ x: 0, y: 0 });
 	let isMobilePreview = $state(false);
 	let isCompactHeader = $state(false);
@@ -658,6 +660,7 @@
 			if (nextIsMobile === isMobilePreview) return;
 			isMobilePreview = nextIsMobile;
 			zoom = 100;
+			previewRenderZoom = 100;
 			pan = { x: 0, y: 0 };
 			void tick().then(alignMobilePreview);
 		};
@@ -1696,9 +1699,11 @@
 		event.preventDefault();
 	}
 
-	function setZoom(nextZoom: number) {
+	function setZoom(nextZoom: number, { settle = true } = {}) {
 		stopWheelZoom();
 		zoom = Math.max(100, Math.min(1000, Math.round(nextZoom * 100) / 100));
+		if (settle) previewRenderZoom = zoom;
+		else updatePreviewRenderZoom();
 		if (zoom === 100) pan = getFitPan();
 		else pan = constrainPan(pan.x, pan.y);
 		wheelZoomTarget = zoom;
@@ -1812,11 +1817,19 @@
 		return { x, y, pageX: (x - pan.x) / (zoom / 100), pageY: (y - pan.y) / (zoom / 100) };
 	}
 
+	// Render ahead of the current scale so the compositor mostly shrinks the SVG.
+	function updatePreviewRenderZoom() {
+		if (zoom > previewRenderZoom) {
+			previewRenderZoom = Math.min(1000, zoom * 1.5);
+		}
+	}
+
 	function animateWheelZoom(timestamp: number) {
 		const elapsed = lastWheelAnimationTime ? timestamp - lastWheelAnimationTime : 16;
 		lastWheelAnimationTime = timestamp;
 		const progress = 1 - Math.exp(-elapsed / wheelAnimationTimeConstant);
 		zoom += (wheelZoomTarget - zoom) * progress;
+		updatePreviewRenderZoom();
 		if (wheelAnchor && wheelViewport && zoom > 100) {
 			pan = constrainPan(
 				wheelAnchor.x - wheelAnchor.pageX * (zoom / 100),
@@ -1837,6 +1850,7 @@
 			Math.abs(wheelPanTarget.y - pan.y) < 0.1
 		) {
 			zoom = wheelZoomTarget;
+			previewRenderZoom = zoom;
 			pan = wheelPanTarget;
 			wheelAnimationFrame = undefined;
 			lastWheelAnimationTime = 0;
@@ -1864,6 +1878,7 @@
 	function handlePreviewPointerDown(event: PointerEvent) {
 		if (event.pointerType === 'mouse' && event.button !== 0) return;
 		stopWheelZoom();
+		if (!pinchStart) previewRenderZoom = zoom;
 		activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
 		const viewport = event.currentTarget as HTMLElement;
 		viewport.setPointerCapture(event.pointerId);
@@ -1886,7 +1901,9 @@
 		activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
 		if (activePointers.size >= 2 && pinchStart) {
 			const center = pointerCenter(event.currentTarget as HTMLElement);
-			setZoom(pinchStart.zoom * (pointerDistance() / Math.max(pinchStart.distance, 1)));
+			setZoom(pinchStart.zoom * (pointerDistance() / Math.max(pinchStart.distance, 1)), {
+				settle: false
+			});
 			const ratio = zoom / pinchStart.zoom;
 			pan = constrainPan(
 				center.x - (pinchStart.x - pinchStart.panX) * ratio,
@@ -1946,7 +1963,10 @@
 		} else if (event.pointerType === 'touch') {
 			lastTouchTap = undefined;
 		}
-		if (activePointers.size < 2) pinchStart = undefined;
+		if (activePointers.size < 2 && pinchStart) {
+			pinchStart = undefined;
+			previewRenderZoom = zoom;
+		}
 		if (activePointers.size === 0) {
 			dragStart = undefined;
 			touchStart = undefined;
@@ -3289,10 +3309,12 @@
 								>
 									<button
 										class="absolute rounded-none bg-white shadow-md"
-										style:width={`${zoom}%`}
-										style:height={`${zoom}%`}
-										style:left={`calc(${(100 - zoom) / 2}% + ${pan.x}px)`}
-										style:top={`calc(${(100 - zoom) / 2}% + ${pan.y}px)`}
+										style:width={`${previewRenderZoom}%`}
+										style:height={`${previewRenderZoom}%`}
+										style:left={`${previewRenderOffset}%`}
+										style:top={`${previewRenderOffset}%`}
+										style:transform={`translate(${pan.x}px, ${pan.y}px) scale(${zoom / previewRenderZoom})`}
+										style:will-change={zoom !== previewRenderZoom ? 'transform' : undefined}
 										style:cursor="inherit"
 										aria-label={zoom > 100
 											? isMobilePreview
