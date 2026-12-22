@@ -14,7 +14,7 @@ export function pageTextWidth(value: string, size: number) {
 	let width = 0;
 	for (const character of value) {
 		const base = character.normalize('NFD').codePointAt(0)!;
-		width += helveticaWidths[base - 32] ?? 1000;
+		width += base === 183 ? 278 : (helveticaWidths[base - 32] ?? 1000);
 	}
 	return (width * size) / 1000;
 }
@@ -82,19 +82,59 @@ export function planPageDetails(
 		const items = [...text, ...(style.pageNumbers ? [folio] : [])].filter(
 			(item) => item.position === position
 		);
-		const rows: (typeof items)[] = [];
-		for (const item of items) {
-			const start = alignedTextStart(item.align, innerWidth, item.width);
+		type Item = (typeof items)[number];
+		type Run =
+			| Item
+			| {
+					kind: 'separator';
+					position: typeof position;
+					align: NumberAppearance['align'];
+					value: string;
+					size: number;
+					width: number;
+					color?: undefined;
+			  };
+		const alignments = [...new Set(items.map(({ align }) => align))];
+		const groups = alignments.flatMap((align) => {
+			const matching = items.filter((item) => item.align === align);
+			const runs: Run[] = [];
+			for (const [index, item] of matching.entries()) {
+				if (index > 0) {
+					const size = Math.min(matching[index - 1].size, item.size);
+					const value = ' · ';
+					runs.push({
+						kind: 'separator',
+						position,
+						align,
+						value,
+						size,
+						width: pageTextWidth(value, size)
+					});
+				}
+				runs.push(item);
+			}
+			const width = runs.reduce((sum, run) => sum + run.width, 0);
+			return style.detailArrangement !== 'stacked' && width <= innerWidth
+				? [{ align, width, runs, first: matching[0] }]
+				: matching.map((item) => ({ align, width: item.width, runs: [item], first: item }));
+		});
+		const itemOrder = (group: (typeof groups)[number]) => items.indexOf(group.first);
+		groups.sort((left, right) => itemOrder(left) - itemOrder(right));
+		const rows: (typeof groups)[] = [];
+		for (const group of groups) {
+			const start = alignedTextStart(group.align, innerWidth, group.width);
 			const row = rows.find((row) =>
 				row.every((placed) => {
 					const left = alignedTextStart(placed.align, innerWidth, placed.width);
-					return start >= left + placed.width + rowGap || left >= start + item.width + rowGap;
+					return start >= left + placed.width + rowGap || left >= start + group.width + rowGap;
 				})
 			);
-			if (row) row.push(item);
-			else rows.push([item]);
+			if (row) row.push(group);
+			else rows.push([group]);
 		}
-		const sizes = rows.map((row) => Math.max(...row.map((item) => item.size)));
+		const sizes = rows.map((row) =>
+			Math.max(...row.flatMap(({ runs }) => runs.map(({ size }) => size)))
+		);
 		const lineHeight = 1.25;
 		const height =
 			sizes.reduce((sum, size) => sum + size * lineHeight, 0) +
@@ -104,10 +144,18 @@ export function planPageDetails(
 			band: rows.length ? height + gap : 0,
 			rows: rows.flatMap((row, index) => {
 				const size = sizes[index];
-				const items = row.map((item) => ({
-					...item,
-					y: y + size * (item.kind === 'folio' ? lineHeight / 2 : 0.95)
-				}));
+				const items = row.flatMap((group) => {
+					let x = alignedTextStart(group.align, innerWidth, group.width);
+					return group.runs.map((item) => {
+						const placed = {
+							...item,
+							x,
+							y: y + size * (item.kind === 'folio' ? lineHeight / 2 : 0.95)
+						};
+						x += item.width;
+						return placed;
+					});
+				});
 				y += size * lineHeight + rowGap;
 				return items;
 			})

@@ -174,6 +174,7 @@ export function normalizePageSettings(value: unknown): PageSettings | undefined 
 		verticalGapMm: numberIn(saved.verticalGapMm, 120),
 		headerGapMm: numberIn(saved.headerGapMm, 120),
 		footerGapMm: numberIn(saved.footerGapMm, 120),
+		detailArrangement: saved.detailArrangement === 'stacked' ? 'stacked' : 'inline',
 		clueScalePercent: numberIn(
 			saved.clueScalePercent,
 			MAX_CLUE_SCALE_PERCENT,

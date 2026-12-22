@@ -6,19 +6,29 @@ function grid(board: Uint8Array): Uint8Array[] {
 	return Array.from({ length: 9 }, (_, row) => board.subarray(row * 9, row * 9 + 9));
 }
 
-export function createPuzzleBook(settings: GeneratorSettings, puzzles: Puzzle[]): PuzzleBook {
+export function createPuzzleBook(
+	settings: GeneratorSettings,
+	puzzles: Puzzle[],
+	difficultyLabel?: string
+): PuzzleBook {
 	return paginatePuzzles(
 		settings,
-		puzzles.map(({ puzzle }, index) => ({ index: index + 1, grid: grid(puzzle) }))
+		puzzles.map(({ puzzle }, index) => ({ index: index + 1, grid: grid(puzzle) })),
+		difficultyLabel
 	);
 }
 
-export function paginatePuzzles(settings: GeneratorSettings, puzzles: BookPuzzle[]): PuzzleBook {
-	const { puzzleCount: count } = planPage(settings);
+export function paginatePuzzles(
+	settings: GeneratorSettings,
+	puzzles: BookPuzzle[],
+	difficultyLabel?: string
+): PuzzleBook {
+	const { puzzleCount: count } = planPage(settings, difficultyLabel);
 	if (puzzles.length !== settings.pageCount * count)
 		throw new RangeError('A book requires one complete batch of puzzles.');
 	return {
-		layoutVersion: 2,
+		layoutVersion: 3,
+		difficultyLabel,
 		settings,
 		createdAt: new Date().toISOString(),
 		pages: Array.from({ length: settings.pageCount }, (_, pageIndex) => ({

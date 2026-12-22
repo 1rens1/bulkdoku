@@ -1,13 +1,13 @@
 import { zip } from 'fflate';
 import { serializePageSvg } from './page-drawing';
-import { planPage } from './puzzle-layout';
+import { planBookPage } from './puzzle-layout';
 import type { PuzzleBook } from './types';
 
 export type DownloadFormat = 'pdf' | 'svg' | 'png';
 
 export function createPageSvg(book: PuzzleBook, sideIndex: number): string {
 	return serializePageSvg({
-		plan: planPage(book.settings, book.difficultyLabel),
+		plan: planBookPage(book),
 		puzzlePageCount: book.pages.length,
 		index: sideIndex,
 		puzzles: (page) => book.pages[page].puzzles,
@@ -31,10 +31,7 @@ export async function createPagePng(book: PuzzleBook, sideIndex: number): Promis
 		URL.revokeObjectURL(objectUrl);
 	}
 
-	const { sheetWidth: widthMm, sheetHeight: heightMm } = planPage(
-		book.settings,
-		book.difficultyLabel
-	);
+	const { sheetWidth: widthMm, sheetHeight: heightMm } = planBookPage(book);
 	const pixelsPerMm = 300 / 25.4;
 	const maxCanvasPixels = 16_777_216;
 	const scale = Math.min(1, Math.sqrt(maxCanvasPixels / (widthMm * heightMm * pixelsPerMm ** 2)));

@@ -11,7 +11,7 @@ import {
 } from './page-settings';
 import { formatDimension, PAPER_SIZES, paperUnit } from './paper-sizes';
 import { createPdf } from './pdf';
-import { pageFolios, planPage, puzzlePosition, viewPageCount } from './puzzle-layout';
+import { pageFolios, planBookPage, planPage, puzzlePosition, viewPageCount } from './puzzle-layout';
 import { DEFAULT_SETTINGS } from './settings';
 
 for (const orientation of ['portrait', 'landscape'] as const) {
@@ -277,6 +277,7 @@ it('keeps explicit detail sizes and colors when margins change or details share 
 			color: '#445566'
 		},
 		headerGapMm: 6,
+		detailArrangement: 'stacked' as const,
 		edgeMargins: { top: 0, bottom: 0, left: 10, right: 10 }
 	};
 	const settings = { ...DEFAULT_SETTINGS, pageCount: 1, layout };
@@ -385,4 +386,50 @@ it('shares rows between aligned details when there is room and stacks them when 
 	expect(narrow.problem).toBeUndefined();
 	expect(wide.details[0].y).toBe(wide.details[1].y);
 	expect(narrow.details[0].y).toBeLessThan(narrow.details[1].y);
+});
+
+it('centers a shared position inline by default and stacks it when it cannot fit', () => {
+	const layout = {
+		...DEFAULT_PAGE_SETTINGS,
+		pageNumbers: false,
+		showTitle: true,
+		showDifficulty: true,
+		pageTitle: 'W'.repeat(10),
+		titleAppearance: {
+			...DEFAULT_PAGE_SETTINGS.titleAppearance,
+			align: 'center' as const,
+			fontSize: 24,
+			color: '#112233'
+		},
+		difficultyAppearance: {
+			...DEFAULT_PAGE_SETTINGS.difficultyAppearance,
+			fontSize: 20,
+			color: '#445566'
+		}
+	};
+	const settings = { ...DEFAULT_SETTINGS, pageCount: 1, layout };
+	const inline = planPage(settings);
+	const [title, separator, difficulty] = inline.details;
+	expect(inline.details.map(({ kind }) => kind)).toEqual(['title', 'separator', 'difficulty']);
+	expect(title.y).toBe(difficulty.y);
+	expect(title.color).toBe('#112233');
+	expect(difficulty.color).toBe('#445566');
+	expect(title.x + title.width).toBeCloseTo(separator.x);
+	expect(separator.x + separator.width).toBeCloseTo(difficulty.x);
+	expect(title.x + difficulty.x + difficulty.width).toBeCloseTo(inline.innerWidth);
+	const book = paginatePuzzles(
+		settings,
+		Array.from({ length: inline.puzzleCount }, (_, index) => ({ index: index + 1, grid: [] }))
+	);
+	expect(createPageSvg(book, 0)).toContain('> · </text>');
+	const stacked = planPage({ ...settings, layout: { ...layout, detailArrangement: 'stacked' } });
+	const narrow = planPage({ ...settings, paperSize: 'A6' });
+	const legacyBook = { ...book, layoutVersion: 2 as const };
+	expect(planBookPage(legacyBook).details).toEqual(stacked.details);
+	expect(createPageSvg(legacyBook, 0)).not.toContain('> · </text>');
+	for (const plan of [stacked, narrow]) {
+		expect(plan.problem).toBeUndefined();
+		expect(plan.details.map(({ kind }) => kind)).toEqual(['title', 'difficulty']);
+		expect(plan.details[0].y).toBeLessThan(plan.details[1].y);
+	}
 });

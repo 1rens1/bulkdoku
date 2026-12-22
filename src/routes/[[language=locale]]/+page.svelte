@@ -31,6 +31,7 @@
 	import { createPdf } from '#lib/bulkdoku/pdf.js';
 	import {
 		pageFolios,
+		planBookPage,
 		planPage,
 		viewDimensions,
 		viewPageCount,
@@ -334,9 +335,7 @@
 	const pageSettings = $derived(draftPlan.style);
 	const defaultPlan = planPage(DEFAULT_SETTINGS);
 	const previewPlan = $derived(draftPlan.problem ? (lastFittingPlan ?? defaultPlan) : draftPlan);
-	const completedPlan = $derived(
-		completed ? planPage(completed.book.settings, completed.book.difficultyLabel) : undefined
-	);
+	const completedPlan = $derived(completed ? planBookPage(completed.book) : undefined);
 	const completedPuzzles = $derived(completed?.book.pages.flatMap((page) => page.puzzles) ?? []);
 	const previewPageCount = $derived(settings.pageCount);
 	const pageCount = $derived(viewPageCount(previewPlan, previewPageCount, previewView));
@@ -355,7 +354,9 @@
 	const pendingDocumentSettings = $derived(
 		Boolean(
 			completed &&
-			(!completed.book.layoutVersion || documentKey(settings) !== documentKey(completed.book.settings))
+			(!completed.book.layoutVersion ||
+				documentKey(settings) !==
+					documentKey({ ...completed.book.settings, layout: completedPlan?.style }))
 		)
 	);
 	const puzzleCount = $derived(settings.pageCount * draftPlan.puzzleCount);
@@ -1431,8 +1432,9 @@
 		clearGenerationNotice();
 		persistSettings();
 		const requested = $state.snapshot(settings);
+		const difficultyLabel = t(difficultyLabels[requested.difficulty]);
 		const { minClues, maxClues } = DIFFICULTIES[requested.difficulty];
-		const total = requested.pageCount * planPage(requested).puzzleCount;
+		const total = requested.pageCount * planPage(requested, difficultyLabel).puzzleCount;
 		const emptyClues = requested.layout?.clueStyle === 'empty';
 		const reusable = !emptyClues && canReusePuzzles ? completedPuzzles.slice(0, total) : undefined;
 		const startedAt = performance.now();
@@ -1462,9 +1464,9 @@
 			if (controller.signal.aborted) return;
 			let book;
 			if (emptyClues) {
-				book = paginatePuzzles(requested, previewPuzzles(total, 0));
+				book = paginatePuzzles(requested, previewPuzzles(total, 0), difficultyLabel);
 			} else if (reusable) {
-				book = paginatePuzzles(requested, reusable);
+				book = paginatePuzzles(requested, reusable, difficultyLabel);
 			} else {
 				const { generateBulk } = await loadGenerator();
 				if (controller.signal.aborted) return;
@@ -1484,10 +1486,9 @@
 						onProgress: (value) => (latestProgress = value)
 					}
 				);
-				book = createPuzzleBook(requested, puzzles);
+				book = createPuzzleBook(requested, puzzles, difficultyLabel);
 			}
 			[book.digitFont, book.coverArtwork] = artwork;
-			book.difficultyLabel = t(difficultyLabels[requested.difficulty]);
 			window.clearInterval(progressInterval);
 			progress = { completed: total, total };
 			etaSeconds = null;

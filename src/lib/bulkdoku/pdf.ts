@@ -2,7 +2,7 @@ import { strToU8, zlibSync } from 'fflate';
 import type { PathCommand } from './glyphs';
 import { digitGlyphs, drawPage } from './page-drawing';
 import { MM_PER_POINT } from './page-settings';
-import { planPage, viewPageCount } from './puzzle-layout';
+import { planBookPage, viewPageCount } from './puzzle-layout';
 import type { PuzzleBook } from './types';
 
 type Stream = { dictionary: string; bytes: Uint8Array };
@@ -42,7 +42,11 @@ function pdfText(value: string): string {
 		.join('');
 }
 
-function pageDrawing(book: PuzzleBook, plan: ReturnType<typeof planPage>, index: number): string {
+function pageDrawing(
+	book: PuzzleBook,
+	plan: ReturnType<typeof planBookPage>,
+	index: number
+): string {
 	const unit = fixed(1 / MM_PER_POINT);
 	const commands = [
 		`q ${unit} 0 0 -${unit} 0 ${fixed(plan.sheetHeight / MM_PER_POINT)} cm 1 J 1 j`
@@ -96,7 +100,7 @@ export async function createPdf(
 	onProgress?: (completed: number, total: number) => void,
 	selectedSides?: number[]
 ): Promise<Blob> {
-	const plan = planPage(book.settings, book.difficultyLabel);
+	const plan = planBookPage(book);
 	if (plan.problem) throw new RangeError('The layout does not fit the selected paper.');
 	const sides =
 		selectedSides ??

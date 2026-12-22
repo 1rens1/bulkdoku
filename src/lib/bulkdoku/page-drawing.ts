@@ -1,4 +1,3 @@
-import { alignedTextStart } from './page-details';
 import type { CoverArtwork, DigitFont, PathCommand } from './glyphs';
 import { DEFAULT_NUMBER_APPEARANCE, MM_PER_POINT, resolveColor } from './page-settings';
 import {
@@ -308,14 +307,14 @@ export function drawPage(drawing: Drawing, painter: PagePainter): void {
 			continue;
 		}
 		for (const row of plan.details) {
-			const anchor = numberAnchor(contentLeft, innerWidth, row.align);
+			const x = contentLeft + row.x;
 			const color = row.color ?? colors.digits;
 			if (row.kind === 'folio') {
 				const value = folio + '/' + count;
 				numbers(
 					painter,
 					value,
-					anchor,
+					numberAnchor(x, row.width, row.align),
 					row.y,
 					Math.min(row.size, innerWidth / (value.length * 0.68)),
 					color,
@@ -325,7 +324,6 @@ export function drawPage(drawing: Drawing, painter: PagePainter): void {
 			} else {
 				const value = row.kind === 'date' ? dateValue : row.value;
 				const width = row.width;
-				const x = contentLeft + alignedTextStart(row.align, innerWidth, width);
 				painter.text(value, x, row.y, row.size, color, width);
 			}
 		}
@@ -437,7 +435,7 @@ export function pageSvgBody(drawing: Drawing): string {
 				.replaceAll('>', '&gt;')
 				.replaceAll('"', '&quot;');
 			parts.push(
-				`<text x="${round(x)}" y="${round(y)}" fill="${color}" font-family="Helvetica, Arial, sans-serif" font-size="${round(size)}" textLength="${round(width)}" lengthAdjust="spacingAndGlyphs">${escaped}</text>`
+				`<text x="${round(x)}" y="${round(y)}" fill="${color}" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="${round(size)}" textLength="${round(width)}" lengthAdjust="spacingAndGlyphs">${escaped}</text>`
 			);
 		}
 	});

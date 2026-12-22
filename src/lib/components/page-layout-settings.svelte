@@ -754,6 +754,19 @@
 				{t(m.page_details)}
 			</Accordion.Trigger>
 			<Accordion.Content class="grid gap-3 px-0 pt-3 pb-2">
+				<PageSelect
+					label={t(m.shared_position_layout)}
+					value={layout.detailArrangement ?? 'inline'}
+					options={[
+						{ value: 'inline', label: t(m.details_inline) },
+						{ value: 'stacked', label: t(m.details_stacked) }
+					]}
+					{disabled}
+					onChange={(detailArrangement: string) => {
+						if (detailArrangement === 'inline' || detailArrangement === 'stacked')
+							update({ detailArrangement });
+					}}
+				/>
 				{#if layout.showTitle || layout.showDifficulty || layout.showDate || layout.pageNumbers}
 					<div class="grid min-w-0 grid-cols-2 gap-3">
 						<PageNumberField

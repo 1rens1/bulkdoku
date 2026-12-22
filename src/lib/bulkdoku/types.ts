@@ -67,6 +67,7 @@ export interface PageSettings {
 	verticalGapMm?: number;
 	headerGapMm?: number;
 	footerGapMm?: number;
+	detailArrangement?: 'inline' | 'stacked';
 	clueScalePercent?: number;
 	placement: 'top' | 'top-center' | 'center' | 'left' | 'right' | 'bottom';
 	boardStyle?: 'default' | 'minimal';
@@ -120,7 +121,7 @@ export interface PuzzlePage {
 }
 
 export interface PuzzleBook {
-	layoutVersion?: 2;
+	layoutVersion?: 2 | 3;
 	difficultyLabel?: string;
 	settings: GeneratorSettings;
 	pages: PuzzlePage[];

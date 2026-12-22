@@ -1,4 +1,4 @@
-import type { GeneratorSettings } from './types';
+import type { GeneratorSettings, PuzzleBook } from './types';
 import { planPageDetails } from './page-details';
 import { getPaperDimensions } from './paper-sizes';
 import {
@@ -144,6 +144,20 @@ export function planPage(
 		problem,
 		startY
 	};
+}
+
+export function planBookPage(book: PuzzleBook) {
+	const settings = book.settings;
+	if (book.layoutVersion === 2 && settings.layout) {
+		return planPage(
+			{
+				...settings,
+				layout: { ...settings.layout, detailArrangement: 'stacked' }
+			},
+			book.difficultyLabel
+		);
+	}
+	return planPage(settings, book.difficultyLabel);
 }
 
 export type PagePlan = ReturnType<typeof planPage>;
