@@ -388,6 +388,8 @@
 		Boolean(
 			completed &&
 			(!completed.book.layoutVersion ||
+				(settings.layout?.showDifficulty &&
+					completed.book.difficultyLabel !== t(difficultyMessages[settings.difficulty])) ||
 				documentKey(settings) !==
 					documentKey({ ...completed.book.settings, layout: completedPlan?.style }))
 		)
@@ -396,6 +398,7 @@
 	const canReusePuzzles = $derived(
 		pendingDocumentSettings &&
 			completed?.book.settings.difficulty === settings.difficulty &&
+			completed.book.settings.layout?.clueStyle !== 'empty' &&
 			completedPuzzles.length >= puzzleCount
 	);
 	const bookletSide = $derived(previewPlan.booklet && previewView === 'print');

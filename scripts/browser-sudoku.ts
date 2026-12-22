@@ -143,6 +143,38 @@ async function checkLanguages(browser: Browser, url: string) {
 	}
 }
 
+async function checkEmptyBook(browser: Browser, url: string) {
+	const page = await browser.newPage();
+	page.setDefaultTimeout(12000);
+	try {
+		await page.addInitScript(() => {
+			const key = 'bulkdoku.settings.v1';
+			const clueStyle = localStorage.getItem(key) ? 'numbers' : 'empty';
+			localStorage.setItem(
+				key,
+				JSON.stringify({
+					pageCount: 1,
+					difficulty: 'Beginner',
+					paperSize: 'A4',
+					layout: { puzzlesPerPage: 2, clueStyle }
+				})
+			);
+		});
+		await page.goto(url);
+		const generate = page.getByRole('button', { name: 'Generate', exact: true });
+		await generate.click();
+		await page.locator('[data-download-primary]:enabled:visible').waitFor();
+		assert.equal(await page.locator('[data-digits]').count(), 0);
+		await page.reload();
+		await page.locator('[data-download-primary]:enabled:visible').waitFor();
+		await generate.click();
+		await page.locator('.paper-wrap [data-digits]').first().waitFor();
+		assert.equal(await page.locator('.paper-wrap [data-digits]').count(), 2);
+	} finally {
+		await page.close();
+	}
+}
+
 async function checkLocalizedPdf(browser: Browser, url: string) {
 	const page = await browser.newPage({
 		viewport: { width: 320, height: 568 },
@@ -169,9 +201,11 @@ async function checkLocalizedPdf(browser: Browser, url: string) {
 			);
 		});
 		await page.goto(new URL('ja/', url).href);
-		await page.locator('aside button[aria-disabled=false]').waitFor();
+		await page
+			.getByRole('button', { name: await readGenerateLabel('ja'), exact: true, disabled: false })
+			.waitFor();
 		await page.keyboard.press('Control+Enter');
-		await page.locator('[data-download-primary]:enabled').waitFor();
+		await page.locator('[data-download-primary]:enabled:visible').waitFor();
 		const [file] = await Promise.all([
 			page.waitForEvent('download'),
 			page.keyboard.press('Control+s')
@@ -191,6 +225,7 @@ if (import.meta.main) {
 	try {
 		await checkLanguages(browser, server.url.href);
 		await checkLocalizedPdf(browser, server.url.href);
+		await checkEmptyBook(browser, server.url.href);
 		console.log('Prerendered languages, switching, and offline reload passed.');
 		const page = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: 'en-US' });
 		page.setDefaultTimeout(12_000);
