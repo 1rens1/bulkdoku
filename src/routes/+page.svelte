@@ -83,8 +83,10 @@
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import * as Tooltip from '#lib/components/ui/tooltip/index.js';
 	import VersionWatermark from '#lib/components/version-watermark.svelte';
+	import * as Accordion from '#lib/components/ui/accordion/index.js';
 	import * as m from '#lib/i18n/generated/messages.js';
 	import { getLanguage } from '#lib/i18n/locale.svelte.js';
+	import { thirdPartyNotices } from '#lib/legal/third-party-notices.js';
 	import { DIFFICULTIES, DIFFICULTY_LEVELS } from '#lib/sudoku/presets.js';
 	import type { Difficulty } from '#lib/sudoku/types.js';
 	import { version } from '$app/env';
@@ -166,6 +168,7 @@
 	let settingsReady = $state(false);
 	let debugDialogOpen = $state(false);
 	let appInfoOpen = $state(false);
+	let thirdPartyNoticesOpen = $state(false);
 	let clearAppDataOpen = $state(false);
 	let liftPageLimit = $state(false);
 	let verboseGeneration = $state(false);
@@ -3284,7 +3287,7 @@
 						<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (custom document canvas has arrow, zoom, pan and gesture controls) -->
 						<div
 							class={[
-								'absolute inset-0 grid touch-pinch-zoom pointer-coarse:touch-none place-items-center outline-none select-none not-md:bottom-[4.5rem] focus-visible:shadow-[inset_0_0_0_2px_var(--ring)]',
+								'absolute inset-0 grid touch-pinch-zoom place-items-center outline-none select-none not-md:bottom-[4.5rem] focus-visible:shadow-[inset_0_0_0_2px_var(--ring)] pointer-coarse:touch-none',
 								{ 'cursor-grabbing!': isPanning }
 							]}
 							style:cursor={isPanning ? 'grabbing' : wheelZoomTarget > 100 ? 'grab' : 'zoom-in'}
@@ -3845,9 +3848,12 @@
 							<Accordion.Content class="space-y-3">
 								<p class="text-muted-foreground">{t(m.copyright_label)}: {notice.copyright}</p>
 								{#if notice.source}
-									<a href={notice.source} target="_blank" rel="noreferrer">{t(m.upstream_license)}</a>
+									<a href={notice.source} target="_blank" rel="noreferrer">
+										{t(m.upstream_license)}
+									</a>
 								{/if}
-								<pre class="max-h-80 overflow-auto rounded-xl border bg-muted/40 p-3 text-xs leading-relaxed whitespace-pre-wrap">{notice.licenseText}</pre>
+								<pre
+									class="max-h-80 overflow-auto rounded-xl border bg-muted/40 p-3 text-xs leading-relaxed whitespace-pre-wrap">{notice.licenseText}</pre>
 							</Accordion.Content>
 						</Accordion.Item>
 					{/each}
@@ -3863,7 +3869,9 @@
 					</Dialog.Description>
 				</Dialog.Header>
 				<Dialog.Footer>
-					<Button variant="outline" onclick={() => (clearAppDataOpen = false)}>{t(m.cancel)}</Button>
+					<Button variant="outline" onclick={() => (clearAppDataOpen = false)}>
+						{t(m.cancel)}
+					</Button>
 					<Button variant="destructive" onclick={clearAppData}>{t(m.clear_data)}</Button>
 				</Dialog.Footer>
 			</Dialog.Content>
