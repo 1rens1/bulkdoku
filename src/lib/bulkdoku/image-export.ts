@@ -1,4 +1,4 @@
-import { zip } from 'fflate';
+import { Zip, ZipDeflate, ZipPassThrough } from 'fflate';
 import { serializePageSvg } from './page-drawing';
 import { planBookPage } from './puzzle-layout';
 import type { PuzzleBook } from './types';
@@ -13,7 +13,6 @@ export function createPageSvg(book: PuzzleBook, sideIndex: number): string {
 		puzzles: (page) => book.pages[page].puzzles,
 		digitFont: book.digitFont,
 		coverArtwork: book.coverArtwork,
-
 		createdAt: book.createdAt
 	});
 }
@@ -53,18 +52,30 @@ export async function createPagePng(book: PuzzleBook, sideIndex: number): Promis
 	});
 }
 
-export async function createZip(files: { name: string; blob: Blob }[]): Promise<Blob> {
-	const entries: Record<string, Uint8Array> = {};
-	for (const file of files) entries[file.name] = new Uint8Array(await file.blob.arrayBuffer());
-	const zipped = await new Promise<Uint8Array>((resolve, reject) => {
-		zip(entries, { level: 6 }, (error, data) => {
-			if (error) reject(error);
-			else resolve(data);
-		});
+// Encode one page at a time. Keeping all input blobs and a second set of
+// uncompressed buffers can exhaust memory on large books.
+export async function createZip(
+	pages: number[],
+	render: (page: number) => Promise<{ name: string; blob: Blob }>
+): Promise<Blob> {
+	const chunks: BlobPart[] = [];
+	const archive = new Zip((error, chunk) => {
+		if (error) throw error;
+		chunks.push(chunk as Uint8Array<ArrayBuffer>);
 	});
-	const buffer = zipped.buffer.slice(
-		zipped.byteOffset,
-		zipped.byteOffset + zipped.byteLength
-	) as ArrayBuffer;
-	return new Blob([buffer], { type: 'application/zip' });
+	let lastYield = performance.now();
+	for (const page of pages) {
+		const { name, blob } = await render(page);
+		// PNG is already compressed. Both encoders finish synchronously on push.
+		const entry =
+			blob.type === 'image/png' ? new ZipPassThrough(name) : new ZipDeflate(name, { level: 3 });
+		archive.add(entry);
+		entry.push(new Uint8Array(await blob.arrayBuffer()), true);
+		if (performance.now() - lastYield >= 12) {
+			await new Promise((resolve) => setTimeout(resolve, 0));
+			lastYield = performance.now();
+		}
+	}
+	archive.end();
+	return new Blob(chunks, { type: 'application/zip' });
 }

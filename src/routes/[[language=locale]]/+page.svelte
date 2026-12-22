@@ -2131,24 +2131,23 @@
 						);
 				filename = `bulkdoku-${pages.length}-${pagesLabel}.pdf`;
 			} else {
-				const files: { name: string; blob: Blob }[] = [];
-				for (const number of pages) {
-					const blob =
+				const render = async (number: number) => ({
+					name: `bulkdoku-${unit}-${String(number).padStart(String(count).length, '0')}.${format}`,
+					blob:
 						format === 'svg'
 							? new Blob([createPageSvg(result.book, number - 1)], {
 									type: 'image/svg+xml;charset=utf-8'
 								})
-							: await createPagePng(result.book, number - 1);
-					files.push({
-						name: `bulkdoku-${unit}-${String(number).padStart(String(count).length, '0')}.${format}`,
-						blob
-					});
+							: await createPagePng(result.book, number - 1)
+				});
+				if (pages.length === 1) {
+					const file = await render(pages[0]);
+					output = file.blob;
+					filename = file.name;
+				} else {
+					output = await createZip(pages, render);
+					filename = `bulkdoku-${pages.length}-${pagesLabel}-${format}.zip`;
 				}
-				output = files.length === 1 ? files[0].blob : await createZip(files);
-				filename =
-					files.length === 1
-						? files[0].name
-						: `bulkdoku-${files.length}-${pagesLabel}-${format}.zip`;
 			}
 			const blobUrl = URL.createObjectURL(output);
 			const link = document.createElement('a');
