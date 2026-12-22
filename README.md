@@ -20,7 +20,47 @@ The app works offline after the first successful cache installation. It supports
 
 **SvelteKit, Svelte 5 and TypeScript** power the editor. Tailwind CSS styles the controls, Paraglide handles translations and a shared page layout drives the preview, print view and exports.
 
-**Zig compiled to WebAssembly** generates a solved board and removes clues while checking for a unique solution. A logical solver grades each puzzle by the techniques it needs. Web Workers generate batches in parallel, and the app rejects exact duplicates within a batch.
+**Zig compiled to WebAssembly** builds and rates puzzles. TypeScript schedules independent seeded jobs in Web Workers, validates worker results, keeps output order stable and rejects exact duplicate grids within a book.
+
+### Build a solved grid
+
+Each job starts from a 32-bit seed. Mulberry32 supplies the reproducible pseudo-random choices. The generator shuffles the order in which empty cells are considered, then recursively fills one cell at a time. At each step it chooses an empty cell with the fewest legal digits, tries candidates in seeded random order, and backtracks when a choice leads to a contradiction. Row, column and box bitmasks make candidate checks quick.
+
+### Remove clues and prove uniqueness
+
+Clue removal begins from the solved grid and a shuffled list of cells. With rotational symmetry enabled, the list represents opposite-cell pairs. A removal is retained only if the result has exactly one solution. The solution counter propagates forced singles, then branches on a cell with the fewest candidates. It stops at two solutions because a second solution is enough to reject the removal.
+
+For ordinary non-singles puzzles without rotational symmetry, the generator first tries removing batches of up to eight clues. If the batch result is unique, each intermediate board is unique too: restoring any subset of the removed clues only adds constraints. If a batch fails, its clues are restored and considered individually. This reduces repeated solution-count searches while preserving the uniqueness guarantee.
+
+```mermaid
+flowchart TD
+    A[Seed a puzzle job] --> B[Shuffle empty-cell search order]
+    B --> C[Choose empty cell with fewest legal digits]
+    C --> D{Candidates available?}
+    D -->|Yes| E[Try next seeded-random candidate]
+    E --> F[Recurse with row, column and box masks]
+    F -->|Dead end| D
+    F -->|Grid filled| G[Save solved grid]
+    G --> H[Shuffle cells or rotational pairs]
+    H --> I{Batch removal enabled?}
+    I -->|Yes| J[Remove up to eight clues]
+    J --> K{Exactly one solution?}
+    K -->|Yes| L[Keep batch]
+    K -->|No| M[Restore batch, try cells individually]
+    I -->|No| M
+    M --> N{Removal stays unique?}
+    N -->|No| H
+    N -->|Yes| O[Keep removal]
+    L --> P[Rate logical difficulty]
+    O --> P
+    P -->|Requested tier reached| Q[Return puzzle and solution]
+    P -->|Not reached, clues remain| H
+    P -->|Removal limit reached| R[Try another seeded grid]
+```
+
+### Rate logical difficulty
+
+The rater starts with naked singles and repeatedly applies the next available technique up to the requested tier. It records the hardest technique needed to finish the board. The tiers in this implementation are:
 
 | Difficulty | Techniques introduced       | Clues |
 | ---------- | --------------------------- | ----: |
@@ -29,6 +69,10 @@ The app works offline after the first successful cache installation. It supports
 | Medium     | Locked candidates and pairs | 28–36 |
 | Hard       | Triples and X-Wing          | 24–32 |
 | Expert     | XY-Wing and Swordfish       | 22–30 |
+
+Beginner puzzles must solve using naked singles. Easy adds hidden singles, Medium adds locked candidates and pairs, Hard adds triples and X-Wing, and Expert adds XY-Wing and Swordfish. The displayed clue ranges are generator targets. A rated puzzle may finish within the configured minimum and maximum rather than exactly at its randomly selected target.
+
+The generator uses established search and Sudoku-solving techniques. Its implementation is project code. Mulberry32 is the named component with a published author, [Tommy Ettinger](https://gist.github.com/tommyettinger/46a874533244883189143505d203312c).
 
 ## Run locally
 
