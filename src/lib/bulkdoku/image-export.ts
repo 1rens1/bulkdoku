@@ -61,7 +61,7 @@ export async function createZip(
 	const chunks: BlobPart[] = [];
 	const archive = new Zip((error, chunk) => {
 		if (error) throw error;
-		chunks.push(chunk as Uint8Array<ArrayBuffer>);
+		chunks.push(chunk);
 	});
 	let lastYield = performance.now();
 	for (const page of pages) {
