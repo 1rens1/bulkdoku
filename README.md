@@ -1,67 +1,64 @@
 # bulkdoku
 
-Blazingly fast, customizable, browser-only bulk generator for printable Sudoku puzzles.
+Make printable Sudoku worksheets and folded puzzle books in your browser. Choose a difficulty, fit the puzzles to your paper, and generate up to **1,000 puzzle pages** at a time. No account or server-side generator is needed.
 
-## Sudoku generation
+[Open bulkdoku](https://bulkdoku.pages.dev/) · [Report an issue](https://github.com/1rens1/bulkdoku/issues)
 
-Bulkdoku runs in the browser. It fits puzzles to the selected paper size by
-default. You can choose a density preset or set your own grid and puzzle count,
-then export single pages or a folded booklet.
-Each book supports up to 1,000 puzzle pages.
-The Zig engine generates solved grids, removes clues, verifies uniqueness, and
-rates the puzzles in WebAssembly. TypeScript manages scheduling, cancellation,
-and the UI. The same engine runs in Web Workers and locally. The API supports
-rotational clue symmetry, a fixed seed, and an explicit worker count. Batches
-reject exact duplicate puzzles.
+<img src="./page-details-preview.png" alt="Weekly Sudoku worksheet with a title, date, difficulty and 35 numbered-clue grids" width="390" />
 
-Difficulty is the hardest deduction used by the logical solver. The solver
-starts with the simplest technique after every deduction. A puzzle that stalls
-has no rating and cannot be selected for a rated batch. Clue ranges are separate
-density bounds.
+## Make a book
 
-| Difficulty | Additional techniques                     | Clues |
-| ---------- | ----------------------------------------- | ----: |
-| Beginner   | Naked singles                             | 40–50 |
-| Easy       | Hidden singles                            | 34–42 |
-| Medium     | Locked candidates, naked and hidden pairs | 28–36 |
-| Hard       | Naked and hidden triples, X-Wing          | 24–32 |
-| Expert     | XY-Wing, Swordfish                        | 22–30 |
+1. Pick the page count, difficulty, paper size and orientation. Start with automatic spacing or set the grid yourself.
+2. Adjust margins, fonts, colors and page details. For a folded booklet, check both reading order and print order in the preview.
+3. Select **Generate**. Print directly, save a PDF or export PNG and SVG images. Multiple images download as a ZIP.
 
-## Checks and benchmarks
+Save a profile to reuse your layout or export it as JSON to move it to another browser. The latest generated book stays in IndexedDB when available. Download a copy before clearing site data or changing devices.
 
-Run `bun run check` and `bun run test` for type checks and unit tests. Install
-the test browser with `bunx playwright-core install chromium`, then run
-`bun run test:browser` to test the static build.
+The app works offline after the first successful cache installation. It supports English, Indonesian, Spanish, Brazilian Portuguese, French, German and Japanese.
 
-Run `bun run benchmark:sudoku` to measure generation stages and compare
-throughput at different worker counts in Chromium. The benchmark uses
-seed 321 and checks that each worker count produces byte-identical ordered
-puzzles and solutions.
+## How it works
 
-For rated puzzles without symmetry or a singles-only requirement, the
-generator checks chunks of removals above the rating window. If the remaining
-board has one solution, intermediate boards have a superset of its clues and
-share the same unique solution. A failed chunk is restored and checked one clue
-at a time. After removing a single clue, the engine checks only for solutions
-with a different digit in that cell. The previous board already proved the
-original digit leads to exactly one solution.
+**SvelteKit, Svelte 5 and TypeScript** power the editor. Tailwind CSS styles the controls, Paraglide handles translations and a shared page layout drives the preview, print view and exports.
 
-### Full Zig engine benchmark
+**Zig compiled to WebAssembly** generates a solved board and removes clues while checking for a unique solution. A logical solver grades each puzzle by the techniques it needs. Web Workers generate batches in parallel, and the app rejects exact duplicates within a batch.
 
-Median elapsed generation time across three interleaved runs in Chromium 159
-on a Linux desktop with an Intel Core Ultra 7 258V. All runs used seed 321,
-included worker startup and result transfer, and returned identical ordered
-puzzles and solutions. The previous app used Zig for solution counts and
-TypeScript for the remaining generation stages.
+| Difficulty | Techniques introduced       | Clues |
+| ---------- | --------------------------- | ----: |
+| Beginner   | Naked singles               | 40–50 |
+| Easy       | Hidden singles              | 34–42 |
+| Medium     | Locked candidates and pairs | 28–36 |
+| Hard       | Triples and X-Wing          | 24–32 |
+| Expert     | XY-Wing and Swordfish       | 22–30 |
 
-| Difficulty | Puzzles | Workers | Previous engine | Full Zig engine |
-| ---------- | ------: | ------: | --------------: | --------------: |
-| Hard       |      35 |       1 |        1,182 ms |          838 ms |
-| Hard       |     350 |       8 |        2,774 ms |        1,726 ms |
-| Expert     |     350 |       8 |          727 ms |          432 ms |
-| Medium     |   3,500 |       8 |        1,297 ms |          942 ms |
-| Beginner   |     350 |       8 |           66 ms |           50 ms |
+## Run locally
 
-WebAssembly must be enabled in the browser. The module is bundled with the
-app, so normal builds use the checked-in binary. To rebuild it from source,
-run `bun run build:sudoku-wasm` with Zig 0.17.1.
+Install Bun and Node.js. Development was tested with Bun 1.4.5 and Node.js 26.
+
+```sh
+bun install --frozen-lockfile
+bun run dev
+```
+
+The WebAssembly binary is checked in. Only engine changes need Zig 0.17.1 and `bun run build:sudoku-wasm`.
+
+## Check a release
+
+```sh
+bun run check
+bun run lint
+bun run test
+bunx playwright-core install chromium
+bun run test:browser
+```
+
+The browser suite builds the static site and checks offline use, mobile layouts, generation, saved books and exports. Run `bun run benchmark:sudoku` to compare seeded generation across worker counts.
+
+## Build and deploy
+
+Run `bun run build` and serve the **build/** directory. Use `bun run preview` for a local production preview.
+
+For Cloudflare Pages, use `main` as the production branch, `bun run build` as the build command and `build` as the output directory. The site is fully static. If you change domains, update the site URL in `src/lib/config/site.ts` and the sitemap link in `static/robots.txt`.
+
+## License
+
+[GNU AGPL-3.0-only](./LICENSE). Third-party notices are available in the app under **About**.
