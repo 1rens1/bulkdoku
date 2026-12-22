@@ -330,7 +330,7 @@
 	"border_too_thick": "The outer border is too thick for this board. Reduce its width or use Auto.",
 	"showing_last_layout_that_fits": "Showing the last layout that fits.",
 	"generate_again_for_new_layout": "Generate the book again to print or export it in the new layout. The original full PDF is still available.",
-	"shared_position_layout": "Details in the same position",
+	"shared_position_layout": "Arrangement",
 	"details_inline": "Inline",
 	"details_stacked": "Stacked"
 }

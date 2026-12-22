@@ -330,7 +330,7 @@
 	"border_too_thick": "Der Außenrahmen ist zu dick. Verringere seine Breite oder verwende Auto.",
 	"showing_last_layout_that_fits": "Letztes passendes Layout wird angezeigt.",
 	"generate_again_for_new_layout": "Erstelle das Buch erneut, um es im neuen Layout zu drucken oder zu exportieren. Das ursprüngliche PDF bleibt verfügbar.",
-	"shared_position_layout": "Details an derselben Position",
+	"shared_position_layout": "Anordnung",
 	"details_inline": "Nebeneinander",
 	"details_stacked": "Untereinander"
 }

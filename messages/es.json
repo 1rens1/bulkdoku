@@ -330,7 +330,7 @@
 	"border_too_thick": "El borde exterior es demasiado grueso. Reduce su grosor o usa Auto.",
 	"showing_last_layout_that_fits": "Se muestra la última disposición que cabe.",
 	"generate_again_for_new_layout": "Genera el libro de nuevo para imprimirlo o exportarlo con la nueva disposición. El PDF completo original sigue disponible.",
-	"shared_position_layout": "Detalles en la misma posición",
+	"shared_position_layout": "Disposición",
 	"details_inline": "En línea",
 	"details_stacked": "En filas separadas"
 }

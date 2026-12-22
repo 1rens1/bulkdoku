@@ -330,7 +330,7 @@
 	"border_too_thick": "A borda externa está grossa demais. Reduza a espessura ou use Auto.",
 	"showing_last_layout_that_fits": "Mostrando o último layout que cabe.",
 	"generate_again_for_new_layout": "Gere o livro novamente para imprimir ou exportar com o novo layout. O PDF original completo continua disponível.",
-	"shared_position_layout": "Detalhes na mesma posição",
+	"shared_position_layout": "Disposição",
 	"details_inline": "Na mesma linha",
 	"details_stacked": "Em linhas separadas"
 }

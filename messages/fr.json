@@ -330,7 +330,7 @@
 	"border_too_thick": "La bordure extérieure est trop épaisse. Réduisez son épaisseur ou utilisez Auto.",
 	"showing_last_layout_that_fits": "Dernière mise en page valide affichée.",
 	"generate_again_for_new_layout": "Générez de nouveau le livre pour l’imprimer ou l’exporter avec la nouvelle mise en page. Le PDF original reste disponible.",
-	"shared_position_layout": "Détails à la même position",
+	"shared_position_layout": "Disposition",
 	"details_inline": "Sur une ligne",
 	"details_stacked": "Sur des lignes séparées"
 }
