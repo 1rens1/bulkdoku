@@ -19,13 +19,15 @@ if (!commitHash) {
 		commitHash = 'unknown';
 	}
 }
-const githubRepository = process.env.GITHUB_REPOSITORY || (() => {
-	try {
-		return execSync('git remote get-url origin', { encoding: 'utf8' }).trim();
-	} catch {
-		return '';
-	}
-})();
+const githubRepository =
+	process.env.GITHUB_REPOSITORY ||
+	(() => {
+		try {
+			return execSync('git remote get-url origin', { encoding: 'utf8' }).trim();
+		} catch {
+			return '';
+		}
+	})();
 const githubSlug = githubRepository
 	.trim()
 	.replace(/^git@github\.com:/, '')
@@ -33,9 +35,10 @@ const githubSlug = githubRepository
 	.replace(/^https?:\/\/github\.com\//, '')
 	.replace(/\.git$/, '')
 	.replace(/\/$/, '');
-const commitUrl = /^[^/]+\/[^/]+$/.test(githubSlug) && commitHash !== 'unknown'
-	? `https://github.com/${githubSlug}/commit/${commitHash}`
-	: '';
+const commitUrl =
+	/^[^/]+\/[^/]+$/.test(githubSlug) && commitHash !== 'unknown'
+		? `https://github.com/${githubSlug}/commit/${commitHash}`
+		: '';
 
 export default defineConfig(({ command }) => ({
 	define: {
