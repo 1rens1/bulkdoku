@@ -14,7 +14,10 @@ let commitHash =
 	process.env.COMMIT_SHA;
 if (!commitHash) {
 	try {
-		commitHash = execSync('git rev-parse HEAD', { encoding: 'utf8' }).trim();
+		commitHash = execSync('git rev-parse HEAD', {
+			encoding: 'utf8',
+			stdio: ['ignore', 'pipe', 'ignore']
+		}).trim();
 	} catch {
 		commitHash = 'unknown';
 	}
@@ -23,7 +26,10 @@ const githubRepository =
 	process.env.GITHUB_REPOSITORY ||
 	(() => {
 		try {
-			return execSync('git remote get-url origin', { encoding: 'utf8' }).trim();
+			return execSync('git remote get-url origin', {
+				encoding: 'utf8',
+				stdio: ['ignore', 'pipe', 'ignore']
+			}).trim();
 		} catch {
 			return '';
 		}
