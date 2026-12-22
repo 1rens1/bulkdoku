@@ -421,6 +421,7 @@ if (import.meta.main) {
 			await page.setViewportSize({ width, height: 850 });
 			const readingOrder = toolbar.getByRole('button', { name: 'Show reading order' });
 			await readingOrder.waitFor();
+			assert.equal(await page.locator('[data-download-primary]').count(), 1);
 			const nav = await readingOrder.boundingBox();
 			assert.ok(nav && nav.x >= 0 && nav.x + nav.width <= width);
 			if (width >= 768) {
@@ -451,6 +452,13 @@ if (import.meta.main) {
 		const svg = await download(page, 'bulkdoku-sheet-side-2.svg', 'Download SVGs');
 		assert.match(svg.toString(), /viewBox="0 0 279.4 215.9"/);
 		assert.match(svg.toString(), /data-digits="" fill="#a02335"/);
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.locator('header [data-download-primary]').waitFor();
+		assert.match(
+			(await page.locator('header [data-download-primary]').getAttribute('aria-label')) ?? '',
+			/SVG/
+		);
+		await page.setViewportSize({ width: 1280, height: 850 });
 		await toolbar.getByRole('button', { name: 'Download options' }).click();
 		await page.getByRole('menuitemradio', { name: 'PNG', exact: true }).click();
 		const png = await download(page, 'bulkdoku-sheet-side-2.png', 'Download PNGs');

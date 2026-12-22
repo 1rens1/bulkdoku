@@ -284,6 +284,8 @@
 	let promptAfterPrint = false;
 	let pageNumber = $state(1);
 	let pageInput = $state('1');
+	let exportFormat = $state<DownloadFormat>('pdf');
+	let exporting = $state(false);
 	let exportPageScope = $state<'all' | 'current' | 'custom'>('all');
 	let exportCustomPageRange = $state('');
 	let zoom = $state(100);
@@ -2599,6 +2601,8 @@
 						compact={isCompactHeader}
 						disabled={!completed}
 						booklet={completedPlan?.booklet ?? false}
+						bind:selectedFormat={exportFormat}
+						bind:downloading={exporting}
 						bind:pageScope={exportPageScope}
 						bind:customPageRange={exportCustomPageRange}
 						onPrint={printBook}
@@ -3541,18 +3545,21 @@
 							</div>
 						</div>
 
-						<div class="flex items-center gap-2 not-md:hidden md:ml-auto">
+						{#if !isMobilePreview}
 							<DownloadActions
+								class="not-md:hidden md:ml-auto"
 								pageCount={exportPageCount}
 								pageNumber={exportPageNumber}
 								disabled={!completed}
 								booklet={completedPlan?.booklet ?? false}
+								bind:selectedFormat={exportFormat}
+								bind:downloading={exporting}
 								bind:pageScope={exportPageScope}
 								bind:customPageRange={exportCustomPageRange}
 								onPrint={printBook}
 								onDownload={downloadBook}
 							/>
-						</div>
+						{/if}
 					</div>
 				</div>
 			{:else}

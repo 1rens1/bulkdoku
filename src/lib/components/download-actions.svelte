@@ -27,6 +27,8 @@
 		compact = false,
 		booklet = false,
 		disabled = false,
+		selectedFormat = $bindable<DownloadFormat>('pdf'),
+		downloading = $bindable(false),
 		pageScope = $bindable<PageScope>('all'),
 		customPageRange = $bindable(''),
 		onPrint,
@@ -39,6 +41,8 @@
 		compact?: boolean;
 		booklet?: boolean;
 		disabled?: boolean;
+		selectedFormat?: DownloadFormat;
+		downloading?: boolean;
 		pageScope?: PageScope;
 		customPageRange?: string;
 		onPrint: () => void;
@@ -47,9 +51,8 @@
 
 	let optionsOpen = $state(false);
 	let rangeDraft = $state('');
-	let downloading = $state(false);
+
 	let mobilePageScope = $state<PageScope>('all');
-	let selectedFormat = $state<DownloadFormat>('pdf');
 
 	const selectedPages = $derived.by(() => {
 		if (pageScope === 'all') return Array.from({ length: pageCount }, (_, index) => index + 1);
@@ -90,7 +93,8 @@
 		const input = value.trim();
 		if (!input || !/^\d+(?:\s*-\s*\d+)?(?:\s*,\s*\d+(?:\s*-\s*\d+)?)*$/.test(input)) return null;
 
-		const pages: number[] = [];
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- Local to a single parse.
+		const pages = new Set<number>();
 		for (const part of input.split(',')) {
 			const [startText, endText = startText] = part.split('-').map((entry) => entry.trim());
 			const start = Number(startText);
@@ -104,10 +108,10 @@
 			)
 				return null;
 			for (let page = start; page <= end; page += 1) {
-				if (!pages.includes(page)) pages.push(page);
+				pages.add(page);
 			}
 		}
-		return pages.sort((a, b) => a - b);
+		return [...pages].sort((a, b) => a - b);
 	}
 
 	function openCustomRange() {
