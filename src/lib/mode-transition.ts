@@ -1,7 +1,5 @@
-import { mode, setMode, systemPrefersMode, type Mode } from 'mode-watcher';
+import { mode, setMode, systemPrefersMode } from 'mode-watcher';
 import { tick } from 'svelte';
-
-/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument */
 
 export function startModeViewTransition(update: () => void, nextMode: 'light' | 'dark') {
 	if (typeof document !== 'undefined' && 'startViewTransition' in document) {
@@ -17,7 +15,7 @@ export function startModeViewTransition(update: () => void, nextMode: 'light' | 
 	update();
 }
 
-export function setModeWithTransition(preferredMode: Mode) {
+export function setModeWithTransition(preferredMode: Parameters<typeof setMode>[0]) {
 	const nextMode: 'light' | 'dark' | undefined =
 		preferredMode === 'system' ? systemPrefersMode.current : preferredMode;
 	const update = () => setMode(preferredMode);

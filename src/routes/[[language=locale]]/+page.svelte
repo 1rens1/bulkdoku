@@ -1,10 +1,5 @@
 <script lang="ts">
-	/* eslint-disable @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-assignment */
-	import ProfileReorderPreview, {
-		getProfileReorderPreviewStart
-	} from '#lib/components/profile-reorder-preview.svelte';
-	import * as m from '#lib/i18n/generated/messages.js';
-	import { getLanguage } from '#lib/i18n/locale.svelte.js';
+	/* eslint-disable @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access */
 	import { createPuzzleBook, paginatePuzzles, previewPuzzles } from '#lib/bulkdoku/book.js';
 	import type { CoverArtwork, DigitFont } from '#lib/bulkdoku/glyphs.js';
 	import {
@@ -61,19 +56,20 @@
 	} from '#lib/bulkdoku/user-presets.js';
 	import Logotype from '#lib/components/brand/logotype.svelte';
 	import CountInput from '#lib/components/count-input.svelte';
-	import StarPrompt from '#lib/components/star-prompt.svelte';
+	import DebugSettingsDialog from '#lib/components/debug-settings-dialog.svelte';
 	import DownloadActions from '#lib/components/download-actions.svelte';
+	import GenerationLog from '#lib/components/generation-log.svelte';
+	import LanguageToggle from '#lib/components/language-toggle.svelte';
 	import LoadingScreen from '#lib/components/loading-screen.svelte';
 	import MeasurementUnits from '#lib/components/measurement-units.svelte';
+	import MoreActions from '#lib/components/more-actions.svelte';
 	import PageLayoutSettings from '#lib/components/page-layout-settings.svelte';
 	import PreviewPage from '#lib/components/preview-page.svelte';
-	import VersionWatermark from '#lib/components/version-watermark.svelte';
-	import LanguageToggle from '#lib/components/language-toggle.svelte';
+	import ProfileReorderPreview, {
+		getProfileReorderPreviewStart
+	} from '#lib/components/profile-reorder-preview.svelte';
+	import StarPrompt from '#lib/components/star-prompt.svelte';
 	import ThemeToggle from '#lib/components/theme-toggle.svelte';
-	import MoreActions from '#lib/components/more-actions.svelte';
-	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
-	import github from '@iconify-icons/mdi/github';
-	import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Command from '#lib/components/ui/command/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
@@ -87,8 +83,19 @@
 	import { Separator } from '#lib/components/ui/separator/index.js';
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import * as Tooltip from '#lib/components/ui/tooltip/index.js';
+	import VersionWatermark from '#lib/components/version-watermark.svelte';
+	import * as Accordion from '#lib/components/ui/accordion/index.js';
+	import * as m from '#lib/i18n/generated/messages.js';
+	import { getLanguage } from '#lib/i18n/locale.svelte.js';
+	import { thirdPartyNotices } from '#lib/legal/third-party-notices.js';
 	import { DIFFICULTIES, DIFFICULTY_LEVELS } from '#lib/sudoku/presets.js';
+	import type { Difficulty } from '#lib/sudoku/types.js';
+	import { version } from '$app/env';
 	import { localePath } from '#lib/i18n/routing.js';
+	import github from '@iconify-icons/mdi/github';
+	import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
+	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
+	import Bug from '@lucide/svelte/icons/bug';
 	import Ban from '@lucide/svelte/icons/ban';
 	import BookOpen from '@lucide/svelte/icons/book-open';
 	import Check from '@lucide/svelte/icons/check';
@@ -98,6 +105,7 @@
 	import Copy from '@lucide/svelte/icons/copy';
 	import ImportIcon from '@lucide/svelte/icons/download';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
+	import Info from '@lucide/svelte/icons/info';
 	import Minimize2 from '@lucide/svelte/icons/minimize-2';
 	import Minus from '@lucide/svelte/icons/minus';
 	import Pencil from '@lucide/svelte/icons/pencil';
@@ -116,7 +124,7 @@
 	import { flip } from 'svelte/animate';
 	import { cubicOut } from 'svelte/easing';
 	import { prefersReducedMotion } from 'svelte/motion';
-	import { SvelteMap } from 'svelte/reactivity';
+	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import { fade, fly } from 'svelte/transition';
 
 	function revealIsland(node: HTMLElement) {
@@ -132,7 +140,6 @@
 	}
 
 	function revealIslandItem(node: HTMLElement) {
-		// Measure the fixed-size contents so reversing never samples a partly collapsed width.
 		const width = node.firstElementChild
 			? parseFloat(getComputedStyle(node.firstElementChild).width)
 			: 0;
@@ -151,14 +158,14 @@
 
 	const language = getLanguage();
 	const { t } = language;
-
-	const difficultyLabels = {
+	const difficultyMessages: Record<Difficulty, typeof m.beginner> = {
 		Beginner: m.beginner,
 		Easy: m.easy,
 		Medium: m.medium,
 		Hard: m.hard,
 		Expert: m.expert
 	};
+
 	const techniqueLabels = {
 		Beginner: m.naked_singles,
 		Easy: m.hidden_singles,
@@ -166,8 +173,34 @@
 		Hard: m.triples_and_x_wing,
 		Expert: m.xy_wing_and_swordfish
 	};
-
 	let settingsReady = $state(false);
+	let debugDialogOpen = $state(false);
+	let appInfoOpen = $state(false);
+	let thirdPartyNoticesOpen = $state(false);
+	let clearAppDataOpen = $state(false);
+	let liftPageLimit = $state(false);
+	let verboseGeneration = $state(false);
+	let generationLogMinimized = $state(false);
+	let generationLogEntries = $state<string[]>([]);
+	let generationLogStartedAt = 0;
+	function clearAppData() {
+		for (const key of Object.keys(localStorage)) {
+			if (key.startsWith('bulkdoku')) localStorage.removeItem(key);
+		}
+		const request = indexedDB.deleteDatabase('bulkdoku');
+		request.onsuccess = () => location.reload();
+		request.onerror = () => location.reload();
+		request.onblocked = () => location.reload();
+	}
+
+	function logGeneration(message: string) {
+		const elapsed = ((performance.now() - generationLogStartedAt) / 1000)
+			.toFixed(1)
+			.padStart(6, ' ');
+		const line = `[+${elapsed}s] ${message}`;
+		generationLogEntries = [...generationLogEntries.slice(-199), line];
+		if (verboseGeneration) console.debug(`[bulkdoku] ${line}`);
+	}
 	let canGenerate = $state(false);
 	let presetsReady = $state(false);
 	let settingsPanel = $state<HTMLElement | null>(null);
@@ -331,7 +364,7 @@
 	let resizeStart: { clientY: number; paneSize: number; workspaceHeight: number } | undefined;
 	let pendingResizeClientY: number | undefined;
 	let resizeAnimationFrame: number | undefined;
-	const draftPlan = $derived(planPage(settings, t(difficultyLabels[settings.difficulty])));
+	const draftPlan = $derived(planPage(settings, t(difficultyMessages[settings.difficulty])));
 	const pageSettings = $derived(draftPlan.style);
 	const defaultPlan = planPage(DEFAULT_SETTINGS);
 	const previewPlan = $derived(draftPlan.problem ? (lastFittingPlan ?? defaultPlan) : draftPlan);
@@ -390,7 +423,6 @@
 						: undefined,
 			coverArtwork:
 				draftCover?.title === previewPlan.style.coverTitle ? draftCover?.data : undefined,
-
 			createdAt: completed?.book.createdAt ?? new Date().toISOString(),
 			guides
 		};
@@ -594,6 +626,27 @@
 	}
 
 	onMount(() => {
+		// Expose a small, removable console hook for local debugging.
+		const debugWindow = window as Window & { bulkdoku_debug?: () => void };
+		debugWindow.bulkdoku_debug = () => {
+			debugDialogOpen = true;
+			window.dispatchEvent(new Event('bulkdoku-debug-enabled'));
+		};
+		const handleDebugShortcut = (event: KeyboardEvent) => {
+			if (
+				event.repeat ||
+				!event.ctrlKey ||
+				!event.shiftKey ||
+				!event.altKey ||
+				event.code !== 'Slash'
+			)
+				return;
+			event.preventDefault();
+			event.stopPropagation();
+			debugDialogOpen = !debugDialogOpen;
+			window.dispatchEvent(new Event('bulkdoku-debug-enabled'));
+		};
+		window.addEventListener('keydown', handleDebugShortcut);
 		settings = readSettings();
 		syncCustomDimensionInputs();
 		refreshPreview();
@@ -697,8 +750,10 @@
 		}
 
 		return () => {
-			compactHeaderMedia.removeEventListener('change', syncCompactHeader);
+			delete debugWindow.bulkdoku_debug;
+			window.removeEventListener('keydown', handleDebugShortcut);
 			mounted = false;
+			compactHeaderMedia.removeEventListener('change', syncCompactHeader);
 			mobileMedia.removeEventListener('change', syncPreviewMode);
 			window.removeEventListener('blur', pauseGenerationNoticeTimer);
 			window.removeEventListener('focus', resumeGenerationNoticeTimer);
@@ -783,7 +838,7 @@
 	}
 
 	function persistSettings() {
-		settings.pageCount = normalizePageCount(settings.pageCount || 1);
+		settings.pageCount = normalizeDebugPageCount(settings.pageCount || 1);
 		refreshPreview();
 		goToPage(pageNumber);
 		if (isMobilePreview) void tick().then(alignMobilePreview);
@@ -798,6 +853,12 @@
 				persistUserPresets();
 			}
 		}
+	}
+
+	function normalizeDebugPageCount(value: number): number {
+		return liftPageLimit && Number.isFinite(value)
+			? Math.max(1, Math.round(value))
+			: normalizePageCount(value);
 	}
 
 	function persistUserPresets() {
@@ -1082,6 +1143,36 @@
 		presetComboReorderId = null;
 	}
 
+	function handleAppShortcut(event: KeyboardEvent) {
+		if (event.defaultPrevented || event.repeat || event.isComposing) return;
+		const target = event.target;
+		if (
+			target instanceof HTMLElement &&
+			target.closest(
+				'input, textarea, select, [contenteditable="true"], [role="dialog"], [role="menu"], [role="listbox"]'
+			)
+		)
+			return;
+		const hasPrimaryModifier = event.metaKey || event.ctrlKey;
+		if (hasPrimaryModifier && event.key.toLowerCase() === 's' && !event.altKey && !event.shiftKey) {
+			const downloadButton = document.querySelector<HTMLButtonElement>('[data-download-primary]');
+			if (!downloadButton || downloadButton.disabled) return;
+			event.preventDefault();
+			downloadButton.click();
+			return;
+		}
+		if (hasPrimaryModifier && event.key === 'Enter' && !event.altKey && !event.shiftKey) {
+			if (!canGenerate || isGenerating || Boolean(draftPlan.problem)) return;
+			event.preventDefault();
+			void generate();
+			return;
+		}
+		if (event.key === 'Escape' && isGenerating) {
+			event.preventDefault();
+			activeRun?.abort();
+		}
+	}
+
 	function handleSelectedPresetReorderShortcut(event: KeyboardEvent) {
 		handleAppShortcut(event);
 		if (event.defaultPrevented) return;
@@ -1342,8 +1433,9 @@
 	async function importProfileFiles(files: File[]) {
 		if (profileFileInput) profileFileInput.value = '';
 		const imported: UserPreset[] = [];
-		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- This set tracks names only during this import.
-		const reservedNames = new Set(userPresets.map((preset) => preset.name.toLocaleLowerCase()));
+		const reservedNames = new SvelteSet(
+			userPresets.map((preset) => preset.name.toLocaleLowerCase())
+		);
 		for (const file of files) {
 			let value: unknown;
 			try {
@@ -1432,12 +1524,16 @@
 		clearGenerationNotice();
 		persistSettings();
 		const requested = $state.snapshot(settings);
-		const difficultyLabel = t(difficultyLabels[requested.difficulty]);
+		const difficultyLabel = t(difficultyMessages[requested.difficulty]);
 		const { minClues, maxClues } = DIFFICULTIES[requested.difficulty];
 		const total = requested.pageCount * planPage(requested, difficultyLabel).puzzleCount;
 		const emptyClues = requested.layout?.clueStyle === 'empty';
 		const reusable = !emptyClues && canReusePuzzles ? completedPuzzles.slice(0, total) : undefined;
 		const startedAt = performance.now();
+		generationLogStartedAt = startedAt;
+		generationLogEntries = [];
+		generationLogMinimized = false;
+		logGeneration('Run started');
 		const controller = new AbortController();
 		const progressDelay = window.setTimeout(
 			() => (showProgressStatus = true),
@@ -1460,17 +1556,24 @@
 		stage = 'preparing';
 		try {
 			const style = requested.layout ?? DEFAULT_PAGE_SETTINGS;
+			logGeneration('Preparing fonts and cover artwork');
 			const artwork = await Promise.all([prepareDigitFont(style), prepareCoverArtwork(style)]);
+			logGeneration('Artwork preparation complete');
 			if (controller.signal.aborted) return;
 			let book;
 			if (emptyClues) {
+				logGeneration('Skipping Sudoku generation for empty clues');
 				book = paginatePuzzles(requested, previewPuzzles(total, 0), difficultyLabel);
 			} else if (reusable) {
+				logGeneration(`Reusing ${reusable.length} existing puzzles`);
 				book = paginatePuzzles(requested, reusable, difficultyLabel);
 			} else {
+				logGeneration('Loading Sudoku generator');
 				const { generateBulk } = await loadGenerator();
 				if (controller.signal.aborted) return;
 				stage = 'generating';
+				logGeneration('Puzzle generation started');
+				let nextLoggedProgress = 0.1;
 				const puzzles = await generateBulk(
 					{
 						count: total,
@@ -1483,10 +1586,18 @@
 					},
 					{
 						signal: controller.signal,
-						onProgress: (value) => (latestProgress = value)
+						onProgress: (value) => {
+							latestProgress = value;
+							const fraction = value.completed / value.total;
+							if (fraction >= nextLoggedProgress || value.completed === value.total) {
+								logGeneration(`Generated ${value.completed} / ${value.total} puzzles`);
+								nextLoggedProgress = Math.floor(fraction * 10 + 1) / 10;
+							}
+						}
 					}
 				);
 				book = createPuzzleBook(requested, puzzles, difficultyLabel);
+				logGeneration('Puzzle generation complete');
 			}
 			[book.digitFont, book.coverArtwork] = artwork;
 			window.clearInterval(progressInterval);
@@ -1501,6 +1612,7 @@
 				controller.signal.throwIfAborted();
 				pdfProgress = { completed: completedCount, total: totalCount };
 			});
+			logGeneration('PDF assembly complete');
 			window.clearTimeout(pdfProgressDelay);
 			if (controller.signal.aborted) return;
 			const result = { book, pdf };
@@ -1526,11 +1638,14 @@
 			exportCustomPageRange = '';
 			goToPage(1);
 		} catch (cause) {
+			logGeneration(`Run failed: ${cause instanceof Error ? cause.message : String(cause)}`);
 			if (!controller.signal.aborted) {
 				console.error(cause);
 				toast.error(t(m.could_not_generate_the_document));
 			}
 		} finally {
+			if (controller.signal.aborted) logGeneration('Run cancelled');
+			if (!verboseGeneration) generationLogEntries = [];
 			window.clearTimeout(progressDelay);
 			window.clearTimeout(pdfProgressDelay);
 			window.clearInterval(progressInterval);
@@ -1931,10 +2046,7 @@
 		}
 		event.preventDefault();
 		wheelAnimationTimeConstant = isPinch ? 16 : 45;
-		const nextAnchor =
-			wheelAnchor && wheelViewport === viewport
-				? wheelAnchor
-				: getZoomAnchor(viewport, event.clientX, event.clientY);
+		const nextAnchor = getZoomAnchor(viewport, event.clientX, event.clientY);
 		wheelZoomTarget = nextZoom;
 		if (wheelZoomTarget === 100) {
 			wheelPanTarget = getFitPan(viewport);
@@ -2001,36 +2113,6 @@
 		event.preventDefault();
 	}
 
-	function handleAppShortcut(event: KeyboardEvent) {
-		if (event.repeat || event.isComposing) return;
-		const target = event.target;
-		if (
-			target instanceof HTMLElement &&
-			target.closest(
-				'input, textarea, select, [contenteditable="true"], [role="dialog"], [role="menu"], [role="listbox"]'
-			)
-		)
-			return;
-		const hasPrimaryModifier = event.metaKey || event.ctrlKey;
-		if (hasPrimaryModifier && event.key.toLowerCase() === 's' && !event.altKey && !event.shiftKey) {
-			const downloadButton = document.querySelector<HTMLButtonElement>('[data-download-primary]');
-			if (!downloadButton || downloadButton.disabled) return;
-			event.preventDefault();
-			downloadButton.click();
-			return;
-		}
-		if (hasPrimaryModifier && event.key === 'Enter' && !event.altKey && !event.shiftKey) {
-			if (!canGenerate || isGenerating || Boolean(draftPlan.problem)) return;
-			event.preventDefault();
-			void generate();
-			return;
-		}
-		if (event.key === 'Escape' && isGenerating) {
-			event.preventDefault();
-			activeRun?.abort();
-		}
-	}
-
 	async function downloadBook(pageNumbers: number[], format: DownloadFormat = 'pdf') {
 		const result = completed;
 		if (!result || !completedPlan) return;
@@ -2094,7 +2176,7 @@
 	const fieldRowClass =
 		'gap-2 not-md:col-span-2 not-md:grid not-md:grid-cols-subgrid not-md:items-center not-md:gap-y-0';
 	const orientationItemClass =
-		'h-full min-w-0 flex-auto gap-2 rounded-sm px-1.5 font-normal text-muted-foreground data-[state=on]:bg-muted data-[state=on]:text-foreground';
+		'h-full min-w-0 flex-auto rounded-sm px-1.5 font-normal text-muted-foreground data-[state=on]:bg-muted data-[state=on]:text-foreground';
 </script>
 
 <svelte:window
@@ -2104,7 +2186,7 @@
 	}}
 	onblur={clearPresetKeyboardReorder}
 	ondragover={handleWindowDragOver}
-	ondragleave={(event: DragEvent) => {
+	ondragleave={(event) => {
 		if (event.relatedTarget === null) profileDropActive = false;
 	}}
 	ondrop={handleWindowDrop}
@@ -2464,7 +2546,7 @@
 			class="z-2 flex h-18 flex-none items-center justify-between border-b border-border bg-background px-7.5 not-md:h-14 not-md:px-2.5 print:hidden"
 		>
 			<div class="flex min-w-0 items-center gap-2">
-				<!-- eslint-disable svelte/no-navigation-without-resolve -- localePath resolves the route. -->
+				<!-- eslint-disable svelte/no-navigation-without-resolve -- localePath resolves the route -->
 				<a
 					href={localePath(language.locale)}
 					class="flex items-center text-foreground no-underline"
@@ -2473,10 +2555,30 @@
 					<Logotype class="h-7 w-auto not-md:h-4" title="bulkdoku" />
 				</a>
 				<!-- eslint-enable svelte/no-navigation-without-resolve -->
-				<MoreActions includeTheme triggerClass="not-md:flex hidden h-11 w-11" />
+				<MoreActions
+					includeTheme
+					triggerClass="not-md:flex hidden h-11 w-11"
+					onAbout={() => (appInfoOpen = true)}
+				/>
 			</div>
 			<div class="flex items-center gap-1.5">
 				<div class="flex items-center gap-1 not-md:hidden">
+					<Tooltip.Root>
+						<Tooltip.Trigger>
+							{#snippet child({ props })}
+								<Button
+									{...props}
+									variant="ghost"
+									size="icon-sm"
+									aria-label="About bulkdoku"
+									onclick={() => (appInfoOpen = true)}
+								>
+									<Info class="size-4" aria-hidden="true" />
+								</Button>
+							{/snippet}
+						</Tooltip.Trigger>
+						<Tooltip.Content>About</Tooltip.Content>
+					</Tooltip.Root>
 					<Tooltip.Root>
 						<Tooltip.Trigger>
 							{#snippet child({ props })}
@@ -2488,7 +2590,6 @@
 									variant="ghost"
 									size="sm"
 									aria-label={t(m.github_repository_new_tab)}
-									class="gap-0.5 px-2"
 								>
 									<Icon icon={github} class="size-4" aria-hidden="true" />
 									<ArrowUpRight class="size-4" aria-hidden="true" />
@@ -2502,18 +2603,20 @@
 				</div>
 
 				{#if isMobilePreview}
-					<DownloadActions
-						pageCount={exportPageCount}
-						pageNumber={exportPageNumber}
-						mobile
-						compact={isCompactHeader}
-						disabled={!completed}
-						booklet={completedPlan?.booklet ?? false}
-						bind:pageScope={exportPageScope}
-						bind:customPageRange={exportCustomPageRange}
-						onPrint={printBook}
-						onDownload={downloadBook}
-					/>
+					<div class="flex items-center gap-1.5 not-sm:gap-1">
+						<DownloadActions
+							pageCount={exportPageCount}
+							pageNumber={exportPageNumber}
+							mobile
+							compact={isCompactHeader}
+							disabled={!completed}
+							booklet={completedPlan?.booklet ?? false}
+							bind:pageScope={exportPageScope}
+							bind:customPageRange={exportCustomPageRange}
+							onPrint={printBook}
+							onDownload={downloadBook}
+						/>
+					</div>
 				{/if}
 			</div>
 		</header>
@@ -2854,7 +2957,7 @@
 										id="page-count"
 										label={t(m.page_count_lowercase)}
 										value={settings.pageCount}
-										max={MAX_PAGE_COUNT}
+										max={liftPageLimit ? Number.MAX_SAFE_INTEGER : MAX_PAGE_COUNT}
 										disabled={isGenerating}
 										onChange={(count: number) => {
 											settings.pageCount = count;
@@ -2874,14 +2977,14 @@
 											id="difficulty"
 											class="w-full data-[size=default]:h-11.5 not-md:data-[size=default]:h-12"
 										>
-											{t(difficultyLabels[settings.difficulty])}
+											{t(difficultyMessages[settings.difficulty])}
 										</Select.Trigger>
 										<Select.Content>
 											{#each DIFFICULTY_LEVELS as level, index (level)}
 												{@const preset = DIFFICULTIES[level]}
 												<Select.Item
 													value={level}
-													label={t(difficultyLabels[level])}
+													label={t(difficultyMessages[level])}
 													showSelectedCheck={false}
 													class="pr-3"
 												>
@@ -2890,7 +2993,7 @@
 													>
 														<span class="grid min-w-0 gap-1">
 															<span class="inline-flex items-center gap-1.5 font-semibold">
-																{t(difficultyLabels[level])}
+																{t(difficultyMessages[level])}
 																{#if settings.difficulty === level}
 																	<Check class="size-3.5 shrink-0" aria-hidden="true" />
 																{/if}
@@ -3021,12 +3124,16 @@
 										class="h-11.5 w-full gap-1 rounded-md border border-transparent bg-input/50 p-1 not-md:h-12 data-disabled:bg-muted"
 									>
 										<ToggleGroup.Item value="portrait" class={orientationItemClass}>
-											<RectangleVertical class="size-4" aria-hidden="true" />
-											{t(m.portrait)}
+											<span class="flex items-center justify-center gap-2">
+												<RectangleVertical class="size-4" aria-hidden="true" />
+												{t(m.portrait)}
+											</span>
 										</ToggleGroup.Item>
 										<ToggleGroup.Item value="landscape" class={orientationItemClass}>
-											<RectangleHorizontal class="size-4" aria-hidden="true" />
-											{t(m.landscape)}
+											<span class="flex items-center justify-center gap-2">
+												<RectangleHorizontal class="size-4" aria-hidden="true" />
+												{t(m.landscape)}
+											</span>
 										</ToggleGroup.Item>
 									</ToggleGroup.Root>
 								</Field.Field>
@@ -3153,7 +3260,7 @@
 											difficultyColor
 										]}"
 									>
-										{t(difficultyLabels[generationNotice.difficulty])}
+										{t(difficultyMessages[generationNotice.difficulty])}
 									</span>
 									<span
 										class="inline-flex h-5.5 items-center rounded-full border border-border bg-transparent px-2 text-muted-foreground"
@@ -3222,7 +3329,7 @@
 						<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (custom document canvas has arrow, zoom, pan and gesture controls) -->
 						<div
 							class={[
-								'@container-size absolute inset-0 grid touch-pinch-zoom pointer-coarse:touch-none place-items-center outline-none select-none not-md:bottom-[4.5rem] focus-visible:shadow-[inset_0_0_0_2px_var(--ring)]',
+								'absolute inset-0 grid touch-pinch-zoom place-items-center outline-none select-none not-md:bottom-[4.5rem] focus-visible:shadow-[inset_0_0_0_2px_var(--ring)] pointer-coarse:touch-none',
 								{ 'cursor-grabbing!': isPanning }
 							]}
 							style:cursor={isPanning ? 'grabbing' : wheelZoomTarget > 100 ? 'grab' : 'zoom-in'}
@@ -3240,28 +3347,30 @@
 							onclick={handlePreviewClick}
 							onkeydown={handlePreviewKeydown}
 						>
-							<div
-								class="paper-wrap relative aspect-(--paper-ratio) w-[min(94%,calc((100svh-180px)*var(--paper-ratio-value)))] supports-[width:1cqh]:w-[min(94cqw,calc(94cqh*var(--paper-ratio-value)))]"
-								style={`--paper-ratio: ${paperRatio}; --paper-ratio-value: ${paperRatioValue}`}
-								data-mobile-fit-width={isMobilePreview}
-							>
-								<button
-									class="absolute rounded-none bg-white shadow-md"
-									style:width={`${previewRenderZoom}%`}
-									style:height={`${previewRenderZoom}%`}
-									style:left={`${previewRenderOffset}%`}
-									style:top={`${previewRenderOffset}%`}
-									style:transform={`translate(${pan.x}px, ${pan.y}px) scale(${zoom / previewRenderZoom})`}
-									style:will-change={zoom !== previewRenderZoom ? 'transform' : undefined}
-									style:cursor="inherit"
-									aria-label={zoom > 100
-										? isMobilePreview
-											? t(m.fit_width_to_preview)
-											: t(m.fit_page_to_preview)
-										: t(m.zoom_in_on_page)}
+							<div class="@container-size absolute inset-0 grid place-items-center">
+								<div
+									class="paper-wrap relative aspect-(--paper-ratio) w-[min(94%,calc((100svh-180px)*var(--paper-ratio-value)))] supports-[width:1cqh]:w-[min(94cqw,calc(94cqh*var(--paper-ratio-value)))]"
+									style={`--paper-ratio: ${paperRatio}; --paper-ratio-value: ${paperRatioValue}`}
+									data-mobile-fit-width={isMobilePreview}
 								>
-									<PreviewPage drawing={previewDrawing} />
-								</button>
+									<button
+										class="absolute rounded-none bg-white shadow-md"
+										style:width={`${previewRenderZoom}%`}
+										style:height={`${previewRenderZoom}%`}
+										style:left={`${previewRenderOffset}%`}
+										style:top={`${previewRenderOffset}%`}
+										style:transform={`translate(${pan.x}px, ${pan.y}px) scale(${zoom / previewRenderZoom})`}
+										style:will-change={zoom !== previewRenderZoom ? 'transform' : undefined}
+										style:cursor="inherit"
+										aria-label={zoom > 100
+											? isMobilePreview
+												? t(m.fit_width_to_preview)
+												: t(m.fit_page_to_preview)
+											: t(m.zoom_in_on_page)}
+									>
+										<PreviewPage drawing={previewDrawing} />
+									</button>
+								</div>
 							</div>
 						</div>
 						{#if draftPlan.problem}
@@ -3282,10 +3391,12 @@
 					>
 						<div
 							transition:revealIsland
-							class="flex items-center bg-background not-md:mx-auto not-md:h-12 not-md:w-fit not-md:max-w-[calc(100vw-1rem)] not-md:justify-center not-md:overflow-x-auto not-md:rounded-full not-md:border not-md:border-border/60 not-md:bg-background/75 not-md:px-1 not-md:shadow-2xl not-md:backdrop-blur-md md:flex md:h-17.5 md:gap-2 md:px-2 lg:gap-4.5 lg:px-6"
+							class="grid items-center bg-background not-md:mx-auto not-md:h-12 not-md:w-fit not-md:max-w-[calc(100vw-1rem)] not-md:grid-cols-[minmax(0,1fr)] not-md:overflow-x-auto not-md:rounded-full not-md:border not-md:border-border/60 not-md:bg-background/75 not-md:px-1 not-md:shadow-2xl not-md:backdrop-blur-md md:flex md:h-17.5 md:gap-2 md:px-2 lg:gap-4.5 lg:px-6"
 						>
-							<div class="flex items-center tabular-nums lg:gap-3">
-								<div class="flex items-center gap-0.5 md:gap-1">
+							<div
+								class="flex items-center gap-0 tabular-nums not-md:justify-self-center not-md:[grid-area:1/1] lg:gap-3"
+							>
+								<div class="flex items-center gap-1 not-md:gap-0.5">
 									<Tooltip.Root>
 										<Tooltip.Trigger>
 											{#snippet child({ props })}
@@ -3306,15 +3417,17 @@
 											{bookletSide ? t(m.previous_sheet_side) : t(m.previous_page)}
 										</Tooltip.Content>
 									</Tooltip.Root>
-									<Input
-										aria-label={bookletSide ? t(m.current_sheet_side) : t(m.current_page)}
-										class="h-8.5 w-12 px-1 text-center not-md:w-10"
-										type="text"
-										inputmode="numeric"
-										pattern="[0-9]*"
-										bind:value={pageInput}
-										onchange={() => goToPage(Number(pageInput))}
-									/>
+									<label>
+										<span class="sr-only">{t(m.current_page)}</span><Input
+											aria-label={bookletSide ? t(m.current_sheet_side) : t(m.current_page)}
+											class="h-8.5 w-12 px-1 text-center not-md:w-10"
+											type="text"
+											inputmode="numeric"
+											pattern="[0-9]*"
+											bind:value={pageInput}
+											onchange={() => goToPage(Number(pageInput))}
+										/>
+									</label>
 									<span class="text-xs whitespace-nowrap text-muted-foreground">
 										/ {pageCount}
 									</span>
@@ -3339,7 +3452,7 @@
 										</Tooltip.Content>
 									</Tooltip.Root>
 								</div>
-								<div class="flex items-center md:gap-0.5">
+								<div class="flex items-center gap-0.5">
 									{#if previewPlan.booklet}
 										<div class="shrink-0" transition:revealIslandItem>
 											<Tooltip.Root>
@@ -3390,7 +3503,7 @@
 									{/if}
 								</div>
 
-								<div class="flex items-center not-md:hidden">
+								<div class="flex items-center justify-start not-md:hidden">
 									<Tooltip.Root>
 										<Tooltip.Trigger>
 											{#snippet child({ props })}
@@ -3452,17 +3565,18 @@
 								</div>
 							</div>
 
-							<DownloadActions
-								class="not-md:hidden md:ml-auto"
-								pageCount={exportPageCount}
-								pageNumber={exportPageNumber}
-								disabled={!completed}
-								booklet={completedPlan?.booklet ?? false}
-								bind:pageScope={exportPageScope}
-								bind:customPageRange={exportCustomPageRange}
-								onPrint={printBook}
-								onDownload={downloadBook}
-							/>
+							<div class="flex items-center gap-2 not-md:hidden md:ml-auto">
+								<DownloadActions
+									pageCount={exportPageCount}
+									pageNumber={exportPageNumber}
+									disabled={!completed}
+									booklet={completedPlan?.booklet ?? false}
+									bind:pageScope={exportPageScope}
+									bind:customPageRange={exportCustomPageRange}
+									onPrint={printBook}
+									onDownload={downloadBook}
+								/>
+							</div>
 						</div>
 					</div>
 				{:else}
@@ -3490,7 +3604,6 @@
 								puzzles: (page: number) => completed?.book.pages[page].puzzles ?? [],
 								digitFont: completed.book.digitFont,
 								coverArtwork: completed.book.coverArtwork,
-
 								createdAt: completed.book.createdAt
 							}}
 						/>
@@ -3641,6 +3754,175 @@
 				</Dialog.Footer>
 			</Dialog.Content>
 		</Dialog.Root>
+		<Dialog.Root bind:open={appInfoOpen}>
+			<Dialog.Content>
+				<Dialog.Header>
+					<Dialog.Title>{t(m.about)}</Dialog.Title>
+					<Dialog.Description>
+						{t(m.about_description)}
+					</Dialog.Description>
+				</Dialog.Header>
+				<div>
+					<p class="text-muted-foreground">
+						{t(m.version_label)}
+						<span class="font-medium text-foreground">{version || t(m.development_build)}</span>
+					</p>
+					<p class="text-muted-foreground">
+						{t(m.created_by)}
+						<a
+							class="font-medium text-foreground underline underline-offset-4 hover:text-foreground"
+							href="https://rens.vercel.app/"
+							target="_blank"
+							rel="noreferrer"
+						>
+							rens <ArrowUpRight class="inline size-3.5" aria-hidden="true" />
+						</a>
+						<a
+							class="font-medium text-foreground hover:text-foreground"
+							href="https://github.com/1rens1"
+							target="_blank"
+							rel="noreferrer"
+						>
+							(<Icon icon={github} class="inline size-3.5" aria-hidden="true" />
+							<span class="underline underline-offset-4">1rens1</span>) <ArrowUpRight
+								class="inline size-3.5"
+								aria-hidden="true"
+							/>
+						</a>
+					</p>
+				</div>
+
+				<section class="space-y-2 border-t pt-3 text-sm">
+					<h3 class="font-medium">{t(m.legal_and_attribution)}</h3>
+					<p class="text-muted-foreground">{t(m.license_notice)}</p>
+					<ul class="space-y-1 text-muted-foreground">
+						<li>
+							<a
+								class="underline underline-offset-4 hover:text-foreground"
+								href="https://github.com/1rens1/bulkdoku/blob/main/LICENSE"
+								target="_blank"
+								rel="noreferrer"
+							>
+								{t(m.project_license)}
+							</a>
+						</li>
+						<li>
+							<a
+								href="#third-party-notices"
+								class="underline underline-offset-4 hover:text-foreground"
+								onclick={(event) => {
+									event.preventDefault();
+									thirdPartyNoticesOpen = true;
+								}}
+							>
+								{t(m.third_party_notices)}
+							</a>
+						</li>
+					</ul>
+				</section>
+
+				<div class="flex flex-wrap items-center gap-x-5 gap-y-1">
+					<Button
+						href="https://github.com/1rens1/bulkdoku"
+						target="_blank"
+						rel="noreferrer"
+						variant="link"
+						class="px-0"
+						size="sm"
+					>
+						<Icon icon={github} class="size-4" aria-hidden="true" />
+						{t(m.github_repository)}
+						<ArrowUpRight class="size-4" aria-hidden="true" />
+					</Button>
+					<Button
+						href="https://github.com/1rens1/bulkdoku/issues/new/choose"
+						target="_blank"
+						rel="noreferrer"
+						variant="link"
+						class="px-0"
+						size="sm"
+					>
+						<Bug class="size-4" aria-hidden="true" />
+						{t(m.report_issue)}
+						<ArrowUpRight class="size-4" aria-hidden="true" />
+					</Button>
+				</div>
+
+				<Dialog.Footer>
+					<Button
+						variant="ghost"
+						onclick={() => {
+							window.dispatchEvent(
+								new KeyboardEvent('keydown', {
+									code: 'Slash',
+									key: '/',
+									metaKey: /Mac/.test(navigator.platform),
+									ctrlKey: !/Mac/.test(navigator.platform),
+									bubbles: true
+								})
+							);
+						}}
+					>
+						{t(m.open_keyboard_shortcuts)}
+					</Button>
+					<Button variant="ghost-destructive" onclick={() => (clearAppDataOpen = true)}>
+						{t(m.clear_all_app_data)}
+					</Button>
+				</Dialog.Footer>
+			</Dialog.Content>
+		</Dialog.Root>
+		<Dialog.Root bind:open={thirdPartyNoticesOpen}>
+			<Dialog.Content class="max-h-[min(85dvh,48rem)] overflow-hidden sm:max-w-3xl">
+				<Dialog.Header>
+					<Dialog.Title>{t(m.third_party_notices)}</Dialog.Title>
+				</Dialog.Header>
+				<Accordion.Root type="multiple" class="max-h-[min(65dvh,34rem)] overflow-y-auto">
+					{#each thirdPartyNotices as notice (notice.name)}
+						<Accordion.Item value={notice.name}>
+							<Accordion.Trigger class="items-center py-3">
+								<span class="min-w-0 flex-1">
+									<span class="block truncate font-medium">{notice.name}</span>
+									<span class="block text-xs text-muted-foreground">
+										{notice.version} · {notice.license}
+									</span>
+								</span>
+							</Accordion.Trigger>
+							<Accordion.Content class="space-y-3">
+								<p class="text-muted-foreground">{t(m.copyright_label)}: {notice.copyright}</p>
+								{#if notice.source}
+									<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- External license URL -->
+									<a href={notice.source} target="_blank" rel="noreferrer">
+										{t(m.upstream_license)}
+									</a>
+								{/if}
+								<pre
+									class="max-h-80 overflow-auto rounded-xl border bg-muted/40 p-3 text-xs leading-relaxed whitespace-pre-wrap">{notice.licenseText}</pre>
+							</Accordion.Content>
+						</Accordion.Item>
+					{/each}
+				</Accordion.Root>
+			</Dialog.Content>
+		</Dialog.Root>
+		<Dialog.Root bind:open={clearAppDataOpen}>
+			<Dialog.Content class="sm:max-w-sm">
+				<Dialog.Header>
+					<Dialog.Title>{t(m.clear_all_preferences_data)}</Dialog.Title>
+					<Dialog.Description>
+						{t(m.clear_app_data_description)}
+					</Dialog.Description>
+				</Dialog.Header>
+				<Dialog.Footer>
+					<Button variant="outline" onclick={() => (clearAppDataOpen = false)}>
+						{t(m.cancel)}
+					</Button>
+					<Button variant="destructive" onclick={clearAppData}>{t(m.clear_data)}</Button>
+				</Dialog.Footer>
+			</Dialog.Content>
+		</Dialog.Root>
+		<DebugSettingsDialog bind:open={debugDialogOpen} bind:liftPageLimit bind:verboseGeneration />
+		{#if verboseGeneration}
+			<GenerationLog bind:minimized={generationLogMinimized} entries={generationLogEntries} />
+		{/if}
 	</div>
 </div>
 

@@ -1,7 +1,6 @@
 import { createContext } from 'svelte';
 import { SvelteURL } from 'svelte/reactivity';
 import { goto } from '$app/navigation';
-import { resolve } from '$app/paths';
 import { isLocale, type Locale } from './generated/runtime.js';
 import { localePath } from './routing.js';
 
@@ -42,7 +41,8 @@ function createLanguage(getLocale: () => Locale, setLocale: (locale: Locale) => 
 			const url = new SvelteURL(localePath(value), location.href);
 			url.search = location.search;
 			url.hash = location.hash;
-			await goto(resolve(url), { shallow: true, reset: false, replace: true });
+			// eslint-disable-next-line svelte/no-navigation-without-resolve -- localePath resolves the route.
+			await goto(url, { shallow: true, reset: false, replace: true });
 		}
 	};
 }

@@ -177,8 +177,10 @@
 			if (nextMode === mode.current) return;
 			startModeViewTransition(() => systemPrefersMode.query(), nextMode);
 		};
+		window.addEventListener('bulkdoku-debug-enabled', handleDebugShortcutEnabled);
 		query.addEventListener('change', handleSystemModeChange);
 		return () => {
+			window.removeEventListener('bulkdoku-debug-enabled', handleDebugShortcutEnabled);
 			query.removeEventListener('change', handleSystemModeChange);
 			overlayLayerObserver.disconnect();
 		};
@@ -268,10 +270,7 @@
 <Tooltip.Provider>
 	{@render children()}
 </Tooltip.Provider>
-<svelte:window
-	onkeydown={handleGlobalKeydown}
-	onbulkdoku-debug-enabled={handleDebugShortcutEnabled}
-/>
+<svelte:window onkeydown={handleGlobalKeydown} />
 {#snippet shortcutKey(key: string)}
 	{#if key === 'Arrow keys'}
 		<Kbd.Group class="grid grid-cols-3 grid-rows-2 gap-0" aria-label="Arrow keys">
