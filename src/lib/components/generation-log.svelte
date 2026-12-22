@@ -188,7 +188,7 @@
 			? 'grabbing'
 			: cursorFor(interaction.edge)
 		: edgeCursor}
-	aria-label="Verbose generation log"
+	aria-label={t(m.verbose_generation_log)}
 	onpointerdown={onPointerDown}
 	onpointermove={onPointerMove}
 >
@@ -200,7 +200,7 @@
 	<span class="resize-edge right" aria-hidden="true"></span>
 	<span class="resize-edge bottom" aria-hidden="true"></span>
 	<div class="log-header flex h-10 touch-none items-center justify-between px-3">
-		<span class="text-[11px] text-white/60">OUTPUT LOG</span>
+		<span class="text-[11px] text-white/60">{t(m.output_log)}</span>
 		<div class="flex items-center gap-1">
 			{#if !minimized}
 				<Tooltip.Root>

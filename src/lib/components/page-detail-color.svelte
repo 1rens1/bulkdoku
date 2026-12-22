@@ -75,7 +75,7 @@
 				/>
 				<ColorPicker.HueSlider thumbLabel={t(m.hue)} />
 			</ColorPicker.Root>
-			<div class="grid grid-cols-8 gap-1.5" aria-label="Preset colors">
+			<div class="grid grid-cols-8 gap-1.5" aria-label={t(m.preset_colors)}>
 				{#each presets as preset (preset)}
 					<button
 						type="button"
