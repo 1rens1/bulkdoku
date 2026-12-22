@@ -103,11 +103,17 @@ function normalizeNumberAppearance(value: unknown): NumberAppearance | undefined
 	};
 }
 
-function normalizeDetailAppearance(value: unknown): PageDetailAppearance {
+function normalizeDetailAppearance(
+	value: unknown,
+	fallback: PageDetailAppearance
+): PageDetailAppearance {
 	const saved = record(value);
 	return {
 		position: saved.position === 'bottom' ? 'bottom' : 'top',
-		align: saved.align === 'left' || saved.align === 'right' ? saved.align : 'center',
+		align:
+			saved.align === 'left' || saved.align === 'right' || saved.align === 'center'
+				? saved.align
+				: fallback.align,
 		fontSize: (() => {
 			const fontSize = saved.fontSize;
 			if (typeof fontSize !== 'number' || !Number.isFinite(fontSize)) return 9;
@@ -218,9 +224,18 @@ export function normalizePageSettings(value: unknown): PageSettings | undefined 
 			saved.dateFormat === 'MM/DD/YYYY' || saved.dateFormat === 'DD/MM/YYYY'
 				? saved.dateFormat
 				: 'YYYY-MM-DD',
-		difficultyAppearance: normalizeDetailAppearance(saved.difficultyAppearance),
-		dateAppearance: normalizeDetailAppearance(saved.dateAppearance),
-		titleAppearance: normalizeDetailAppearance(saved.titleAppearance),
+		difficultyAppearance: normalizeDetailAppearance(
+			saved.difficultyAppearance,
+			DEFAULT_PAGE_SETTINGS.difficultyAppearance
+		),
+		dateAppearance: normalizeDetailAppearance(
+			saved.dateAppearance,
+			DEFAULT_PAGE_SETTINGS.dateAppearance
+		),
+		titleAppearance: normalizeDetailAppearance(
+			saved.titleAppearance,
+			DEFAULT_PAGE_SETTINGS.titleAppearance
+		),
 		puzzleNumberStyle: normalizeNumberAppearance(saved.puzzleNumberStyle),
 		pageNumberStyle: normalizeNumberAppearance(saved.pageNumberStyle),
 		output: saved.output === 'booklet' ? 'booklet' : 'pages',

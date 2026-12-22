@@ -58,9 +58,12 @@ export function readUserPresets(): UserPreset[] {
 	try {
 		const saved: unknown = JSON.parse(localStorage.getItem(PRESETS_KEY) ?? '[]');
 		if (!Array.isArray(saved)) return [];
+		const ids = new Set<string>();
 		return saved.flatMap((value): UserPreset[] => {
 			const preset = parseUserPreset(value);
-			return preset?.id ? [preset] : [];
+			if (!preset?.id || ids.has(preset.id)) return [];
+			ids.add(preset.id);
+			return [preset];
 		});
 	} catch {
 		return [];
