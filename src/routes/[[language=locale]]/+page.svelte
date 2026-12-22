@@ -90,7 +90,6 @@
 	import { thirdPartyNotices } from '#lib/legal/third-party-notices.js';
 	import { DIFFICULTIES, DIFFICULTY_LEVELS } from '#lib/sudoku/presets.js';
 	import type { Difficulty } from '#lib/sudoku/types.js';
-	import { version } from '$app/env';
 	import { localePath } from '#lib/i18n/routing.js';
 	import github from '@iconify-icons/mdi/github';
 	import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
@@ -3765,7 +3764,7 @@
 				<div>
 					<p class="text-muted-foreground">
 						{t(m.version_label)}
-						<span class="font-medium text-foreground">{version || t(m.development_build)}</span>
+						<span class="font-medium text-foreground">{__APP_VERSION__}</span>
 					</p>
 					<p class="text-muted-foreground">
 						{t(m.created_by)}

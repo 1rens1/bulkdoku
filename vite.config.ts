@@ -42,6 +42,7 @@ const commitUrl =
 
 export default defineConfig(({ command }) => ({
 	define: {
+		__APP_VERSION__: JSON.stringify(packageJson.version),
 		__BUILD_DATE__: JSON.stringify(buildDate),
 		__COMMIT_HASH__: JSON.stringify(commitHash),
 		__COMMIT_URL__: JSON.stringify(commitUrl)
@@ -56,8 +57,7 @@ export default defineConfig(({ command }) => ({
 		}),
 		tailwindcss(),
 		sveltekit({
-			version: { name: packageJson.version },
-			inspector: true,
+			version: { name: `${packageJson.version}-${buildDate}` },
 			compilerOptions: {
 				// Force runes mode for the project, except for libraries. Can be removed in svelte 6.
 				runes: ({ filename }) =>
