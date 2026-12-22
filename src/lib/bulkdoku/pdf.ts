@@ -21,6 +21,27 @@ function rgb(color: string): string {
 		.join(' ');
 }
 
+// WinAnsi supplements Latin-1 with typographic punctuation and a few letters.
+const winAnsiSymbols = '€�‚ƒ„…†‡ˆ‰Š‹Œ�Ž��‘’“”•–—˜™š›œ�žŸ';
+const winAnsiBytes = new Map(
+	Array.from(winAnsiSymbols, (character, index) => [character, 128 + index] as const).filter(
+		([character]) => character !== '�'
+	)
+);
+
+function pdfText(value: string): string {
+	return [...value.normalize('NFC')]
+		.map((character) => {
+			const code = character.codePointAt(0)!;
+			const byte =
+				(code >= 32 && code <= 126) || (code >= 160 && code <= 255)
+					? code
+					: (winAnsiBytes.get(character) ?? 63);
+			return '\\' + byte.toString(8).padStart(3, '0');
+		})
+		.join('');
+}
+
 function pageDrawing(book: PuzzleBook, plan: ReturnType<typeof planPage>, index: number): string {
 	const unit = fixed(1 / MM_PER_POINT);
 	const commands = [
@@ -34,7 +55,7 @@ function pageDrawing(book: PuzzleBook, plan: ReturnType<typeof planPage>, index:
 			puzzles: (page) => book.pages[page].puzzles,
 			digitFont: book.digitFont,
 			coverArtwork: book.coverArtwork,
-			difficulty: book.settings.difficulty,
+
 			createdAt: book.createdAt
 		},
 		{
@@ -59,19 +80,9 @@ function pageDrawing(book: PuzzleBook, plan: ReturnType<typeof planPage>, index:
 						`q ${fixed(scale)} 0 0 ${fixed(scale)} ${fixed(x)} ${fixed(y)} cm /D${value} Do Q`
 					);
 			},
-			text(value, x, y, size, color, align) {
-				const escaped = value
-					.replaceAll('\\', '\\\\')
-					.replaceAll('(', '\\(')
-					.replaceAll(')', '\\)');
-				const textX =
-					align === 'center'
-						? x - (value.length * size * 0.52) / 2
-						: align === 'right'
-							? x - value.length * size * 0.52
-							: x;
+			text(value, x, y, size, color) {
 				commands.push(
-					`${rgb(color)} rg BT /F1 ${fixed(size / MM_PER_POINT)} Tf 1 0 0 -1 ${fixed(textX)} ${fixed(y)} Tm (${escaped}) Tj ET`
+					`${rgb(color)} rg BT /F1 ${fixed(size)} Tf 1 0 0 -1 ${fixed(x)} ${fixed(y)} Tm (${pdfText(value)}) Tj ET`
 				);
 			}
 		}
@@ -85,7 +96,7 @@ export async function createPdf(
 	onProgress?: (completed: number, total: number) => void,
 	selectedSides?: number[]
 ): Promise<Blob> {
-	const plan = planPage(book.settings);
+	const plan = planPage(book.settings, book.difficultyLabel);
 	if (plan.problem) throw new RangeError('The layout does not fit the selected paper.');
 	const sides =
 		selectedSides ??
@@ -113,7 +124,7 @@ export async function createPdf(
 		})
 		.join(' ');
 	const assetsId = pushObject(
-		`<< /XObject << ${xObjects} >> /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >>`
+		`<< /XObject << ${xObjects} >> /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >> >> >>`
 	);
 	const totalWork = sides.length * 3 + objects.length + 1;
 	const pageIds: number[] = [];

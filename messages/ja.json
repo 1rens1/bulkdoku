@@ -299,5 +299,12 @@
 	"minimize_log": "ログを最小化",
 	"print_difficulty": "難易度",
 	"print_date": "日付",
-	"page_title": "タイトル"
+	"page_title": "タイトル",
+	"clue_size": "ヒントの大きさ（既定値に対する割合）",
+	"header_gap": "ヘッダー下の間隔",
+	"footer_gap": "フッター上の間隔",
+	"page_details_too_wide": "ページの詳細が幅を超えています。タイトルを短くするか文字サイズを小さくしてください。",
+	"border_too_thick": "外枠が太すぎます。線幅を小さくするか自動を選んでください。",
+	"showing_last_layout_that_fits": "最後に収まったレイアウトを表示しています。",
+	"generate_again_for_new_layout": "新しいレイアウトで印刷または書き出すには、冊子を作成し直してください。元のPDF全体は引き続き利用できます。"
 }

@@ -29,7 +29,7 @@
 		labelPrefix?: Snippet;
 		value?: number;
 		fallback: number;
-		unit?: 'mm' | 'in' | 'pt';
+		unit?: 'mm' | 'in' | 'pt' | '%';
 		min?: number;
 		max: number;
 		debounce?: number;

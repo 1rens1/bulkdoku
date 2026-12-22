@@ -5,6 +5,7 @@ import { createPageSvg } from './image-export';
 import {
 	canLinkColor,
 	DEFAULT_PAGE_SETTINGS,
+	MM_PER_POINT,
 	normalizePageSettings,
 	resolveColor
 } from './page-settings';
@@ -208,7 +209,7 @@ it('reserves space for numbers above puzzles and across the top of a page', () =
 			pageNumberStyle: { font: 'digits', edge: 'top', align: 'right' }
 		}
 	});
-	expect(plan.pageNumberY).toBeLessThan(plan.startY);
+	expect(plan.details.find((row) => row.kind === 'folio')!.y).toBeLessThan(plan.startY);
 	expect(puzzlePosition(plan, 0, 1, 0).y).toBeCloseTo(plan.startY + plan.labelBand);
 });
 
@@ -224,7 +225,9 @@ it('centers populated rows when the custom grid has empty rows', () => {
 	});
 	expect(plan.rows).toBe(4);
 	expect(plan.puzzleCount).toBe(2);
-	expect(puzzlePosition(plan, 0, 1, 0).y).toBeCloseTo((plan.height - plan.cell) / 2);
+	expect(puzzlePosition(plan, 0, 1, 0).y).toBeCloseTo(
+		plan.contentTop + (plan.innerHeight - plan.cell) / 2
+	);
 });
 
 it('keeps the dotted grid across all three styles and changes only the clues', () => {
@@ -254,4 +257,132 @@ it('keeps the dotted grid across all three styles and changes only the clues', (
 	const pips = dotted.match(/<path fill="#b2b2b2" d="([^"]+)"\/>/);
 	expect(pips?.[1].match(/M/g)).toHaveLength(45);
 	expect(dotted.replace(pips?.[0] ?? '', '')).toBe(empty);
+});
+
+it('keeps explicit detail sizes and colors when margins change or details share a position', async () => {
+	const layout = {
+		...DEFAULT_PAGE_SETTINGS,
+		columns: 1,
+		rows: 1,
+		puzzlesPerPage: 1,
+		puzzleWidthMm: 50,
+		pageNumbers: false,
+		showTitle: true,
+		showDifficulty: true,
+		titleAppearance: { ...DEFAULT_PAGE_SETTINGS.titleAppearance, fontSize: 18, color: '#112233' },
+		difficultyAppearance: {
+			...DEFAULT_PAGE_SETTINGS.difficultyAppearance,
+			align: 'left' as const,
+			fontSize: 10,
+			color: '#445566'
+		},
+		headerGapMm: 6,
+		edgeMargins: { top: 0, bottom: 0, left: 10, right: 10 }
+	};
+	const settings = { ...DEFAULT_SETTINGS, pageCount: 1, layout };
+	const plan = planPage(settings);
+	expect(plan.problem).toBeUndefined();
+	expect(plan.cell).toBe(50);
+	expect(plan.details.map((row) => row.size / MM_PER_POINT)).toEqual([18, 10]);
+	expect(plan.details[0].y).toBeLessThan(plan.details[1].y);
+	expect(plan.contentTop).toBeCloseTo((18 + 10) * MM_PER_POINT * 1.25 + 1.5 + 6);
+	const withMargins = planPage({
+		...settings,
+		layout: { ...layout, edgeMargins: { ...layout.edgeMargins, bottom: 20, top: 5 } }
+	});
+	expect(withMargins.details[0].size).toBe(plan.details[0].size);
+	expect(withMargins.details[0].y).toBeCloseTo(plan.details[0].y + 5);
+
+	const book = paginatePuzzles(settings, [{ grid: [], index: 1 }]);
+	const svg = createPageSvg(book, 0);
+	expect(svg).toMatch(/fill="#112233"[^>]+font-size="6\.35"[^>]*>Sudoku<\/text>/);
+	expect(svg).toMatch(/fill="#445566"[^>]+font-size="3\.5278"[^>]*>Hard<\/text>/);
+	const bytes = new Uint8Array(await (await createPdf(book)).arrayBuffer());
+	const pdf = new TextDecoder('latin1').decode(bytes);
+	const lastStream = [...pdf.matchAll(/\/Length (\d+) >>\nstream\n/g)].at(-1)!;
+	const start = lastStream.index + lastStream[0].length;
+	const drawing = strFromU8(unzlibSync(bytes.subarray(start, start + Number(lastStream[1]))));
+	expect(drawing).toContain('/F1 6.35 Tf');
+	expect(drawing).toContain('/F1 3.5278 Tf');
+});
+
+it('changes clue size without changing board geometry or automatic gaps', () => {
+	const layout = { ...DEFAULT_PAGE_SETTINGS, puzzleWidthMm: 24 };
+	const settings = { ...DEFAULT_SETTINGS, pageCount: 1, layout };
+	const larger = {
+		...settings,
+		layout: { ...layout, clueScalePercent: 130, edgeMargins: planPage(settings).edges }
+	};
+	const plan = planPage(settings);
+	const changed = planPage(larger);
+	expect(changed.problem).toBeUndefined();
+	expect([changed.cell, changed.gapX, changed.gapY, changed.puzzleCount]).toEqual([
+		plan.cell,
+		plan.gapX,
+		plan.gapY,
+		plan.puzzleCount
+	]);
+	const puzzles = Array.from({ length: plan.puzzleCount }, (_, i) => ({
+		index: i + 1,
+		grid: [Uint8Array.of(1)]
+	}));
+	const baseline = createPageSvg(paginatePuzzles(settings, puzzles), 0);
+	const adjusted = createPageSvg(paginatePuzzles(larger, puzzles), 0);
+	expect(adjusted.replaceAll(/<path data-digits[^>]*>/g, '')).toBe(
+		baseline.replaceAll(/<path data-digits[^>]*>/g, '')
+	);
+	expect(adjusted).not.toBe(baseline);
+});
+
+it('reports an oversized detail or explicit border and ignores gaps for empty bands', () => {
+	const layout = {
+		...DEFAULT_PAGE_SETTINGS,
+		columns: 1,
+		rows: 1,
+		puzzlesPerPage: 1,
+		puzzleWidthMm: 20,
+		pageNumbers: false
+	};
+	const settings = { ...DEFAULT_SETTINGS, layout };
+	const noDetails = planPage({
+		...settings,
+		layout: { ...layout, headerGapMm: 50, footerGapMm: 50 }
+	});
+	expect(noDetails.innerHeight).toBe(planPage(settings).innerHeight);
+	expect(
+		planPage({
+			...settings,
+			layout: {
+				...layout,
+				showTitle: true,
+				pageTitle: 'W'.repeat(60),
+				titleAppearance: { ...layout.titleAppearance, fontSize: 36 }
+			}
+		}).problem
+	).toBe('details');
+	expect(
+		planPage({ ...settings, layout: { ...layout, boardStyle: 'minimal', borderPt: 5 } }).problem
+	).toBe('border');
+});
+
+it('shares rows between aligned details when there is room and stacks them when there is not', () => {
+	const layout = {
+		...DEFAULT_PAGE_SETTINGS,
+		showTitle: true,
+		showDifficulty: true,
+		pageTitle: 'W'.repeat(10),
+		titleAppearance: { ...DEFAULT_PAGE_SETTINGS.titleAppearance, fontSize: 24 },
+		difficultyAppearance: {
+			...DEFAULT_PAGE_SETTINGS.difficultyAppearance,
+			align: 'right' as const,
+			fontSize: 24
+		}
+	};
+	const settings = { ...DEFAULT_SETTINGS, layout };
+	const wide = planPage(settings);
+	const narrow = planPage({ ...settings, paperSize: 'A6' });
+	expect(wide.problem).toBeUndefined();
+	expect(narrow.problem).toBeUndefined();
+	expect(wide.details[0].y).toBe(wide.details[1].y);
+	expect(narrow.details[0].y).toBeLessThan(narrow.details[1].y);
 });

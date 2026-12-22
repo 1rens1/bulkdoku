@@ -299,5 +299,12 @@
 	"minimize_log": "Minimalkan log",
 	"print_difficulty": "Tingkat kesulitan",
 	"print_date": "Tanggal",
-	"page_title": "Judul"
+	"page_title": "Judul",
+	"clue_size": "Ukuran petunjuk (% dari bawaan)",
+	"header_gap": "Jarak dari kepala halaman",
+	"footer_gap": "Jarak dari kaki halaman",
+	"page_details_too_wide": "Detail halaman terlalu lebar. Persingkat judul atau kecilkan ukuran huruf detail.",
+	"border_too_thick": "Bingkai luar terlalu tebal. Kurangi ketebalannya atau gunakan Otomatis.",
+	"showing_last_layout_that_fits": "Menampilkan tata letak terakhir yang muat.",
+	"generate_again_for_new_layout": "Buat ulang buku untuk mencetak atau mengekspornya dengan tata letak baru. PDF lengkap asli tetap tersedia."
 }

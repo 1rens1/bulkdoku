@@ -18,7 +18,12 @@
 		loadInstalledDigits,
 		type InstalledFontFace
 	} from '#lib/bulkdoku/page-fonts.js';
-	import { MAX_PUZZLES_PER_PAGE, resolveColor } from '#lib/bulkdoku/page-settings.js';
+	import {
+		MAX_CLUE_SCALE_PERCENT,
+		MAX_PUZZLES_PER_PAGE,
+		MIN_CLUE_SCALE_PERCENT,
+		resolveColor
+	} from '#lib/bulkdoku/page-settings.js';
 	import type { PagePlan } from '#lib/bulkdoku/puzzle-layout.js';
 	import {
 		COLOR_ROLES,
@@ -251,7 +256,11 @@
 							maximum,
 							unit
 						})
-					: undefined
+					: plan.problem === 'details'
+						? t(m.page_details_too_wide)
+						: plan.problem === 'border'
+							? t(m.border_too_thick)
+							: undefined
 	);
 
 	onMount(() => {
@@ -521,7 +530,7 @@
 						min={1}
 						max={1200}
 						automatic
-						error={plan.problem !== 'columns' ? fitError : undefined}
+						error={plan.problem === 'width' || plan.problem === 'space' ? fitError : undefined}
 						onChange={(puzzleWidthMm: number | undefined) => update({ puzzleWidthMm })}
 					/>
 					<div class="grid">
@@ -597,7 +606,7 @@
 					/>
 				</div>
 			</Accordion.Content>
-			{#if fitError && !openSections.includes('spacing')}
+			{#if fitError && (!openSections.includes('spacing') || (plan.problem !== 'space' && plan.problem !== 'width'))}
 				<p class="pb-3 text-xs text-destructive" role="status">{fitError}</p>
 			{/if}
 		</Accordion.Item>
@@ -685,6 +694,18 @@
 								{t(fontFeedback)}
 							</p>{/if}
 					{/if}
+					{#if layout.clueStyle !== 'empty'}
+						<PageNumberField
+							label={t(m.clue_size)}
+							unit="%"
+							value={layout.clueScalePercent ?? 100}
+							fallback={100}
+							min={MIN_CLUE_SCALE_PERCENT}
+							max={MAX_CLUE_SCALE_PERCENT}
+							required
+							onChange={(clueScalePercent: number | undefined) => update({ clueScalePercent })}
+						/>
+					{/if}
 					{#each COLOR_ROLES as role (role)}
 						<PuzzleColor
 							{role}
@@ -733,6 +754,26 @@
 				{t(m.page_details)}
 			</Accordion.Trigger>
 			<Accordion.Content class="grid gap-3 px-0 pt-3 pb-2">
+				{#if layout.showTitle || layout.showDifficulty || layout.showDate || layout.pageNumbers}
+					<div class="grid min-w-0 grid-cols-2 gap-3">
+						<PageNumberField
+							label={t(m.header_gap)}
+							{unit}
+							value={layout.headerGapMm}
+							fallback={plan.defaultDetailGap}
+							max={120}
+							onChange={(headerGapMm: number | undefined) => update({ headerGapMm })}
+						/>
+						<PageNumberField
+							label={t(m.footer_gap)}
+							{unit}
+							value={layout.footerGapMm}
+							fallback={plan.defaultDetailGap}
+							max={120}
+							onChange={(footerGapMm: number | undefined) => update({ footerGapMm })}
+						/>
+					</div>
+				{/if}
 				<div class={switchRow}>
 					<Field.Label for={coverId + '-puzzle-numbers'}>{t(m.puzzle_numbers)}</Field.Label>
 					<div class="flex items-center gap-2">
@@ -920,7 +961,11 @@
 					aria-label={t(m.edit_margins_independently)}
 					aria-pressed={Boolean(layout.edgeMargins)}
 					onclick={() =>
-						update({ edgeMargins: layout.edgeMargins ? undefined : { ...plan.edges } })}
+						update(
+							layout.edgeMargins
+								? { marginMm: plan.edges.top, edgeMargins: undefined }
+								: { edgeMargins: { ...plan.edges } }
+						)}
 				>
 					{#if layout.edgeMargins}<Unlink2 class="size-4" aria-hidden="true" />{:else}<Link2
 							class="size-4"

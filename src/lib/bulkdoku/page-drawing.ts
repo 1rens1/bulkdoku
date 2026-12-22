@@ -1,3 +1,4 @@
+import { alignedTextStart } from './page-details';
 import type { CoverArtwork, DigitFont, PathCommand } from './glyphs';
 import { DEFAULT_NUMBER_APPEARANCE, MM_PER_POINT, resolveColor } from './page-settings';
 import {
@@ -8,7 +9,7 @@ import {
 	type PagePlan,
 	type PageView
 } from './puzzle-layout';
-import type { BookPuzzle, NumberAppearance, PageDetailAppearance } from './types';
+import type { BookPuzzle, NumberAppearance } from './types';
 
 const classic: PathCommand[][] = [
 	[
@@ -84,14 +85,7 @@ type Transform = { x: number; y: number; scale: number };
 export interface PagePainter {
 	path(commands: PathCommand[], paint: Paint, transform?: Transform): void;
 	digits(items: Digit[], color: string): void;
-	text(
-		value: string,
-		x: number,
-		y: number,
-		size: number,
-		color: string,
-		align: 'left' | 'center' | 'right'
-	): void;
+	text(value: string, x: number, y: number, size: number, color: string, width: number): void;
 }
 
 function rect(x: number, y: number, width: number, height: number): PathCommand[] {
@@ -263,7 +257,6 @@ export interface Drawing {
 	digitFont?: DigitFont;
 	coverArtwork?: CoverArtwork;
 	guides?: boolean;
-	difficulty?: string;
 	createdAt?: string;
 }
 
@@ -274,6 +267,17 @@ export function drawPage(drawing: Drawing, painter: PagePainter): void {
 	const count = logicalPages(plan, puzzlePageCount);
 	const puzzleNumber = style.puzzleNumberStyle ?? DEFAULT_NUMBER_APPEARANCE;
 	const pageNumber = style.pageNumberStyle ?? DEFAULT_NUMBER_APPEARANCE;
+	const clueScale = (style.clueScalePercent ?? 100) / 100;
+	const date = drawing.createdAt ? new Date(drawing.createdAt) : new Date();
+	const year = date.getFullYear();
+	const month = String(date.getMonth() + 1).padStart(2, '0');
+	const day = String(date.getDate()).padStart(2, '0');
+	const dateValue =
+		style.dateFormat === 'MM/DD/YYYY'
+			? `${month}/${day}/${year}`
+			: style.dateFormat === 'DD/MM/YYYY'
+				? `${day}/${month}/${year}`
+				: `${year}-${month}-${day}`;
 	const colors = {
 		border: resolveColor(style.colors, 'border'),
 		dividers: resolveColor(style.colors, 'dividers'),
@@ -283,62 +287,12 @@ export function drawPage(drawing: Drawing, painter: PagePainter): void {
 	for (const [side, folio] of pageFolios(plan, puzzlePageCount, index, view).entries()) {
 		const offset = side * width;
 		const contentLeft = offset + edges.left + (plan.booklet && folio % 2 === 1 ? binding : 0);
-		if (!cover) {
-			const date = drawing.createdAt ? new Date(drawing.createdAt) : new Date();
-			const dateParts = [
-				date.getFullYear(),
-				String(date.getMonth() + 1).padStart(2, '0'),
-				String(date.getDate()).padStart(2, '0')
-			];
-			const dateValue =
-				style.dateFormat === 'MM/DD/YYYY'
-					? `${dateParts[1]}/${dateParts[2]}/${dateParts[0]}`
-					: style.dateFormat === 'DD/MM/YYYY'
-						? `${dateParts[2]}/${dateParts[1]}/${dateParts[0]}`
-						: dateParts.join('-');
-			const details = [
-				style.showTitle ? ([style.pageTitle.trim(), style.titleAppearance] as const) : undefined,
-				style.showDifficulty
-					? ([drawing.difficulty ?? '', style.difficultyAppearance] as const)
-					: undefined,
-				style.showDate ? ([dateValue, style.dateAppearance] as const) : undefined
-			];
-			const grouped = new Map<string, { values: string[]; appearance: PageDetailAppearance }>();
-			for (const detail of details) {
-				if (!detail?.[0]) continue;
-				const [value, appearance] = detail;
-				const key = `${appearance.position}-${appearance.align}`;
-				const group = grouped.get(key);
-				if (group) group.values.push(value);
-				else grouped.set(key, { values: [value], appearance });
-			}
-			for (const { values, appearance } of grouped.values()) {
-				const y =
-					appearance.position === 'top'
-						? Math.max(3, edges.top / 2)
-						: height - Math.max(3, edges.bottom / 2);
-				const x =
-					appearance.align === 'left'
-						? contentLeft
-						: appearance.align === 'right'
-							? contentLeft + innerWidth
-							: contentLeft + innerWidth / 2;
-				painter.text(
-					values.join(' · '),
-					x,
-					y,
-					Math.min(appearance.fontSize * MM_PER_POINT, Math.min(edges.top, edges.bottom) / 2),
-					appearance.color ?? colors.digits,
-					appearance.align
-				);
-			}
-		}
+		if (folio > count) continue;
 		if (guides && innerWidth > 0 && innerHeight > 0)
-			painter.path(rect(contentLeft, edges.top, innerWidth, innerHeight), {
+			painter.path(rect(contentLeft, plan.contentTop, innerWidth, innerHeight), {
 				color: '#d946ef',
 				stroke: 0.35
 			});
-		if (folio > count) continue;
 		if (cover && folio === 1) {
 			if (!coverArtwork) continue;
 			const scale = Math.min(18, width / 9, innerWidth / coverArtwork.width);
@@ -352,6 +306,28 @@ export function drawPage(drawing: Drawing, painter: PagePainter): void {
 				}
 			);
 			continue;
+		}
+		for (const row of plan.details) {
+			const anchor = numberAnchor(contentLeft, innerWidth, row.align);
+			const color = row.color ?? colors.digits;
+			if (row.kind === 'folio') {
+				const value = folio + '/' + count;
+				numbers(
+					painter,
+					value,
+					anchor,
+					row.y,
+					Math.min(row.size, innerWidth / (value.length * 0.68)),
+					color,
+					pageNumber.font === 'digits' ? drawing.digitFont : undefined,
+					row.align
+				);
+			} else {
+				const value = row.kind === 'date' ? dateValue : row.value;
+				const width = row.width;
+				const x = contentLeft + alignedTextStart(row.align, innerWidth, width);
+				painter.text(value, x, row.y, row.size, color, width);
+			}
 		}
 		const border = style.borderPt === undefined ? cell / 150 : style.borderPt * MM_PER_POINT;
 		for (const [i, puzzle] of puzzles(folio - 1 - Number(cover)).entries()) {
@@ -374,7 +350,7 @@ export function drawPage(drawing: Drawing, painter: PagePainter): void {
 					lineCap: 'butt'
 				});
 				if (border > 0) {
-					const stroke = Math.min(border, cell / 2);
+					const stroke = border;
 					painter.path(rect(x + stroke / 2, y + stroke / 2, cell - stroke, cell - stroke), {
 						color: colors.border,
 						stroke
@@ -390,7 +366,7 @@ export function drawPage(drawing: Drawing, painter: PagePainter): void {
 								value,
 								x: x + (column + 0.5) * square,
 								y: y + (row + 0.5) * square,
-								scale: square
+								scale: square * clueScale
 							});
 					}
 				}
@@ -414,17 +390,6 @@ export function drawPage(drawing: Drawing, painter: PagePainter): void {
 					puzzleNumber.align
 				);
 		}
-		if (style.pageNumbers)
-			numbers(
-				painter,
-				folio + '/' + count,
-				numberAnchor(contentLeft, innerWidth, pageNumber.align),
-				plan.pageNumberY,
-				plan.numberHeight * 1.5,
-				pageNumber.color ?? colors.digits,
-				pageNumber.font === 'digits' ? drawing.digitFont : undefined,
-				pageNumber.align
-			);
 	}
 	if (guides && plan.booklet && view !== 'reading')
 		painter.path(
@@ -465,15 +430,14 @@ export function pageSvgBody(drawing: Drawing): string {
 			const commands = items.flatMap((digit) => clonePath(glyphs.paths[digit.value], digit));
 			parts.push(`<path data-digits="" ${paint} d="${svgPath(commands)}"/>`);
 		},
-		text(value, x, y, size, color, align) {
+		text(value, x, y, size, color, width) {
 			const escaped = value
 				.replaceAll('&', '&amp;')
 				.replaceAll('<', '&lt;')
 				.replaceAll('>', '&gt;')
 				.replaceAll('"', '&quot;');
-			const textAnchor = align === 'center' ? 'middle' : align === 'right' ? 'end' : 'start';
 			parts.push(
-				`<text x="${round(x)}" y="${round(y)}" fill="${color}" font-family="sans-serif" font-size="${round(size)}" text-anchor="${textAnchor}">${escaped}</text>`
+				`<text x="${round(x)}" y="${round(y)}" fill="${color}" font-family="Helvetica, Arial, sans-serif" font-size="${round(size)}" textLength="${round(width)}" lengthAdjust="spacingAndGlyphs">${escaped}</text>`
 			);
 		}
 	});

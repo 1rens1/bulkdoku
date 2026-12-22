@@ -65,6 +65,9 @@ export interface PageSettings {
 	edgeMargins?: { top: number; right: number; bottom: number; left: number };
 	horizontalGapMm?: number;
 	verticalGapMm?: number;
+	headerGapMm?: number;
+	footerGapMm?: number;
+	clueScalePercent?: number;
 	placement: 'top' | 'top-center' | 'center' | 'left' | 'right' | 'bottom';
 	boardStyle?: 'default' | 'minimal';
 	clueStyle?: 'numbers' | 'dots' | 'empty';
@@ -117,6 +120,8 @@ export interface PuzzlePage {
 }
 
 export interface PuzzleBook {
+	layoutVersion?: 2;
+	difficultyLabel?: string;
 	settings: GeneratorSettings;
 	pages: PuzzlePage[];
 	createdAt: string;

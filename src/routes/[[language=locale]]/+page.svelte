@@ -328,11 +328,13 @@
 	let resizeStart: { clientY: number; paneSize: number; workspaceHeight: number } | undefined;
 	let pendingResizeClientY: number | undefined;
 	let resizeAnimationFrame: number | undefined;
-	const draftPlan = $derived(planPage(settings));
+	const draftPlan = $derived(planPage(settings, t(difficultyLabels[settings.difficulty])));
 	const pageSettings = $derived(draftPlan.style);
 	const defaultPlan = planPage(DEFAULT_SETTINGS);
 	const previewPlan = $derived(draftPlan.problem ? (lastFittingPlan ?? defaultPlan) : draftPlan);
-	const completedPlan = $derived(completed ? planPage(completed.book.settings) : undefined);
+	const completedPlan = $derived(
+		completed ? planPage(completed.book.settings, completed.book.difficultyLabel) : undefined
+	);
 	const completedPuzzles = $derived(completed?.book.pages.flatMap((page) => page.puzzles) ?? []);
 	const previewPageCount = $derived(settings.pageCount);
 	const pageCount = $derived(viewPageCount(previewPlan, previewPageCount, previewView));
@@ -349,7 +351,10 @@
 		return Math.max(1, Math.min(pageNumber, exportPageCount));
 	});
 	const pendingDocumentSettings = $derived(
-		Boolean(completed && documentKey(settings) !== documentKey(completed.book.settings))
+		Boolean(
+			completed &&
+			(!completed.book.layoutVersion || documentKey(settings) !== documentKey(completed.book.settings))
+		)
 	);
 	const puzzleCount = $derived(settings.pageCount * draftPlan.puzzleCount);
 	const canReusePuzzles = $derived(
@@ -382,7 +387,7 @@
 						: undefined,
 			coverArtwork:
 				draftCover?.title === previewPlan.style.coverTitle ? draftCover?.data : undefined,
-			difficulty: t(difficultyLabels[settings.difficulty]),
+
 			createdAt: completed?.book.createdAt ?? new Date().toISOString(),
 			guides
 		};
@@ -537,6 +542,10 @@
 
 	function printBook() {
 		if (!completed || printReady) return;
+		if (!completed.book.layoutVersion) {
+			toast.error(t(m.generate_again_for_new_layout));
+			return;
+		}
 		// Chrome can suspend Trusted Types callbacks during beforeprint.
 		setPrintPageStyles();
 		flushSync(() => (printReady = true));
@@ -1475,6 +1484,7 @@
 				book = createPuzzleBook(requested, puzzles);
 			}
 			[book.digitFont, book.coverArtwork] = artwork;
+			book.difficultyLabel = t(difficultyLabels[requested.difficulty]);
 			window.clearInterval(progressInterval);
 			progress = { completed: total, total };
 			etaSeconds = null;
@@ -2008,14 +2018,17 @@
 			(number) => Number.isInteger(number) && number >= 1 && number <= count
 		);
 		if (!pages.length) return;
+		const whole = pages.length === count && pages.every((number, index) => number === index + 1);
+		if (!result.book.layoutVersion && (format !== 'pdf' || !whole)) {
+			toast.error(t(m.generate_again_for_new_layout));
+			return;
+		}
 		try {
 			let output: Blob;
 			let filename: string;
 			const unit = completedPlan.booklet ? 'sheet-side' : 'page';
 			const pagesLabel = pages.length === 1 ? unit : unit + 's';
 			if (format === 'pdf') {
-				const whole =
-					pages.length === count && pages.every((number, index) => number === index + 1);
 				output = whole
 					? result.pdf
 					: await createPdf(
@@ -2079,6 +2092,10 @@
 	onpointercancel={finishPresetDrag}
 	onbeforeprint={() => {
 		if (!completed || printReady) return;
+		if (!completed.book.layoutVersion) {
+			toast.error(t(m.generate_again_for_new_layout));
+			return;
+		}
 		setPrintPageStyles();
 		flushSync(() => (printReady = true));
 	}}
@@ -3224,6 +3241,14 @@
 								</button>
 							</div>
 						</div>
+						{#if draftPlan.problem}
+							<p
+								class="pointer-events-none absolute inset-x-2 top-2 z-10 mx-auto w-fit rounded-md bg-background px-2.5 py-1 text-center text-xs text-muted-foreground shadow-sm"
+								role="status"
+							>
+								{t(m.showing_last_layout_that_fits)}
+							</p>
+						{/if}
 					{/if}
 				</div>
 				<Separator class="not-md:hidden" />
@@ -3442,7 +3467,7 @@
 								puzzles: (page: number) => completed?.book.pages[page].puzzles ?? [],
 								digitFont: completed.book.digitFont,
 								coverArtwork: completed.book.coverArtwork,
-								difficulty: t(difficultyLabels[completed.book.settings.difficulty]),
+
 								createdAt: completed.book.createdAt
 							}}
 						/>

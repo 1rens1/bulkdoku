@@ -7,13 +7,13 @@ export type DownloadFormat = 'pdf' | 'svg' | 'png';
 
 export function createPageSvg(book: PuzzleBook, sideIndex: number): string {
 	return serializePageSvg({
-		plan: planPage(book.settings),
+		plan: planPage(book.settings, book.difficultyLabel),
 		puzzlePageCount: book.pages.length,
 		index: sideIndex,
 		puzzles: (page) => book.pages[page].puzzles,
 		digitFont: book.digitFont,
 		coverArtwork: book.coverArtwork,
-		difficulty: book.settings.difficulty,
+
 		createdAt: book.createdAt
 	});
 }
@@ -31,7 +31,10 @@ export async function createPagePng(book: PuzzleBook, sideIndex: number): Promis
 		URL.revokeObjectURL(objectUrl);
 	}
 
-	const { sheetWidth: widthMm, sheetHeight: heightMm } = planPage(book.settings);
+	const { sheetWidth: widthMm, sheetHeight: heightMm } = planPage(
+		book.settings,
+		book.difficultyLabel
+	);
 	const pixelsPerMm = 300 / 25.4;
 	const maxCanvasPixels = 16_777_216;
 	const scale = Math.min(1, Math.sqrt(maxCanvasPixels / (widthMm * heightMm * pixelsPerMm ** 2)));

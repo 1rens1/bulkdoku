@@ -299,5 +299,12 @@
 	"minimize_log": "Minimizar registro",
 	"print_difficulty": "Dificultad",
 	"print_date": "Fecha",
-	"page_title": "Título"
+	"page_title": "Título",
+	"clue_size": "Tamaño de las pistas (% del valor predeterminado)",
+	"header_gap": "Espacio bajo el encabezado",
+	"footer_gap": "Espacio sobre el pie",
+	"page_details_too_wide": "Un detalle de página es demasiado ancho. Acorta el título o reduce el tamaño de letra.",
+	"border_too_thick": "El borde exterior es demasiado grueso. Reduce su grosor o usa Auto.",
+	"showing_last_layout_that_fits": "Se muestra la última disposición que cabe.",
+	"generate_again_for_new_layout": "Genera el libro de nuevo para imprimirlo o exportarlo con la nueva disposición. El PDF completo original sigue disponible."
 }

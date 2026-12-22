@@ -299,5 +299,12 @@
 	"minimize_log": "Protokoll einklappen",
 	"print_difficulty": "Schwierigkeit",
 	"print_date": "Datum",
-	"page_title": "Titel"
+	"page_title": "Titel",
+	"clue_size": "Hinweisgröße (% der Vorgabe)",
+	"header_gap": "Abstand zur Kopfzeile",
+	"footer_gap": "Abstand zur Fußzeile",
+	"page_details_too_wide": "Ein Seitendetail ist zu breit. Kürze den Titel oder verkleinere die Schrift.",
+	"border_too_thick": "Der Außenrahmen ist zu dick. Verringere seine Breite oder verwende Auto.",
+	"showing_last_layout_that_fits": "Letztes passendes Layout wird angezeigt.",
+	"generate_again_for_new_layout": "Erstelle das Buch erneut, um es im neuen Layout zu drucken oder zu exportieren. Das ursprüngliche PDF bleibt verfügbar."
 }

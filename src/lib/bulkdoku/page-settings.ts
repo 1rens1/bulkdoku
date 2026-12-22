@@ -11,6 +11,9 @@ import { normalizeDigitFont } from './glyphs';
 export const MAX_PUZZLES_PER_PAGE = 99;
 export const MAX_COLUMNS = 99;
 export const PUZZLES_PER_PAGE = 35;
+export const DEFAULT_DETAIL_GAP_MM = 3;
+export const MIN_CLUE_SCALE_PERCENT = 50;
+export const MAX_CLUE_SCALE_PERCENT = 140;
 export const MM_PER_POINT = 25.4 / 72;
 export const DEFAULT_COLORS: PuzzleColors = {
 	digits: '#111111',
@@ -106,9 +109,10 @@ function normalizeDetailAppearance(value: unknown): PageDetailAppearance {
 		position: saved.position === 'bottom' ? 'bottom' : 'top',
 		align: saved.align === 'left' || saved.align === 'right' ? saved.align : 'center',
 		fontSize: (() => {
-			const fontSize = numberIn(saved.fontSize, 36, 4);
-			if (fontSize === undefined) return 9;
-			return saved.fontSizeUnit === 'pt' ? fontSize : fontSize / MM_PER_POINT;
+			const fontSize = saved.fontSize;
+			if (typeof fontSize !== 'number' || !Number.isFinite(fontSize)) return 9;
+			const points = saved.fontSizeUnit === 'pt' ? fontSize : fontSize / MM_PER_POINT;
+			return Math.min(36, Math.max(4, points));
 		})(),
 		fontSizeUnit: 'pt',
 		color: normalizeHex(saved.color)
@@ -168,6 +172,13 @@ export function normalizePageSettings(value: unknown): PageSettings | undefined 
 				: undefined,
 		horizontalGapMm: numberIn(saved.horizontalGapMm, 120),
 		verticalGapMm: numberIn(saved.verticalGapMm, 120),
+		headerGapMm: numberIn(saved.headerGapMm, 120),
+		footerGapMm: numberIn(saved.footerGapMm, 120),
+		clueScalePercent: numberIn(
+			saved.clueScalePercent,
+			MAX_CLUE_SCALE_PERCENT,
+			MIN_CLUE_SCALE_PERCENT
+		),
 		placement:
 			saved.placement === 'top-center' ||
 			saved.placement === 'center' ||

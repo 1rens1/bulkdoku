@@ -18,6 +18,7 @@ export function paginatePuzzles(settings: GeneratorSettings, puzzles: BookPuzzle
 	if (puzzles.length !== settings.pageCount * count)
 		throw new RangeError('A book requires one complete batch of puzzles.');
 	return {
+		layoutVersion: 2,
 		settings,
 		createdAt: new Date().toISOString(),
 		pages: Array.from({ length: settings.pageCount }, (_, pageIndex) => ({
