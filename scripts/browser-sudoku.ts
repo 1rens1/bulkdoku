@@ -143,6 +143,35 @@ async function checkLanguages(browser: Browser, url: string) {
 	}
 }
 
+async function checkRestrictedStorage(browser: Browser, url: string) {
+	const page = await browser.newPage();
+	const errors: string[] = [];
+	page.on('pageerror', (error) => errors.push(error.message));
+	page.setDefaultTimeout(12000);
+	try {
+		await page.addInitScript(() => {
+			for (const name of ['localStorage', 'indexedDB']) {
+				Object.defineProperty(window, name, {
+					configurable: true,
+					get() {
+						throw new DOMException('Blocked', 'SecurityError');
+					}
+				});
+			}
+		});
+		await page.goto(url);
+		await page.getByRole('button', { name: 'Generate', exact: true, disabled: false }).waitFor();
+		const count = page.getByRole('spinbutton', { name: 'Page count' });
+		await count.fill('1');
+		await count.press('Tab');
+		await page.getByRole('button', { name: 'Generate', exact: true }).click();
+		await page.locator('[data-download-primary]:enabled:visible').waitFor();
+		assert.deepEqual(errors, []);
+	} finally {
+		await page.close();
+	}
+}
+
 async function checkEmptyBook(browser: Browser, url: string) {
 	const page = await browser.newPage();
 	page.setDefaultTimeout(12000);
@@ -226,6 +255,7 @@ if (import.meta.main) {
 		await checkLanguages(browser, server.url.href);
 		await checkLocalizedPdf(browser, server.url.href);
 		await checkEmptyBook(browser, server.url.href);
+		await checkRestrictedStorage(browser, server.url.href);
 		console.log('Prerendered languages, switching, and offline reload passed.');
 		const page = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: 'en-US' });
 		page.setDefaultTimeout(12_000);

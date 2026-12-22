@@ -186,7 +186,13 @@
 		for (const key of Object.keys(localStorage)) {
 			if (key.startsWith('bulkdoku')) localStorage.removeItem(key);
 		}
-		const request = indexedDB.deleteDatabase('bulkdoku');
+		let request: IDBOpenDBRequest;
+		try {
+			request = indexedDB.deleteDatabase('bulkdoku');
+		} catch {
+			location.reload();
+			return;
+		}
 		request.onsuccess = () => location.reload();
 		request.onerror = () => location.reload();
 		request.onblocked = () => location.reload();

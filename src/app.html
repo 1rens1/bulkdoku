@@ -43,6 +43,26 @@
 		/>
 
 		<script>
+			// mode-watcher reads localStorage before hydration. Keep preferences in this
+			// tab only if the browser denies access to persistent storage.
+			try {
+				localStorage.getItem('bulkdoku-language');
+			} catch {
+				const values = new Map();
+				Object.defineProperty(window, 'localStorage', {
+					configurable: true,
+					value: {
+						getItem: (key) => values.get(key) ?? null,
+						setItem: (key, value) => values.set(key, String(value)),
+						removeItem: (key) => values.delete(key),
+						clear: () => values.clear(),
+						key: (index) => [...values.keys()][index] ?? null,
+						get length() {
+							return values.size;
+						}
+					}
+				});
+			}
 			// Resolve the platform before shortcut labels are rendered to avoid a key label flash.
 			(() => {
 				document.documentElement.dataset.platformMac = /Mac|iPhone|iPad|iPod/.test(
