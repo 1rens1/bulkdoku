@@ -15,10 +15,8 @@
 </p>
 
 <p align="center">
-  <img src="./readme-device-mockup.png" alt="bulkdoku running in a MacBook Pro app window and on an iPhone" width="900" />
+  <img src="./readme-device-mockup.png" alt="bulkdoku bulkdoku desktop app in a rounded window beside an iPhone with a status bar" width="900" />
 </p>
-
-<p align="center"><sub>Device frames from <a href="https://github.com/picturepan2/devices.css">devices.css</a> by Yan Zhu, MIT License.</sub></p>
 
 ## Make a book
 
