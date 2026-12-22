@@ -3,9 +3,24 @@ import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vitest/config';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
+import { execSync } from 'node:child_process';
 import packageJson from './package.json' with { type: 'json' };
 
+const buildDate = new Date().toISOString();
+let commitHash = process.env.GITHUB_SHA ?? process.env.COMMIT_SHA;
+if (!commitHash) {
+	try {
+		commitHash = execSync('git rev-parse HEAD', { encoding: 'utf8' }).trim();
+	} catch {
+		commitHash = 'unknown';
+	}
+}
+
 export default defineConfig(({ command }) => ({
+	define: {
+		__BUILD_DATE__: JSON.stringify(buildDate),
+		__COMMIT_HASH__: JSON.stringify(commitHash)
+	},
 	plugins: [
 		paraglideVitePlugin({
 			project: './project.inlang',

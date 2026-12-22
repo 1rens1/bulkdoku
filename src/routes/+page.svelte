@@ -92,6 +92,7 @@
 	import github from '@iconify-icons/mdi/github';
 	import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
 	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
+	import Bug from '@lucide/svelte/icons/bug';
 	import Ban from '@lucide/svelte/icons/ban';
 	import BookOpen from '@lucide/svelte/icons/book-open';
 	import Check from '@lucide/svelte/icons/check';
@@ -3716,16 +3717,49 @@
 						{t(m.about_description)}
 					</Dialog.Description>
 				</Dialog.Header>
-				<p class="text-muted-foreground">
-					{t(m.version_label)} <span class="font-medium text-foreground">{version || t(m.development_build)}</span>
-				</p>
+				<div>
+					<p class="text-muted-foreground">
+						{t(m.version_label)}
+						<span class="font-medium text-foreground">{version || t(m.development_build)}</span>
+					</p>
+					<p class="text-muted-foreground">
+						{t(m.created_by)}
+						<a
+							class="font-medium text-foreground underline underline-offset-4 hover:text-foreground"
+							href="https://rens.vercel.app/"
+							target="_blank"
+							rel="noreferrer"
+						>
+							rens <ArrowUpRight class="inline size-3.5" aria-hidden="true" />
+						</a>
+						<a
+							class="font-medium text-foreground hover:text-foreground"
+							href="https://github.com/1rens1"
+							target="_blank"
+							rel="noreferrer"
+						>
+							(<Icon icon={github} class="inline size-3.5" aria-hidden="true" />
+							<span class="underline underline-offset-4">1rens1</span>) <ArrowUpRight
+								class="inline size-3.5"
+								aria-hidden="true"
+							/>
+						</a>
+					</p>
+				</div>
 
 				<section class="space-y-2 border-t pt-3 text-sm">
 					<h3 class="font-medium">{t(m.legal_and_attribution)}</h3>
 					<p class="text-muted-foreground">{t(m.license_notice)}</p>
 					<ul class="space-y-1 text-muted-foreground">
 						<li>
-							<a class="underline underline-offset-4 hover:text-foreground" href="https://github.com/1rens1/bulkdoku/blob/main/LICENSE" target="_blank" rel="noreferrer">{t(m.project_license)}</a>
+							<a
+								class="underline underline-offset-4 hover:text-foreground"
+								href="https://github.com/1rens1/bulkdoku/blob/main/LICENSE"
+								target="_blank"
+								rel="noreferrer"
+							>
+								{t(m.project_license)}
+							</a>
 						</li>
 						<li>
 							<a
@@ -3742,7 +3776,7 @@
 					</ul>
 				</section>
 
-				<div>
+				<div class="flex flex-wrap items-center gap-x-5 gap-y-1">
 					<Button
 						href="https://github.com/1rens1/bulkdoku"
 						target="_blank"
@@ -3753,6 +3787,18 @@
 					>
 						<Icon icon={github} class="size-4" aria-hidden="true" />
 						{t(m.github_repository)}
+						<ArrowUpRight class="size-4" aria-hidden="true" />
+					</Button>
+					<Button
+						href="https://github.com/1rens1/bulkdoku/issues/new/choose"
+						target="_blank"
+						rel="noreferrer"
+						variant="link"
+						class="px-0"
+						size="sm"
+					>
+						<Bug class="size-4" aria-hidden="true" />
+						{t(m.report_issue)}
 						<ArrowUpRight class="size-4" aria-hidden="true" />
 					</Button>
 				</div>
