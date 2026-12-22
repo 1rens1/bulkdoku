@@ -35,7 +35,7 @@ The app works offline after the first successful cache installation. It supports
 Install Bun and Node.js. Development was tested with Bun 1.4.5 and Node.js 26.
 
 ```sh
-bun install --frozen-lockfile
+bun install
 bun run dev
 ```
 
