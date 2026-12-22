@@ -44,7 +44,7 @@
 				<span class="font-medium">Verbose generation log</span>
 				<Switch bind:checked={verboseGeneration} aria-label="Verbose generation log" />
 			</div>
-			<div class="mt-4 pt-3 text-xs text-muted-foreground">
+			<div class="mt-2 pt-3 text-xs text-muted-foreground">
 				<p>Build date: <span class="font-mono text-foreground">{__BUILD_DATE__}</span></p>
 				<p class="mt-1">
 					Commit:
