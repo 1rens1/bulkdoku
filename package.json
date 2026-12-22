@@ -19,7 +19,7 @@
 		"lint": "prettier --check . && eslint .",
 		"format": "prettier --write .",
 		"test:unit": "vitest",
-		"test": "npm run test:unit -- --run",
+		"test": "vitest --run",
 		"test:browser": "bun run build && bun scripts/browser-sudoku.ts",
 		"benchmark:sudoku": "bun scripts/benchmark-sudoku.ts",
 		"build:sudoku-wasm": "zig build-exe src/lib/sudoku/wasm/engine.zig -target wasm32-freestanding -mcpu=baseline -O ReleaseFast -fstrip -fno-entry -rdynamic --stack 32768 -femit-bin=src/lib/sudoku/wasm/engine.wasm"
