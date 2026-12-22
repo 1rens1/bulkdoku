@@ -7,7 +7,11 @@ import { execSync } from 'node:child_process';
 import packageJson from './package.json' with { type: 'json' };
 
 const buildDate = new Date().toISOString();
-let commitHash = process.env.GITHUB_SHA ?? process.env.COMMIT_SHA;
+let commitHash =
+	process.env.CF_PAGES_COMMIT_SHA ||
+	process.env.WORKERS_CI_COMMIT_SHA ||
+	process.env.GITHUB_SHA ||
+	process.env.COMMIT_SHA;
 if (!commitHash) {
 	try {
 		commitHash = execSync('git rev-parse HEAD', { encoding: 'utf8' }).trim();
@@ -15,7 +19,7 @@ if (!commitHash) {
 		commitHash = 'unknown';
 	}
 }
-const githubRepository = process.env.GITHUB_REPOSITORY ?? (() => {
+const githubRepository = process.env.GITHUB_REPOSITORY || (() => {
 	try {
 		return execSync('git remote get-url origin', { encoding: 'utf8' }).trim();
 	} catch {
@@ -23,7 +27,9 @@ const githubRepository = process.env.GITHUB_REPOSITORY ?? (() => {
 	}
 })();
 const githubSlug = githubRepository
+	.trim()
 	.replace(/^git@github\.com:/, '')
+	.replace(/^ssh:\/\/git@github\.com\//, '')
 	.replace(/^https?:\/\/github\.com\//, '')
 	.replace(/\.git$/, '')
 	.replace(/\/$/, '');
