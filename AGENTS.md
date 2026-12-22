@@ -6,7 +6,7 @@
 
 ## Commits
 
-- After completing a coherent change, suggest a concise Conventional Commit title and ask, for example: “Commit this as `fix(web): keep page settings in sync`?” Do this whenever a change is ready to commit; skip it for discussion-only work or incomplete changes.
+- After completing a coherent change, suggest a concise Conventional Commit title and ask, for example: “Commit? `fix(web): keep page settings in sync`” Do this whenever a change is ready to commit; skip it for discussion-only work or incomplete changes.
 
 ---
 
