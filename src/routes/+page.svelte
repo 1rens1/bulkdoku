@@ -3711,12 +3711,36 @@
 		<Dialog.Root bind:open={appInfoOpen}>
 			<Dialog.Content>
 				<Dialog.Header>
-					<Dialog.Title>About</Dialog.Title>
-					<Dialog.Description>Create and customize printable Sudoku books in your browser.</Dialog.Description>
+					<Dialog.Title>{t(m.about)}</Dialog.Title>
+					<Dialog.Description>
+						{t(m.about_description)}
+					</Dialog.Description>
 				</Dialog.Header>
 				<p class="text-muted-foreground">
-					Version <span class="font-medium text-foreground">{version || 'Development build'}</span>
+					{t(m.version_label)} <span class="font-medium text-foreground">{version || t(m.development_build)}</span>
 				</p>
+
+				<section class="space-y-2 border-t pt-3 text-sm">
+					<h3 class="font-medium">{t(m.legal_and_attribution)}</h3>
+					<p class="text-muted-foreground">{t(m.license_notice)}</p>
+					<ul class="space-y-1 text-muted-foreground">
+						<li>
+							<a class="underline underline-offset-4 hover:text-foreground" href="https://github.com/1rens1/bulkdoku/blob/main/LICENSE" target="_blank" rel="noreferrer">{t(m.project_license)}</a>
+						</li>
+						<li>
+							<a
+								href="#third-party-notices"
+								class="underline underline-offset-4 hover:text-foreground"
+								onclick={(event) => {
+									event.preventDefault();
+									thirdPartyNoticesOpen = true;
+								}}
+							>
+								{t(m.third_party_notices)}
+							</a>
+						</li>
+					</ul>
+				</section>
 
 				<div>
 					<Button
@@ -3724,11 +3748,11 @@
 						target="_blank"
 						rel="noreferrer"
 						variant="link"
-						class='px-0'
+						class="px-0"
 						size="sm"
 					>
 						<Icon icon={github} class="size-4" aria-hidden="true" />
-						GitHub Repository
+						{t(m.github_repository)}
 						<ArrowUpRight class="size-4" aria-hidden="true" />
 					</Button>
 				</div>
@@ -3748,26 +3772,53 @@
 							);
 						}}
 					>
-						Open Keyboard Shortcuts
+						{t(m.open_keyboard_shortcuts)}
 					</Button>
 					<Button variant="ghost-destructive" onclick={() => (clearAppDataOpen = true)}>
-						Clear all app data
+						{t(m.clear_all_app_data)}
 					</Button>
 				</Dialog.Footer>
+			</Dialog.Content>
+		</Dialog.Root>
+		<Dialog.Root bind:open={thirdPartyNoticesOpen}>
+			<Dialog.Content class="max-h-[min(85dvh,48rem)] overflow-hidden sm:max-w-3xl">
+				<Dialog.Header>
+					<Dialog.Title>{t(m.third_party_notices)}</Dialog.Title>
+				</Dialog.Header>
+				<Accordion.Root type="multiple" class="max-h-[min(65dvh,34rem)] overflow-y-auto">
+					{#each thirdPartyNotices as notice (notice.name)}
+						<Accordion.Item value={notice.name}>
+							<Accordion.Trigger class="items-center py-3">
+								<span class="min-w-0 flex-1">
+									<span class="block truncate font-medium">{notice.name}</span>
+									<span class="block text-xs text-muted-foreground">
+										{notice.version} · {notice.license}
+									</span>
+								</span>
+							</Accordion.Trigger>
+							<Accordion.Content class="space-y-3">
+								<p class="text-muted-foreground">{t(m.copyright_label)}: {notice.copyright}</p>
+								{#if notice.source}
+									<a href={notice.source} target="_blank" rel="noreferrer">{t(m.upstream_license)}</a>
+								{/if}
+								<pre class="max-h-80 overflow-auto rounded-xl border bg-muted/40 p-3 text-xs leading-relaxed whitespace-pre-wrap">{notice.licenseText}</pre>
+							</Accordion.Content>
+						</Accordion.Item>
+					{/each}
+				</Accordion.Root>
 			</Dialog.Content>
 		</Dialog.Root>
 		<Dialog.Root bind:open={clearAppDataOpen}>
 			<Dialog.Content class="sm:max-w-sm">
 				<Dialog.Header>
-					<Dialog.Title>Clear all preferences and data?</Dialog.Title>
+					<Dialog.Title>{t(m.clear_all_preferences_data)}</Dialog.Title>
 					<Dialog.Description>
-						This removes saved settings, profiles, language preference, and the latest generated
-						book from this browser.
+						{t(m.clear_app_data_description)}
 					</Dialog.Description>
 				</Dialog.Header>
 				<Dialog.Footer>
-					<Button variant="outline" onclick={() => (clearAppDataOpen = false)}>Cancel</Button>
-					<Button variant="destructive" onclick={clearAppData}>Clear data</Button>
+					<Button variant="outline" onclick={() => (clearAppDataOpen = false)}>{t(m.cancel)}</Button>
+					<Button variant="destructive" onclick={clearAppData}>{t(m.clear_data)}</Button>
 				</Dialog.Footer>
 			</Dialog.Content>
 		</Dialog.Root>
