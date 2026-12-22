@@ -197,14 +197,14 @@
 		scrollFrame = requestAnimationFrame(scroll);
 	}
 	const switchRow = 'flex min-h-12 items-center justify-between gap-3';
-	const detailPositions = [
-		{ value: 'top-left', label: 'Top left' },
-		{ value: 'top-center', label: 'Top center' },
-		{ value: 'top-right', label: 'Top right' },
-		{ value: 'bottom-left', label: 'Bottom left' },
-		{ value: 'bottom-center', label: 'Bottom center' },
-		{ value: 'bottom-right', label: 'Bottom right' }
-	];
+	const detailPositions = $derived([
+		{ value: 'top-left', label: t(m.top_left) },
+		{ value: 'top-center', label: t(m.top_center) },
+		{ value: 'top-right', label: t(m.top_right) },
+		{ value: 'bottom-left', label: t(m.bottom_left) },
+		{ value: 'bottom-center', label: t(m.bottom_center) },
+		{ value: 'bottom-right', label: t(m.bottom_right) }
+	]);
 	type DetailAppearanceKey = 'difficultyAppearance' | 'dateAppearance' | 'titleAppearance';
 	function setDetailPosition(key: DetailAppearanceKey, value: string) {
 		const [position, align] = value.split('-');
@@ -826,7 +826,7 @@
 						{#if layout.showDifficulty}
 							<PageDetailConfig label={t(m.print_difficulty)}>
 								<PageSelect
-									label="Position"
+									label={t(m.position)}
 									value={layout.difficultyAppearance.position +
 										'-' +
 										layout.difficultyAppearance.align}
@@ -834,13 +834,13 @@
 									onChange={(value: string) => setDetailPosition('difficultyAppearance', value)}
 								/>
 								<label class="grid gap-1 text-sm">
-									Font size (pt)<Input
+									{t(m.detail_font_size)}<Input
 										type="number"
 										min={4}
 										max={36}
 										step={0.5}
 										value={layout.difficultyAppearance.fontSize}
-										oninput={(event) =>
+										oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
 											update({
 												difficultyAppearance: {
 													...layout.difficultyAppearance,
@@ -866,7 +866,7 @@
 						{#if layout.showDate}
 							<PageDetailConfig label={t(m.print_date)}>
 								<PageSelect
-									label="Date format"
+									label={t(m.date_format)}
 									value={layout.dateFormat}
 									options={[
 										{ value: 'YYYY-MM-DD', label: 'YYYY-MM-DD' },
@@ -882,19 +882,19 @@
 										})}
 								/>
 								<PageSelect
-									label="Position"
+									label={t(m.position)}
 									value={layout.dateAppearance.position + '-' + layout.dateAppearance.align}
 									options={detailPositions}
 									onChange={(value: string) => setDetailPosition('dateAppearance', value)}
 								/>
 								<label class="grid gap-1 text-sm">
-									Font size (pt)<Input
+									{t(m.detail_font_size)}<Input
 										type="number"
 										min={4}
 										max={36}
 										step={0.5}
 										value={layout.dateAppearance.fontSize}
-										oninput={(event) =>
+										oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
 											update({
 												dateAppearance: {
 													...layout.dateAppearance,
@@ -923,22 +923,23 @@
 									aria-label={t(m.page_title)}
 									maxlength={60}
 									value={layout.pageTitle}
-									oninput={(event) => update({ pageTitle: event.currentTarget.value })}
+									oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
+										update({ pageTitle: event.currentTarget.value })}
 								/>
 								<PageSelect
-									label="Position"
+									label={t(m.position)}
 									value={layout.titleAppearance.position + '-' + layout.titleAppearance.align}
 									options={detailPositions}
 									onChange={(value: string) => setDetailPosition('titleAppearance', value)}
 								/>
 								<label class="grid gap-1 text-sm">
-									Font size (pt)<Input
+									{t(m.detail_font_size)}<Input
 										type="number"
 										min={4}
 										max={36}
 										step={0.5}
 										value={layout.titleAppearance.fontSize}
-										oninput={(event) =>
+										oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
 											update({
 												titleAppearance: {
 													...layout.titleAppearance,

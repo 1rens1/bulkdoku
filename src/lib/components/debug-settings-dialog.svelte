@@ -49,15 +49,18 @@
 				<p class="mt-1">
 					Commit:
 					{#if __COMMIT_URL__}
+						<!-- eslint-disable svelte/no-navigation-without-resolve -- External commit URL -->
 						<a
 							href={__COMMIT_URL__}
 							target="_blank"
 							rel="noreferrer"
 							title={__COMMIT_HASH__}
 							class="font-mono text-foreground underline underline-offset-2"
-							>{__COMMIT_HASH__.slice(0, 7)}
-							<ArrowUpRight class="inline size-3.5" aria-hidden="true" /></a
 						>
+							{__COMMIT_HASH__.slice(0, 7)}
+							<ArrowUpRight class="inline size-3.5" aria-hidden="true" />
+						</a>
+						<!-- eslint-enable svelte/no-navigation-without-resolve -->
 					{:else}
 						<span class="font-mono text-foreground" title={__COMMIT_HASH__}>
 							{__COMMIT_HASH__.slice(0, 7)}

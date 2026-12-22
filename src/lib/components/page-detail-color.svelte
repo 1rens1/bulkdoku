@@ -63,9 +63,12 @@
 		<Popover.Content
 			align="start"
 			class="grid w-64 max-w-[calc(100vw-1.5rem)] gap-3 p-3"
-			aria-label={`${label} color`}
+			aria-label={t(m.role_color, { role: label })}
 		>
-			<ColorPicker.Root class="w-full" bind:value={() => current, (value) => setColor(value)}>
+			<ColorPicker.Root
+				class="w-full"
+				bind:value={() => current, (value: string) => setColor(value)}
+			>
 				<ColorPicker.Area
 					label={t(m.saturation_and_brightness)}
 					saturationLabel={t(m.saturation)}
@@ -91,7 +94,8 @@
 				<Input
 					aria-label={t(m.hex_color)}
 					value={draft || current.toUpperCase()}
-					oninput={(event) => setColor(event.currentTarget.value)}
+					oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
+						setColor(event.currentTarget.value)}
 					aria-invalid={!normalizeHex(draft || current)}
 					maxlength={7}
 					spellcheck={false}
