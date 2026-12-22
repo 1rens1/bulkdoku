@@ -3,6 +3,7 @@
 	import { baseLocale, locales } from '#lib/i18n/generated/runtime.js';
 	import * as m from '#lib/i18n/generated/messages.js';
 	import { localePath } from '#lib/i18n/routing.js';
+	import { site } from '#lib/config/site.js';
 	import { provideLanguage } from '#lib/i18n/locale.svelte.js';
 	import { ModeWatcher } from 'mode-watcher';
 	import { version } from '$app/env';
@@ -260,7 +261,7 @@
 <svelte:head>
 	<meta name="bulkdoku-release" content={version} />
 	{#each locales as locale (locale)}
-		<link rel="alternate" hreflang={locale} href={localePath(locale)} />
+		<link rel="alternate" hreflang={locale} href={new URL(localePath(locale), site.url).href} />
 	{/each}
 </svelte:head>
 

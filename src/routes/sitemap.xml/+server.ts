@@ -1,21 +1,19 @@
 import { site } from '#lib/config/site.js';
+import { locales } from '#lib/i18n/generated/runtime.js';
+import { localePath } from '#lib/i18n/routing.js';
 
 export const prerender = true;
 
 export function GET() {
-	const lastmod = new Date().toISOString().slice(0, 10);
-	const body = `<?xml version="1.0" encoding="UTF-8"?>
+	const entries = locales.map(
+		(locale) => `  <url><loc>${new URL(localePath(locale), site.url).href}</loc></url>`
+	);
+	return new Response(
+		`<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-	<url>
-		<loc>${new URL('/', site.url).href}</loc>
-		<lastmod>${lastmod}</lastmod>
-		<changefreq>weekly</changefreq>
-		<priority>1.0</priority>
-	</url>
+${entries.join('\n')}
 </urlset>
-`;
-
-	return new Response(body, {
-		headers: { 'content-type': 'application/xml' }
-	});
+`,
+		{ headers: { 'content-type': 'application/xml' } }
+	);
 }

@@ -100,7 +100,7 @@
 				).find((link) => link.hreflang === saved);
 				if (!alternate) return;
 
-				const destination = new URL(alternate.href);
+				const destination = new URL(new URL(alternate.href).pathname, location.origin);
 				if (destination.pathname === location.pathname) return;
 				destination.search = location.search;
 				destination.hash = location.hash;

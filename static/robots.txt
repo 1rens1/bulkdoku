@@ -2,4 +2,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://bulkdoku.netlify.app/sitemap.xml
+Sitemap: https://bulkdoku.pages.dev/sitemap.xml

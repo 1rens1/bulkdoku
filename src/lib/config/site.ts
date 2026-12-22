@@ -7,7 +7,7 @@ export const site = {
 	title: 'bulkdoku — bulk Sudoku generator',
 	description:
 		'Blazingly fast, customizable, browser-only bulk generator for printable Sudoku puzzles.',
-	url: 'https://bulkdoku.netlify.app',
+	url: 'https://bulkdoku.pages.dev',
 	locale: 'en_US',
 	ogImage: '/og-image.png'
 } as const;
