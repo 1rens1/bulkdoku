@@ -1,7 +1,7 @@
 <script lang="ts">
 	import * as m from '#lib/i18n/generated/messages.js';
 	import type { Message } from '#lib/i18n/locale.svelte.js';
-	import { getLanguage } from '#lib/i18n/locale.svelte.js';
+	import { getLanguage, languages } from '#lib/i18n/locale.svelte.js';
 	import { onMount } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { slide } from 'svelte/transition';
@@ -13,7 +13,6 @@
 	import indonesia from '@iconify-icons/circle-flags/id';
 	import japan from '@iconify-icons/circle-flags/jp';
 	import unitedStates from '@iconify-icons/circle-flags/us';
-	import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
 	import Grid2X2 from '@lucide/svelte/icons/grid-2-x-2';
 	import GridLines from '@lucide/svelte/icons/grid-lines';
 	import Columns3 from '@lucide/svelte/icons/columns-3';
@@ -775,6 +774,9 @@
 				<PageSelect
 					label={t(m.print_language)}
 					value={layout.printLanguage ?? 'app'}
+					triggerLabel={(layout.printLanguage ?? 'app') === 'app'
+						? `${t(m.same_as_app)} (${languages[language.locale]})`
+						: undefined}
 					options={[
 						{ value: 'app', label: t(m.same_as_app), icon: flags[language.locale] },
 						{ value: 'en', label: 'English', icon: unitedStates },
