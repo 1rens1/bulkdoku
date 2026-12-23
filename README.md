@@ -15,7 +15,11 @@
 </p>
 
 <p align="center">
-  <img src="./readme-device-mockup.png" alt="bulkdoku desktop app in a rounded window beside an iPhone 18 Pro with an iOS status bar" width="900" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./readme-device-mockup-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="./readme-device-mockup-light.png" />
+    <img src="./readme-device-mockup-light.png" alt="bulkdoku desktop app beside an iPhone 18 Pro with a 9:41 status bar, shown in the matching color scheme" width="900" />
+  </picture>
 </p>
 
 ## Make a book
