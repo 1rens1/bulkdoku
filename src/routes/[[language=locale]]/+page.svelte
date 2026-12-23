@@ -372,7 +372,15 @@
 	let resizeStart: { clientY: number; paneSize: number; workspaceHeight: number } | undefined;
 	let pendingResizeClientY: number | undefined;
 	let resizeAnimationFrame: number | undefined;
-	const draftPlan = $derived(planPage(settings, t(difficultyMessages[settings.difficulty])));
+	const printLocale = $derived(
+		settings.layout?.printLanguage === 'app' || !settings.layout?.printLanguage
+			? language.locale
+			: settings.layout.printLanguage
+	);
+	const draftDifficultyLabel = $derived(
+		difficultyMessages[settings.difficulty]({}, { locale: printLocale })
+	);
+	const draftPlan = $derived(planPage(settings, draftDifficultyLabel));
 	const pageSettings = $derived(draftPlan.style);
 	const defaultPlan = planPage(DEFAULT_SETTINGS);
 	const previewPlan = $derived(draftPlan.problem ? (lastFittingPlan ?? defaultPlan) : draftPlan);
@@ -397,7 +405,7 @@
 			completed &&
 			(!completed.book.layoutVersion ||
 				(settings.layout?.showDifficulty &&
-					completed.book.difficultyLabel !== t(difficultyMessages[settings.difficulty])) ||
+					completed.book.difficultyLabel !== draftDifficultyLabel) ||
 				documentKey(settings) !==
 					documentKey({ ...completed.book.settings, layout: completedPlan?.style }))
 		)
@@ -1522,7 +1530,14 @@
 		clearGenerationNotice();
 		persistSettings();
 		const requested = $state.snapshot(settings);
-		const difficultyLabel = t(difficultyMessages[requested.difficulty]);
+		const requestedPrintLocale =
+			requested.layout?.printLanguage === 'app' || !requested.layout?.printLanguage
+				? language.locale
+				: requested.layout.printLanguage;
+		const difficultyLabel = difficultyMessages[requested.difficulty](
+			{},
+			{ locale: requestedPrintLocale }
+		);
 		const { minClues, maxClues } = DIFFICULTIES[requested.difficulty];
 		const total = requested.pageCount * planPage(requested, difficultyLabel).puzzleCount;
 		const emptyClues = requested.layout?.clueStyle === 'empty';

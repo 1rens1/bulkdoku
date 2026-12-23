@@ -338,5 +338,7 @@
 	"generate_again_for_new_layout": "Buat ulang buku untuk mencetak atau mengekspornya dengan tata letak baru. PDF lengkap asli tetap tersedia.",
 	"shared_position_layout": "Susunan",
 	"details_inline": "Sejajar",
-	"details_stacked": "Bertumpuk"
+	"details_stacked": "Bertumpuk",
+	"print_language": "Bahasa cetak",
+	"same_as_app": "Sama seperti aplikasi"
 }

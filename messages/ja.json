@@ -338,5 +338,7 @@
 	"generate_again_for_new_layout": "新しいレイアウトで印刷または書き出すには、冊子を作成し直してください。元のPDF全体は引き続き利用できます。",
 	"shared_position_layout": "配置",
 	"details_inline": "横並び",
-	"details_stacked": "縦並び"
+	"details_stacked": "縦並び",
+	"print_language": "印刷言語",
+	"same_as_app": "アプリと同じ"
 }

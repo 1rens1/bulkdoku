@@ -338,5 +338,7 @@
 	"generate_again_for_new_layout": "Générez de nouveau le livre pour l’imprimer ou l’exporter avec la nouvelle mise en page. Le PDF original reste disponible.",
 	"shared_position_layout": "Disposition",
 	"details_inline": "Sur une ligne",
-	"details_stacked": "Sur des lignes séparées"
+	"details_stacked": "Sur des lignes séparées",
+	"print_language": "Langue d’impression",
+	"same_as_app": "Identique à l’application"
 }

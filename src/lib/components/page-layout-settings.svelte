@@ -755,6 +755,25 @@
 			</Accordion.Trigger>
 			<Accordion.Content class="grid gap-3 px-0 pt-3 pb-2">
 				<PageSelect
+					label={t(m.print_language)}
+					value={layout.printLanguage ?? 'app'}
+					options={[
+						{ value: 'app', label: t(m.same_as_app) },
+						{ value: 'en', label: 'English' },
+						{ value: 'id', label: 'Bahasa Indonesia' },
+						{ value: 'es', label: 'Español' },
+						{ value: 'pt-BR', label: 'Português (Brasil)' },
+						{ value: 'fr', label: 'Français' },
+						{ value: 'de', label: 'Deutsch' },
+						{ value: 'ja', label: '日本語' }
+					]}
+					{disabled}
+					onChange={(printLanguage: string) => {
+						if (['app', 'en', 'id', 'es', 'pt-BR', 'fr', 'de', 'ja'].includes(printLanguage))
+							update({ printLanguage: printLanguage as PageSettings['printLanguage'] });
+					}}
+				/>
+				<PageSelect
 					label={t(m.shared_position_layout)}
 					value={layout.detailArrangement ?? 'inline'}
 					options={[

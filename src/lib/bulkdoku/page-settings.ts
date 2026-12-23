@@ -161,6 +161,11 @@ export function normalizePageSettings(value: unknown): PageSettings | undefined 
 	const installedFont = normalizeDigitFont(saved.installedFont);
 	const font = legacyStyle === 'default' ? 'comic' : saved.font;
 	return {
+		printLanguage:
+			typeof saved.printLanguage === 'string' &&
+			['app', 'en', 'id', 'es', 'pt-BR', 'fr', 'de', 'ja'].includes(saved.printLanguage)
+				? (saved.printLanguage as PageSettings['printLanguage'])
+				: 'app',
 		density:
 			saved.density === 'auto' || saved.density === 'large' || saved.density === 'compact'
 				? saved.density

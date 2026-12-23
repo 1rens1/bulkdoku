@@ -56,6 +56,7 @@ export interface PageDetailAppearance {
 }
 
 export interface PageSettings {
+	printLanguage?: 'app' | 'en' | 'id' | 'es' | 'pt-BR' | 'fr' | 'de' | 'ja';
 	density?: PageDensity;
 	rows?: number;
 	puzzlesPerPage: number;

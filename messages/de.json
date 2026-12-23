@@ -338,5 +338,7 @@
 	"generate_again_for_new_layout": "Erstelle das Buch erneut, um es im neuen Layout zu drucken oder zu exportieren. Das ursprüngliche PDF bleibt verfügbar.",
 	"shared_position_layout": "Anordnung",
 	"details_inline": "Nebeneinander",
-	"details_stacked": "Untereinander"
+	"details_stacked": "Untereinander",
+	"print_language": "Drucksprache",
+	"same_as_app": "Wie in der App"
 }
