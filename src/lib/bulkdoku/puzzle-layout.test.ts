@@ -205,8 +205,8 @@ it('reserves space for numbers above puzzles and across the top of a page', () =
 			marginMm: 0,
 			puzzleNumbers: true,
 			pageNumbers: true,
-			puzzleNumberStyle: { font: 'default', edge: 'top', align: 'left' },
-			pageNumberStyle: { font: 'digits', edge: 'top', align: 'right' }
+			puzzleNumberStyle: { edge: 'top', align: 'left' },
+			pageNumberStyle: { edge: 'top', align: 'right' }
 		}
 	});
 	expect(plan.details.find((row) => row.kind === 'folio')!.y).toBeLessThan(plan.startY);

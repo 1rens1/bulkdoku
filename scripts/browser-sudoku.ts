@@ -500,8 +500,13 @@ if (import.meta.main) {
 		const boldDetail = await detail.getAttribute('d');
 		const detailFont = page
 			.locator('[data-accordion-content]')
-			.filter({ has: page.getByRole('combobox', { name: 'Font Weight', exact: true }) })
+			.filter({ has: page.getByRole('switch', { name: 'Title', exact: true }) })
 			.getByRole('combobox', { name: 'Font', exact: true });
+		await detailFont.click();
+		await page.getByRole('option', { name: 'Use Sudoku font', exact: true }).click();
+		await page
+			.getByRole('combobox', { name: 'Font Weight', exact: true })
+			.waitFor({ state: 'detached' });
 		await detailFont.click();
 		await page.getByRole('option', { name: 'IBM Plex Mono', exact: true }).click();
 		await page.waitForFunction((bold) => {
@@ -510,10 +515,9 @@ if (import.meta.main) {
 		}, boldDetail);
 		await page.getByRole('button', { name: 'Page numbers style' }).click();
 		const numberStyle = page.getByRole('dialog', { name: 'Page numbers style' });
+		assert.equal(await numberStyle.getByRole('combobox', { name: 'Font' }).count(), 0);
 		await numberStyle.getByRole('combobox', { name: 'Position' }).click();
 		await page.getByRole('option', { name: 'Top right', exact: true }).click();
-		await numberStyle.getByRole('combobox', { name: 'Font' }).click();
-		await page.getByRole('option', { name: 'Default', exact: true }).click();
 		await page.keyboard.press('Escape');
 
 		await choose(page, 'Output', 'Folded booklet');

@@ -22,7 +22,6 @@ export const DEFAULT_COLORS: PuzzleColors = {
 	guides: '#adadad'
 };
 export const DEFAULT_NUMBER_APPEARANCE: NumberAppearance = {
-	font: 'digits',
 	edge: 'bottom',
 	align: 'center'
 };
@@ -37,7 +36,7 @@ export const DEFAULT_PAGE_SETTINGS: PageSettings = {
 	clueStyle: 'numbers',
 	font: 'sans',
 	fontWeight: DEFAULT_DIGIT_WEIGHT,
-	detailFont: 'sans',
+	detailFont: 'digits',
 	detailFontWeight: DEFAULT_DETAIL_WEIGHT,
 	colors: DEFAULT_COLORS,
 	cellGuides: 'lines',
@@ -100,9 +99,8 @@ export function resolveColor(colors: PuzzleColors, role: ColorRole): string {
 
 function normalizeNumberAppearance(value: unknown): NumberAppearance | undefined {
 	if (!value || typeof value !== 'object') return;
-	const { font, color, edge, align } = record(value);
+	const { color, edge, align } = record(value);
 	return {
-		font: font === 'default' ? 'default' : 'digits',
 		color: normalizeHex(color),
 		edge: edge === 'top' ? 'top' : 'bottom',
 		align: align === 'left' || align === 'right' ? align : 'center'
@@ -222,9 +220,12 @@ export function normalizePageSettings(value: unknown): PageSettings | undefined 
 				: DEFAULT_PAGE_SETTINGS.font,
 		installedFont,
 		detailFont:
-			saved.detailFont === 'serif' || saved.detailFont === 'mono' || saved.detailFont === 'comic'
+			saved.detailFont === 'sans' ||
+			saved.detailFont === 'serif' ||
+			saved.detailFont === 'mono' ||
+			saved.detailFont === 'comic'
 				? saved.detailFont
-				: 'sans',
+				: 'digits',
 		detailFontWeight: [300, 400, 500, 600, 700].includes(saved.detailFontWeight as number)
 			? (saved.detailFontWeight as PageSettings['fontWeight'])
 			: DEFAULT_DETAIL_WEIGHT,

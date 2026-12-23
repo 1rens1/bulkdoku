@@ -37,17 +37,6 @@
 
 <PageDetailConfig label={t(m.label_style, { label })}>
 	<PageSelect
-		label={t(m.font)}
-		value={style.font}
-		options={[
-			{ value: 'digits', label: t(m.use_sudoku_font) },
-			{ value: 'default', label: t(m.default_option) }
-		]}
-		onChange={(font: string) => {
-			if (font === 'digits' || font === 'default') onChange({ ...style, font });
-		}}
-	/>
-	<PageSelect
 		label={t(m.position)}
 		value={style.edge + '-' + style.align}
 		options={positions}

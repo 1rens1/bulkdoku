@@ -113,6 +113,7 @@
 		{ value: 'mono', label: 'IBM Plex Mono', fontFamily: 'IBM Plex Mono', showDigits: true },
 		{ value: 'comic', label: 'Comic Neue', fontFamily: 'Comic Neue', showDigits: true }
 	]);
+	const detailDigitChoice = $derived(fontChoices.find((choice) => choice.value === layout.font));
 	const weightOptions = [
 		[300, 'Light'],
 		[400, 'Regular'],
@@ -830,17 +831,27 @@
 				/>
 				<PageSelect
 					label={t(m.font)}
-					value={layout.detailFont ?? 'sans'}
-					options={fontChoices.map(({ value, label, fontFamily }) => ({
-						value,
-						label,
-						fontFamily,
-						styleLabel: true,
-						weight: value === 'sans' ? (layout.detailFontWeight ?? DEFAULT_DETAIL_WEIGHT) : 400
-					}))}
+					value={layout.detailFont ?? 'digits'}
+					options={[
+						{
+							value: 'digits',
+							label: t(m.use_sudoku_font),
+							fontFamily: detailDigitChoice?.fontFamily,
+							styleLabel: Boolean(detailDigitChoice),
+							weight: layout.font === 'sans' ? (layout.fontWeight ?? DEFAULT_DIGIT_WEIGHT) : 400
+						},
+						...fontChoices.map(({ value, label, fontFamily }) => ({
+							value,
+							label,
+							fontFamily,
+							styleLabel: true,
+							weight: value === 'sans' ? (layout.detailFontWeight ?? DEFAULT_DETAIL_WEIGHT) : 400
+						}))
+					]}
 					{disabled}
 					onChange={(detailFont: string) => {
 						if (
+							detailFont === 'digits' ||
 							detailFont === 'sans' ||
 							detailFont === 'serif' ||
 							detailFont === 'mono' ||
@@ -849,7 +860,7 @@
 							update({ detailFont });
 					}}
 				/>
-				{#if (layout.detailFont ?? 'sans') === 'sans'}
+				{#if (layout.detailFont ?? 'digits') === 'sans'}
 					<div class="origin-top" transition:transitionMarginInputs>
 						<PageSelect
 							label={t(m.font_weight)}

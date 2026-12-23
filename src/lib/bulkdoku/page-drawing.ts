@@ -209,7 +209,8 @@ export function drawPage(drawing: Drawing, painter: PagePainter): void {
 	const cover = plan.booklet && style.cover;
 	const count = logicalPages(plan, puzzlePageCount);
 	const puzzleNumber = style.puzzleNumberStyle ?? DEFAULT_NUMBER_APPEARANCE;
-	const pageNumber = style.pageNumberStyle ?? DEFAULT_NUMBER_APPEARANCE;
+	const detailDigitFont =
+		(style.detailFont ?? 'digits') === 'digits' ? drawing.digitFont : plan.detailArtwork?.digits;
 	const clueScale = (style.clueScalePercent ?? 100) / 100;
 	const dateValue = formatDetailDate(
 		style.dateFormat,
@@ -256,7 +257,7 @@ export function drawPage(drawing: Drawing, painter: PagePainter): void {
 					row.y,
 					Math.min(row.size, innerWidth / (value.length * 0.68)),
 					color,
-					pageNumber.font === 'digits' ? drawing.digitFont : undefined,
+					detailDigitFont,
 					row.align
 				);
 			} else {
@@ -323,7 +324,7 @@ export function drawPage(drawing: Drawing, painter: PagePainter): void {
 					puzzleNumber.edge === 'top' ? y - plan.labelBand / 2 : y + cell + plan.labelBand / 2,
 					Math.min(2.9, cell / Math.max(1, String(puzzle.index).length * 0.68)),
 					puzzleNumber.color ?? colors.digits,
-					puzzleNumber.font === 'digits' ? drawing.digitFont : undefined,
+					detailDigitFont,
 					puzzleNumber.align
 				);
 		}

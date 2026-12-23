@@ -41,7 +41,6 @@ export type PuzzleColors = Record<ColorRole, string>;
 export type PageDensity = 'auto' | 'large' | 'compact';
 
 export interface NumberAppearance {
-	font: 'digits' | 'default';
 	color?: string;
 	edge: 'top' | 'bottom';
 	align: 'left' | 'center' | 'right';
@@ -75,7 +74,7 @@ export interface PageSettings {
 	clueStyle?: 'numbers' | 'dots' | 'empty';
 	font: 'sans' | 'serif' | 'mono' | 'comic' | 'installed';
 	fontWeight?: 300 | 400 | 500 | 600 | 700;
-	detailFont?: Exclude<PageSettings['font'], 'installed'>;
+	detailFont?: 'digits' | Exclude<PageSettings['font'], 'installed'>;
 	detailFontWeight?: PageSettings['fontWeight'];
 	installedFont?: DigitFont;
 	colors: PuzzleColors;

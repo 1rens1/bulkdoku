@@ -11,6 +11,7 @@ export interface DigitFont {
 export interface DetailArtwork {
 	date: string;
 	runs: Record<string, { width: number; path: PathCommand[] }>;
+	digits?: DigitFont;
 }
 
 export interface CoverArtwork {
