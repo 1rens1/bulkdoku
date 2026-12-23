@@ -198,8 +198,8 @@ export async function prepareDetailArtwork(
 		style.showDate ? date : ''
 	].filter(Boolean);
 	const needsNumbers = style.puzzleNumbers || style.pageNumbers;
-	if (!values.length && !needsNumbers) return;
 	const spec = detailFontSpec(style);
+	if (!values.length && (!needsNumbers || spec.matchesDigits)) return;
 	const font = await loadFont(spec.family);
 	const face =
 		spec.family === 'sans' && spec.weight !== 400 ? font.getVariation({ wght: spec.weight }) : font;
