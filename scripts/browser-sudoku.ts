@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join, resolve, sep } from 'node:path';
 import { chromium, type Browser, type Page } from 'playwright-core';
+import { strFromU8, unzlibSync } from 'fflate';
 
 export function serveStatic(directory: string) {
 	const root = resolve(directory);
@@ -270,7 +271,12 @@ if (import.meta.main) {
 			if (localStorage.getItem('bulkdoku.settings.v1')) return;
 			localStorage.setItem(
 				'bulkdoku.settings.v1',
-				JSON.stringify({ pageCount: 1, difficulty: 'Beginner', paperSize: 'Letter' })
+				JSON.stringify({
+					pageCount: 1,
+					difficulty: 'Beginner',
+					paperSize: 'Letter',
+					layout: { density: 'auto', titleAppearance: { color: '#ff00aa' } }
+				})
 			);
 		});
 		await page.goto(server.url.href);
@@ -482,6 +488,26 @@ if (import.meta.main) {
 		await page.locator('.paper-wrap [data-digits][fill="#a02335"]').first().waitFor();
 
 		await page.getByRole('button', { name: 'Page details' }).click();
+		await page.getByRole('switch', { name: 'Title', exact: true }).click();
+		const detail = page.locator('.paper-wrap path[fill="#ff00aa"]');
+		await detail.waitFor();
+		const regularDetail = await detail.getAttribute('d');
+		await choose(page, 'Font Weight', 'Bold');
+		await page.waitForFunction((regular) => {
+			const current = document.querySelector('.paper-wrap path[fill="#ff00aa"]')?.getAttribute('d');
+			return Boolean(current && current !== regular);
+		}, regularDetail);
+		const boldDetail = await detail.getAttribute('d');
+		const detailFont = page
+			.locator('[data-accordion-content]')
+			.filter({ has: page.getByRole('combobox', { name: 'Font Weight', exact: true }) })
+			.getByRole('combobox', { name: 'Font', exact: true });
+		await detailFont.click();
+		await page.getByRole('option', { name: 'IBM Plex Mono', exact: true }).click();
+		await page.waitForFunction((bold) => {
+			const current = document.querySelector('.paper-wrap path[fill="#ff00aa"]')?.getAttribute('d');
+			return Boolean(current && current !== bold);
+		}, boldDetail);
 		await page.getByRole('button', { name: 'Page numbers style' }).click();
 		const numberStyle = page.getByRole('dialog', { name: 'Page numbers style' });
 		await numberStyle.getByRole('combobox', { name: 'Position' }).click();
@@ -499,6 +525,12 @@ if (import.meta.main) {
 		const booklet = await download(page, 'bulkdoku-2-sheet-sides.pdf');
 		assert.match(booklet.toString(), /\/MediaBox \[0 0 792 612\]/);
 		assert.match(booklet.toString(), /\/Count 2\b/);
+		const contents = booklet.toString('latin1');
+		const streams = [...contents.matchAll(/\/Length (\d+) >>\nstream\n/g)].map((match) => {
+			const offset = match.index + match[0].length;
+			return strFromU8(unzlibSync(booklet.subarray(offset, offset + Number(match[1]))));
+		});
+		assert.ok(streams.some((stream) => /1 0 0\.6667 rg\n[\s\S]+?\nf\nQ/.test(stream)));
 		const bookletPrint = await page.pdf({ preferCSSPageSize: true });
 		assert.match(bookletPrint.toString(), /\/Count 2\b/);
 		await page.reload();
@@ -540,6 +572,11 @@ if (import.meta.main) {
 		const svg = await download(page, 'bulkdoku-sheet-side-2.svg', 'Download SVGs');
 		assert.match(svg.toString(), /viewBox="0 0 279.4 215.9"/);
 		assert.match(svg.toString(), /data-digits="" fill="#a02335"/);
+		await detail.waitFor();
+		assert.equal(
+			svg.toString().match(/<path fill="#ff00aa" d="([^"]+)"/)?.[1],
+			await detail.getAttribute('d')
+		);
 		await page.setViewportSize({ width: 390, height: 844 });
 		await page.locator('header [data-download-primary]').waitFor();
 		assert.match(

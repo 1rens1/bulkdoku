@@ -28,6 +28,7 @@ export const DEFAULT_NUMBER_APPEARANCE: NumberAppearance = {
 };
 
 export const DEFAULT_DIGIT_WEIGHT = 500;
+export const DEFAULT_DETAIL_WEIGHT = 500;
 
 export const DEFAULT_PAGE_SETTINGS: PageSettings = {
 	puzzlesPerPage: PUZZLES_PER_PAGE,
@@ -36,6 +37,8 @@ export const DEFAULT_PAGE_SETTINGS: PageSettings = {
 	clueStyle: 'numbers',
 	font: 'sans',
 	fontWeight: DEFAULT_DIGIT_WEIGHT,
+	detailFont: 'sans',
+	detailFontWeight: DEFAULT_DETAIL_WEIGHT,
 	colors: DEFAULT_COLORS,
 	cellGuides: 'lines',
 	puzzleNumbers: false,
@@ -218,6 +221,13 @@ export function normalizePageSettings(value: unknown): PageSettings | undefined 
 				? font
 				: DEFAULT_PAGE_SETTINGS.font,
 		installedFont,
+		detailFont:
+			saved.detailFont === 'serif' || saved.detailFont === 'mono' || saved.detailFont === 'comic'
+				? saved.detailFont
+				: 'sans',
+		detailFontWeight: [300, 400, 500, 600, 700].includes(saved.detailFontWeight as number)
+			? (saved.detailFontWeight as PageSettings['fontWeight'])
+			: DEFAULT_DETAIL_WEIGHT,
 		fontWeight: [300, 400, 500, 600, 700].includes(saved.fontWeight as number)
 			? (saved.fontWeight as PageSettings['fontWeight'])
 			: DEFAULT_DIGIT_WEIGHT,

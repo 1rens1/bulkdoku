@@ -161,7 +161,8 @@ export async function createPdf(
 	const labels = new Map<string, string>();
 	const images: string[] = [];
 	for (const row of plan.details) {
-		if (row.kind === 'folio' || labels.has(row.value)) continue;
+		if (row.kind === 'folio' || plan.detailArtwork?.runs[row.value] || labels.has(row.value))
+			continue;
 		if (
 			[...row.value.normalize('NFC')].every((c) => c.codePointAt(0)! <= 255 || winAnsiBytes.has(c))
 		)

@@ -1,3 +1,4 @@
+import type { DetailArtwork } from './glyphs';
 import type { GeneratorSettings, PuzzleBook } from './types';
 import { planPageDetails } from './page-details';
 import { getPaperDimensions } from './paper-sizes';
@@ -10,7 +11,8 @@ import {
 
 export function planPage(
 	settings: GeneratorSettings,
-	difficultyLabel: string = settings.difficulty
+	difficultyLabel: string = settings.difficulty,
+	detailArtwork?: DetailArtwork
 ) {
 	const style = settings.layout ?? { ...DEFAULT_PAGE_SETTINGS, placement: 'top' as const };
 	const booklet = style.output === 'booklet';
@@ -52,7 +54,8 @@ export function planPage(
 		edges.bottom,
 		innerWidth,
 		difficultyLabel,
-		settings.pageCount + Number(booklet && style.cover)
+		settings.pageCount + Number(booklet && style.cover),
+		detailArtwork
 	);
 	const contentTop = edges.top + details.topBand;
 	const innerHeight = height - contentTop - edges.bottom - details.bottomBand;
@@ -134,6 +137,7 @@ export function planPage(
 		innerHeight,
 		contentTop,
 		details: details.rows,
+		detailArtwork,
 		defaultDetailGap: details.defaultGap,
 		borderMaximumPt,
 		puzzleCount,
@@ -157,7 +161,7 @@ export function planBookPage(book: PuzzleBook) {
 			book.difficultyLabel
 		);
 	}
-	return planPage(settings, book.difficultyLabel);
+	return planPage(settings, book.difficultyLabel, book.detailArtwork);
 }
 
 export type PagePlan = ReturnType<typeof planPage>;

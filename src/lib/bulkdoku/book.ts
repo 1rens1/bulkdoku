@@ -1,3 +1,4 @@
+import type { DetailArtwork } from './glyphs';
 import type { Puzzle } from '../sudoku/types';
 import { planPage } from './puzzle-layout';
 import type { BookPuzzle, GeneratorSettings, PuzzleBook } from './types';
@@ -9,25 +10,29 @@ function grid(board: Uint8Array): Uint8Array[] {
 export function createPuzzleBook(
 	settings: GeneratorSettings,
 	puzzles: Puzzle[],
-	difficultyLabel?: string
+	difficultyLabel?: string,
+	detailArtwork?: DetailArtwork
 ): PuzzleBook {
 	return paginatePuzzles(
 		settings,
 		puzzles.map(({ puzzle }, index) => ({ index: index + 1, grid: grid(puzzle) })),
-		difficultyLabel
+		difficultyLabel,
+		detailArtwork
 	);
 }
 
 export function paginatePuzzles(
 	settings: GeneratorSettings,
 	puzzles: BookPuzzle[],
-	difficultyLabel?: string
+	difficultyLabel?: string,
+	detailArtwork?: DetailArtwork
 ): PuzzleBook {
-	const { puzzleCount: count } = planPage(settings, difficultyLabel);
+	const { puzzleCount: count } = planPage(settings, difficultyLabel, detailArtwork);
 	if (puzzles.length !== settings.pageCount * count)
 		throw new RangeError('A book requires one complete batch of puzzles.');
 	return {
 		layoutVersion: 3,
+		detailArtwork,
 		difficultyLabel,
 		settings,
 		createdAt: new Date().toISOString(),

@@ -8,6 +8,11 @@ export interface DigitFont {
 	glyphs: PathCommand[][];
 }
 
+export interface DetailArtwork {
+	date: string;
+	runs: Record<string, { width: number; path: PathCommand[] }>;
+}
+
 export interface CoverArtwork {
 	width: number;
 	height: number;

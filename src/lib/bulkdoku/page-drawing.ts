@@ -8,6 +8,7 @@ import {
 	type PagePlan,
 	type PageView
 } from './puzzle-layout';
+import { formatDetailDate } from './page-details';
 import type { BookPuzzle, NumberAppearance } from './types';
 
 const majorLines = [3, 6];
@@ -210,16 +211,10 @@ export function drawPage(drawing: Drawing, painter: PagePainter): void {
 	const puzzleNumber = style.puzzleNumberStyle ?? DEFAULT_NUMBER_APPEARANCE;
 	const pageNumber = style.pageNumberStyle ?? DEFAULT_NUMBER_APPEARANCE;
 	const clueScale = (style.clueScalePercent ?? 100) / 100;
-	const date = drawing.createdAt ? new Date(drawing.createdAt) : new Date();
-	const year = date.getFullYear();
-	const month = String(date.getMonth() + 1).padStart(2, '0');
-	const day = String(date.getDate()).padStart(2, '0');
-	const dateValue =
-		style.dateFormat === 'MM/DD/YYYY'
-			? `${month}/${day}/${year}`
-			: style.dateFormat === 'DD/MM/YYYY'
-				? `${day}/${month}/${year}`
-				: `${year}-${month}-${day}`;
+	const dateValue = formatDetailDate(
+		style.dateFormat,
+		drawing.createdAt ? new Date(drawing.createdAt) : new Date()
+	);
 	const colors = {
 		border: resolveColor(style.colors, 'border'),
 		dividers: resolveColor(style.colors, 'dividers'),
@@ -265,9 +260,10 @@ export function drawPage(drawing: Drawing, painter: PagePainter): void {
 					row.align
 				);
 			} else {
-				const value = row.kind === 'date' ? dateValue : row.value;
-				const width = row.width;
-				painter.text(value, x, row.y, row.size, color, width);
+				const value = row.kind === 'date' ? (plan.detailArtwork?.date ?? dateValue) : row.value;
+				const run = plan.detailArtwork?.runs[value];
+				if (run) painter.path(run.path, { color }, { x, y: row.y, scale: row.size });
+				else painter.text(value, x, row.y, row.size, color, row.width);
 			}
 		}
 		const border = style.borderPt === undefined ? cell / 150 : style.borderPt * MM_PER_POINT;

@@ -29,6 +29,7 @@
 		type InstalledFontFace
 	} from '#lib/bulkdoku/page-fonts.js';
 	import {
+		DEFAULT_DETAIL_WEIGHT,
 		DEFAULT_DIGIT_WEIGHT,
 		MAX_CLUE_SCALE_PERCENT,
 		MAX_PUZZLES_PER_PAGE,
@@ -112,6 +113,20 @@
 		{ value: 'mono', label: 'IBM Plex Mono', fontFamily: 'IBM Plex Mono', showDigits: true },
 		{ value: 'comic', label: 'Comic Neue', fontFamily: 'Comic Neue', showDigits: true }
 	]);
+	const weightOptions = [
+		[300, 'Light'],
+		[400, 'Regular'],
+		[500, 'Medium'],
+		[600, 'Semibold'],
+		[700, 'Bold']
+	].map(([weight, label]) => ({
+		value: String(weight),
+		label: String(label),
+		fontFamily: 'Nunito Sans Variable',
+		showDigits: true,
+		styleLabel: true,
+		weight: Number(weight)
+	}));
 	const placements = $derived([
 		{ value: 'top-center', label: t(m.top_center) },
 		{ value: 'center', label: t(m.centered) },
@@ -699,20 +714,7 @@
 									label={t(m.font_weight)}
 									{disabled}
 									value={String(layout.fontWeight ?? DEFAULT_DIGIT_WEIGHT)}
-									options={[
-										[300, 'Light'],
-										[400, 'Regular'],
-										[500, 'Medium'],
-										[600, 'Semibold'],
-										[700, 'Bold']
-									].map(([weight, label]) => ({
-										value: String(weight),
-										label: String(label),
-										fontFamily: 'Nunito Sans Variable',
-										showDigits: true,
-										styleLabel: true,
-										weight: Number(weight)
-									}))}
+									options={weightOptions}
 									onChange={(weight) =>
 										update({ fontWeight: Number(weight) as PageSettings['fontWeight'] })}
 								/>
@@ -826,6 +828,39 @@
 							update({ printLanguage: printLanguage as PageSettings['printLanguage'] });
 					}}
 				/>
+				<PageSelect
+					label={t(m.font)}
+					value={layout.detailFont ?? 'sans'}
+					options={fontChoices.map(({ value, label, fontFamily }) => ({
+						value,
+						label,
+						fontFamily,
+						styleLabel: true,
+						weight: value === 'sans' ? (layout.detailFontWeight ?? DEFAULT_DETAIL_WEIGHT) : 400
+					}))}
+					{disabled}
+					onChange={(detailFont: string) => {
+						if (
+							detailFont === 'sans' ||
+							detailFont === 'serif' ||
+							detailFont === 'mono' ||
+							detailFont === 'comic'
+						)
+							update({ detailFont });
+					}}
+				/>
+				{#if (layout.detailFont ?? 'sans') === 'sans'}
+					<div class="origin-top" transition:transitionMarginInputs>
+						<PageSelect
+							label={t(m.font_weight)}
+							value={String(layout.detailFontWeight ?? DEFAULT_DETAIL_WEIGHT)}
+							options={weightOptions}
+							{disabled}
+							onChange={(weight) =>
+								update({ detailFontWeight: Number(weight) as PageSettings['fontWeight'] })}
+						/>
+					</div>
+				{/if}
 				<PageSelect
 					label={t(m.shared_position_layout)}
 					value={layout.detailArrangement ?? 'inline'}

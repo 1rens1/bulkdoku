@@ -3,9 +3,10 @@ import sansUrl from '@fontsource-variable/nunito-sans/files/nunito-sans-latin-wg
 import serifUrl from '@fontsource/source-serif-4/files/source-serif-4-latin-400-normal.woff2?url';
 import monoUrl from '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2?url';
 import comicUrl from '@fontsource/comic-neue/files/comic-neue-latin-400-normal.woff2?url';
-import type { CoverArtwork, DigitFont, PathCommand } from './glyphs';
+import type { CoverArtwork, DetailArtwork, DigitFont, PathCommand } from './glyphs';
 import { defaultDigitFont } from './glyphs';
-import { DEFAULT_DIGIT_WEIGHT, puzzleFont } from './page-settings';
+import { DEFAULT_DETAIL_WEIGHT, DEFAULT_DIGIT_WEIGHT, puzzleFont } from './page-settings';
+import { formatDetailDate } from './page-details';
 import type { PageSettings } from './types';
 
 export interface InstalledFontFace {
@@ -142,10 +143,9 @@ export async function prepareDigitFont(style: PageSettings): Promise<DigitFont |
 	return result;
 }
 
-export async function prepareCoverArtwork(style: PageSettings): Promise<CoverArtwork | undefined> {
-	if (style.output !== 'booklet' || !style.cover) return;
-	const font = await loadFont('sans');
-	const shaped = font.layout(style.coverTitle.trim() || 'Sudoku');
+function shapeText(font: Font, value: string, requireCoverage = true) {
+	const shaped = font.layout(value);
+	if (requireCoverage && shaped.glyphs.some((glyph) => !glyph.id)) return;
 	const scale = 1 / font.unitsPerEm;
 	const path: PathCommand[] = [];
 	let x = 0;
@@ -161,4 +161,34 @@ export async function prepareCoverArtwork(style: PageSettings): Promise<CoverArt
 		height: font.capHeight * scale,
 		path
 	};
+}
+
+export async function prepareCoverArtwork(style: PageSettings): Promise<CoverArtwork | undefined> {
+	if (style.output !== 'booklet' || !style.cover) return;
+	return shapeText(await loadFont('sans'), style.coverTitle.trim() || 'Sudoku', false);
+}
+
+export async function prepareDetailArtwork(
+	style: PageSettings,
+	difficulty: string,
+	now = new Date()
+): Promise<DetailArtwork | undefined> {
+	const date = formatDetailDate(style.dateFormat, now);
+	const values = [
+		style.showTitle ? style.pageTitle.trim() : '',
+		style.showDifficulty ? difficulty : '',
+		style.showDate ? date : ''
+	].filter(Boolean);
+	if (!values.length) return;
+	const family = style.detailFont ?? 'sans';
+	const weight = style.detailFontWeight ?? DEFAULT_DETAIL_WEIGHT;
+	const font = await loadFont(family);
+	const face = family === 'sans' && weight !== 400 ? font.getVariation({ wght: weight }) : font;
+	const runs = Object.fromEntries(
+		[...new Set([...values, ' · '])].flatMap((value) => {
+			const run = shapeText(face, value);
+			return run ? [[value, run] as const] : [];
+		})
+	);
+	return { date, runs };
 }

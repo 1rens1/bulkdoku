@@ -1,5 +1,5 @@
 import type { Difficulty } from '../sudoku/types';
-import type { CoverArtwork, DigitFont } from './glyphs';
+import type { CoverArtwork, DetailArtwork, DigitFont } from './glyphs';
 
 export type StandardPaperSize =
 	| 'A3'
@@ -75,6 +75,8 @@ export interface PageSettings {
 	clueStyle?: 'numbers' | 'dots' | 'empty';
 	font: 'sans' | 'serif' | 'mono' | 'comic' | 'installed';
 	fontWeight?: 300 | 400 | 500 | 600 | 700;
+	detailFont?: Exclude<PageSettings['font'], 'installed'>;
+	detailFontWeight?: PageSettings['fontWeight'];
 	installedFont?: DigitFont;
 	colors: PuzzleColors;
 	borderPt?: number;
@@ -129,5 +131,6 @@ export interface PuzzleBook {
 	pages: PuzzlePage[];
 	createdAt: string;
 	digitFont?: DigitFont;
+	detailArtwork?: DetailArtwork;
 	coverArtwork?: CoverArtwork;
 }

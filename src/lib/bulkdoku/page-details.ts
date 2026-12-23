@@ -1,4 +1,5 @@
 import { DEFAULT_DETAIL_GAP_MM, DEFAULT_NUMBER_APPEARANCE, MM_PER_POINT } from './page-settings';
+import type { DetailArtwork } from './glyphs';
 import type { NumberAppearance, PageSettings } from './types';
 
 // Helvetica advance widths for printable ASCII, in thousandths of an em.
@@ -19,6 +20,17 @@ export function pageTextWidth(value: string, size: number) {
 	return (width * size) / 1000;
 }
 
+export function formatDetailDate(format: PageSettings['dateFormat'], date: Date) {
+	const year = date.getFullYear();
+	const month = String(date.getMonth() + 1).padStart(2, '0');
+	const day = String(date.getDate()).padStart(2, '0');
+	return format === 'MM/DD/YYYY'
+		? `${month}/${day}/${year}`
+		: format === 'DD/MM/YYYY'
+			? `${day}/${month}/${year}`
+			: `${year}-${month}-${day}`;
+}
+
 export function alignedTextStart(
 	align: NumberAppearance['align'],
 	available: number,
@@ -35,8 +47,13 @@ export function planPageDetails(
 	marginBottom: number,
 	innerWidth: number,
 	difficulty: string,
-	pageCount: number
+	pageCount: number,
+	artwork?: DetailArtwork
 ) {
+	const measure = (value: string, size: number) => {
+		const run = artwork?.runs[value];
+		return run ? run.width * size : pageTextWidth(value, size);
+	};
 	const numberStyle = style.pageNumberStyle ?? DEFAULT_NUMBER_APPEARANCE;
 	const numberScale = Math.min(3.3, height / 60);
 	const text = [
@@ -53,9 +70,7 @@ export function planPageDetails(
 		{
 			kind: 'date' as const,
 			value: style.showDate
-				? style.dateFormat === 'YYYY-MM-DD'
-					? '0000-00-00'
-					: '00/00/0000'
+				? (artwork?.date ?? (style.dateFormat === 'YYYY-MM-DD' ? '0000-00-00' : '00/00/0000'))
 				: '',
 			appearance: style.dateAppearance
 		}
@@ -66,7 +81,7 @@ export function planPageDetails(
 			...appearance,
 			value,
 			size: appearance.fontSize * MM_PER_POINT,
-			width: pageTextWidth(value, appearance.fontSize * MM_PER_POINT)
+			width: measure(value, appearance.fontSize * MM_PER_POINT)
 		}));
 
 	const folio = {
@@ -108,7 +123,7 @@ export function planPageDetails(
 						align,
 						value,
 						size,
-						width: pageTextWidth(value, size)
+						width: measure(value, size)
 					});
 				}
 				runs.push(item);

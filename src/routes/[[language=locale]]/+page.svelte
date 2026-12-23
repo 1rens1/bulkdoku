@@ -1,7 +1,7 @@
 <script lang="ts">
 	/* eslint-disable @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access */
 	import { createPuzzleBook, paginatePuzzles, previewPuzzles } from '#lib/bulkdoku/book.js';
-	import type { CoverArtwork, DigitFont } from '#lib/bulkdoku/glyphs.js';
+	import type { CoverArtwork, DetailArtwork, DigitFont } from '#lib/bulkdoku/glyphs.js';
 	import {
 		createPagePng,
 		createPageSvg,
@@ -9,7 +9,11 @@
 		type DownloadFormat
 	} from '#lib/bulkdoku/image-export.js';
 	import { readLatestBook, saveLatestBook, type CompletedBook } from '#lib/bulkdoku/latest-book.js';
-	import { prepareCoverArtwork, prepareDigitFont } from '#lib/bulkdoku/page-fonts.js';
+	import {
+		prepareCoverArtwork,
+		prepareDetailArtwork,
+		prepareDigitFont
+	} from '#lib/bulkdoku/page-fonts.js';
 	import {
 		DEFAULT_DIGIT_WEIGHT,
 		DEFAULT_PAGE_SETTINGS,
@@ -381,7 +385,29 @@
 	const draftDifficultyLabel = $derived(
 		difficultyMessages[settings.difficulty]({}, { locale: printLocale })
 	);
-	const draftPlan = $derived(planPage(settings, draftDifficultyLabel));
+	let draftDetailArtwork = $state.raw<DetailArtwork>();
+	$effect(() => {
+		const style = $state.snapshot(settings.layout ?? DEFAULT_PAGE_SETTINGS);
+		const difficulty = draftDifficultyLabel;
+		const date = completed?.book.createdAt;
+		let current = true;
+		draftDetailArtwork = undefined;
+		void prepareDetailArtwork(style, difficulty, date ? new Date(date) : new Date()).then(
+			(artwork) => {
+				if (current) {
+					draftDetailArtwork = artwork;
+					if (!draftPlan.problem) lastFittingPlan = draftPlan;
+				}
+			},
+			() => {
+				if (current) toast.error(t(m.could_not_preview_the_selected_font));
+			}
+		);
+		return () => {
+			current = false;
+		};
+	});
+	const draftPlan = $derived(planPage(settings, draftDifficultyLabel, draftDetailArtwork));
 	const pageSettings = $derived(draftPlan.style);
 	const defaultPlan = planPage(DEFAULT_SETTINGS);
 	const previewPlan = $derived(draftPlan.problem ? (lastFittingPlan ?? defaultPlan) : draftPlan);
@@ -1541,9 +1567,9 @@
 			{ locale: requestedPrintLocale }
 		);
 		const { minClues, maxClues } = DIFFICULTIES[requested.difficulty];
-		const total = requested.pageCount * planPage(requested, difficultyLabel).puzzleCount;
+		let total = 0;
 		const emptyClues = requested.layout?.clueStyle === 'empty';
-		const reusable = !emptyClues && canReusePuzzles ? completedPuzzles.slice(0, total) : undefined;
+
 		const startedAt = performance.now();
 		generationLogStartedAt = startedAt;
 		generationLogEntries = [];
@@ -1572,16 +1598,30 @@
 		try {
 			const style = requested.layout ?? DEFAULT_PAGE_SETTINGS;
 			logGeneration('Preparing fonts and cover artwork');
-			const artwork = await Promise.all([prepareDigitFont(style), prepareCoverArtwork(style)]);
+			const now = new Date();
+			const [digitFont, coverArtwork, detailArtwork] = await Promise.all([
+				prepareDigitFont(style),
+				prepareCoverArtwork(style),
+				prepareDetailArtwork(style, difficultyLabel, now)
+			]);
+			const plan = planPage(requested, difficultyLabel, detailArtwork);
+			if (plan.problem) throw new RangeError('The selected layout does not fit.');
+			total = requested.pageCount * plan.puzzleCount;
+			latestProgress = { completed: 0, total };
+			progress = latestProgress;
+			const reusable =
+				!emptyClues && canReusePuzzles && completedPuzzles.length >= total
+					? completedPuzzles.slice(0, total)
+					: undefined;
 			logGeneration('Artwork preparation complete');
 			if (controller.signal.aborted) return;
 			let book;
 			if (emptyClues) {
 				logGeneration('Skipping Sudoku generation for empty clues');
-				book = paginatePuzzles(requested, previewPuzzles(total, 0), difficultyLabel);
+				book = paginatePuzzles(requested, previewPuzzles(total, 0), difficultyLabel, detailArtwork);
 			} else if (reusable) {
 				logGeneration(`Reusing ${reusable.length} existing puzzles`);
-				book = paginatePuzzles(requested, reusable, difficultyLabel);
+				book = paginatePuzzles(requested, reusable, difficultyLabel, detailArtwork);
 			} else {
 				logGeneration('Loading Sudoku generator');
 				const { generateBulk } = await loadGenerator();
@@ -1611,10 +1651,12 @@
 						}
 					}
 				);
-				book = createPuzzleBook(requested, puzzles, difficultyLabel);
+				book = createPuzzleBook(requested, puzzles, difficultyLabel, detailArtwork);
 				logGeneration('Puzzle generation complete');
 			}
-			[book.digitFont, book.coverArtwork] = artwork;
+			book.createdAt = now.toISOString();
+			book.digitFont = digitFont;
+			book.coverArtwork = coverArtwork;
 			window.clearInterval(progressInterval);
 			progress = { completed: total, total };
 			etaSeconds = null;
