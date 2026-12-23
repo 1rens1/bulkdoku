@@ -43,7 +43,7 @@
 						class="size-4 shrink-0"
 						aria-hidden="true"
 					/>{/if}
-				<span class="truncate">{triggerLabel ?? selected?.label ?? label}</span>
+				<span class="min-w-0 flex-1 truncate">{triggerLabel ?? selected?.label ?? label}</span>
 			</span>
 		</Select.Trigger>
 		<Select.Content portalProps={{ disabled: !portal }}>
