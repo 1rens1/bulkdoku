@@ -407,6 +407,55 @@ if (import.meta.main) {
 		await spacing.click();
 		await page.getByRole('button', { name: 'Puzzle style' }).click();
 		const previewClue = page.locator('.paper-wrap [data-digits]').first();
+		await page.getByRole('combobox', { name: 'Font', exact: true }).click();
+		for (const family of ['Nunito Sans', 'Source Serif 4', 'IBM Plex Mono', 'Comic Neue']) {
+			const sample = page.getByRole('option', { name: family, exact: true }).getByText('123456789');
+			await sample.waitFor();
+			assert.ok(
+				await sample.evaluate(async (element, family) => {
+					const style = getComputedStyle(element);
+					const expected = family === 'Nunito Sans' ? 'Nunito Sans Variable' : family;
+					const faces = await document.fonts.load(
+						`${style.fontWeight} 14px "${expected}"`,
+						'123456789'
+					);
+					return style.fontFamily.replaceAll('"', '') === expected && faces.length > 0;
+				}, family)
+			);
+		}
+		await page.keyboard.press('Escape');
+		const medium = await previewClue.getAttribute('d');
+		await page.getByRole('combobox', { name: 'Font Weight' }).click();
+		for (const [name, weight] of [
+			['Light', '300'],
+			['Regular', '400'],
+			['Medium', '500'],
+			['Semibold', '600'],
+			['Bold', '700']
+		]) {
+			const label = page
+				.getByRole('option', { name, exact: true })
+				.getByText(name, { exact: true });
+			assert.equal(await label.evaluate((element) => getComputedStyle(element).fontWeight), weight);
+			const sample = page.getByRole('option', { name, exact: true }).getByText('123456789');
+			assert.deepEqual(
+				await sample.evaluate((element) => {
+					const style = getComputedStyle(element);
+					return [style.fontWeight, style.fontVariantNumeric];
+				}),
+				[weight, 'tabular-nums']
+			);
+		}
+		await page.getByRole('option', { name: 'Bold', exact: true }).click();
+		await page.waitForFunction((medium) => {
+			const path = document.querySelector('.paper-wrap [data-digits]')?.getAttribute('d');
+			return Boolean(path && path !== medium);
+		}, medium);
+		await choose(page, 'Font Weight', 'Medium');
+		await page.waitForFunction(
+			(medium) => document.querySelector('.paper-wrap [data-digits]')?.getAttribute('d') === medium,
+			medium
+		);
 		const fontPaths = new Set([await previewClue.getAttribute('d')]);
 		for (const font of ['Source Serif 4', 'IBM Plex Mono', 'Comic Neue']) {
 			await choose(page, 'Font', font);

@@ -76,6 +76,7 @@
 	"millimeters": "Millimètres",
 	"inches": "Pouces",
 	"font": "Police",
+	"font_weight": "Graisse de la police",
 	"position": "Position",
 	"color": "Couleur",
 	"match_digits": "Assortir les chiffres",

@@ -11,6 +11,7 @@
 	import { readLatestBook, saveLatestBook, type CompletedBook } from '#lib/bulkdoku/latest-book.js';
 	import { prepareCoverArtwork, prepareDigitFont } from '#lib/bulkdoku/page-fonts.js';
 	import {
+		DEFAULT_DIGIT_WEIGHT,
 		DEFAULT_PAGE_SETTINGS,
 		normalizePageSettings,
 		puzzleFont
@@ -221,8 +222,8 @@
 	let guides = $state(false);
 	let previewView = $state<PageView>('print');
 	let lastFittingPlan = $state.raw<PagePlan>();
-	let draftFont = $state.raw<{ choice: PageSettings['font']; data?: DigitFont }>({
-		choice: 'sans'
+	let draftFont = $state.raw<{ choice: string; data?: DigitFont }>({
+		choice: `sans:${DEFAULT_DIGIT_WEIGHT}`
 	});
 	let draftCover = $state.raw<{ title: string; data?: CoverArtwork }>();
 	let customWidthInput = $state<string | number | undefined>('210');
@@ -437,7 +438,7 @@
 			digitFont:
 				font === 'installed'
 					? previewPlan.style.installedFont
-					: draftFont.choice === font
+					: draftFont.choice === `${font}:${previewPlan.style.fontWeight ?? DEFAULT_DIGIT_WEIGHT}`
 						? draftFont.data
 						: undefined,
 			coverArtwork:
@@ -478,22 +479,23 @@
 		]);
 	}
 
-	let requestedFont: PageSettings['font'] | undefined;
+	let requestedFont: string | undefined;
 	let requestedCover: string | undefined;
 
 	function refreshPreview() {
 		if (!draftPlan.problem) lastFittingPlan = draftPlan;
 		const { output, cover, coverTitle } = previewPlan.style;
 		const font = puzzleFont(previewPlan.style);
-		if (font !== requestedFont) {
-			requestedFont = font;
+		const choice = `${font}:${previewPlan.style.fontWeight ?? DEFAULT_DIGIT_WEIGHT}`;
+		if (choice !== requestedFont) {
+			requestedFont = choice;
 			if (font !== 'installed') {
-				void prepareDigitFont({ ...DEFAULT_PAGE_SETTINGS, font })
+				void prepareDigitFont(previewPlan.style)
 					.then((data) => {
-						if (requestedFont === font) draftFont = { choice: font, data };
+						if (requestedFont === choice) draftFont = { choice, data };
 					})
 					.catch(() => {
-						if (requestedFont !== font) return;
+						if (requestedFont !== choice) return;
 						requestedFont = undefined;
 						toast.error(t(m.could_not_preview_the_selected_font));
 					});

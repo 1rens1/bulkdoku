@@ -44,5 +44,5 @@ export function normalizeDigitFont(value: unknown): DigitFont | undefined {
 	return { name: font.name.slice(0, 200), glyphs: font.glyphs };
 }
 
-// Outlines extracted from the bundled Fontsource Nunito Sans variable font.
+// Medium (500) outlines extracted from the bundled Fontsource Nunito Sans variable font.
 export const defaultDigitFont = nunitoSansDigits as DigitFont;

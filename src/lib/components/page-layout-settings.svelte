@@ -1,4 +1,7 @@
 <script lang="ts">
+	import '@fontsource/source-serif-4/latin-400.css';
+	import '@fontsource/ibm-plex-mono/latin-400.css';
+	import '@fontsource/comic-neue/latin-400.css';
 	import * as m from '#lib/i18n/generated/messages.js';
 	import type { Message } from '#lib/i18n/locale.svelte.js';
 	import { getLanguage, languages } from '#lib/i18n/locale.svelte.js';
@@ -26,6 +29,7 @@
 		type InstalledFontFace
 	} from '#lib/bulkdoku/page-fonts.js';
 	import {
+		DEFAULT_DIGIT_WEIGHT,
 		MAX_CLUE_SCALE_PERCENT,
 		MAX_PUZZLES_PER_PAGE,
 		MIN_CLUE_SCALE_PERCENT,
@@ -97,10 +101,16 @@
 	let loadingFonts = $state(false);
 	let fontFeedback = $state<Message>();
 	const fontChoices = $derived([
-		{ value: 'sans', label: 'Nunito Sans' },
-		{ value: 'serif', label: 'Source Serif 4' },
-		{ value: 'mono', label: 'IBM Plex Mono' },
-		{ value: 'comic', label: 'Comic Neue' }
+		{
+			value: 'sans',
+			label: 'Nunito Sans',
+			fontFamily: 'Nunito Sans Variable',
+			weight: layout.fontWeight ?? DEFAULT_DIGIT_WEIGHT,
+			showDigits: true
+		},
+		{ value: 'serif', label: 'Source Serif 4', fontFamily: '"Source Serif 4"', showDigits: true },
+		{ value: 'mono', label: 'IBM Plex Mono', fontFamily: 'IBM Plex Mono', showDigits: true },
+		{ value: 'comic', label: 'Comic Neue', fontFamily: 'Comic Neue', showDigits: true }
 	]);
 	const placements = $derived([
 		{ value: 'top-center', label: t(m.top_center) },
@@ -683,6 +693,31 @@
 									update({ font });
 							}}
 						/>
+						{#if layout.font === 'sans'}
+							<div class="origin-top" transition:transitionMarginInputs>
+								<PageSelect
+									label={t(m.font_weight)}
+									{disabled}
+									value={String(layout.fontWeight ?? DEFAULT_DIGIT_WEIGHT)}
+									options={[
+										[300, 'Light'],
+										[400, 'Regular'],
+										[500, 'Medium'],
+										[600, 'Semibold'],
+										[700, 'Bold']
+									].map(([weight, label]) => ({
+										value: String(weight),
+										label: String(label),
+										fontFamily: 'Nunito Sans Variable',
+										showDigits: true,
+										styleLabel: true,
+										weight: Number(weight)
+									}))}
+									onChange={(weight) =>
+										update({ fontWeight: Number(weight) as PageSettings['fontWeight'] })}
+								/>
+							</div>
+						{/if}
 						{#if installedFaces.length}
 							<PageSelect
 								label={t(m.installed_fonts)}

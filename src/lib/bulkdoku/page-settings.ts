@@ -27,12 +27,15 @@ export const DEFAULT_NUMBER_APPEARANCE: NumberAppearance = {
 	align: 'center'
 };
 
+export const DEFAULT_DIGIT_WEIGHT = 500;
+
 export const DEFAULT_PAGE_SETTINGS: PageSettings = {
 	puzzlesPerPage: PUZZLES_PER_PAGE,
 	placement: 'center',
 	boardStyle: 'default',
 	clueStyle: 'numbers',
 	font: 'sans',
+	fontWeight: DEFAULT_DIGIT_WEIGHT,
 	colors: DEFAULT_COLORS,
 	cellGuides: 'lines',
 	puzzleNumbers: false,
@@ -215,6 +218,9 @@ export function normalizePageSettings(value: unknown): PageSettings | undefined 
 				? font
 				: DEFAULT_PAGE_SETTINGS.font,
 		installedFont,
+		fontWeight: [300, 400, 500, 600, 700].includes(saved.fontWeight as number)
+			? (saved.fontWeight as PageSettings['fontWeight'])
+			: DEFAULT_DIGIT_WEIGHT,
 		colors,
 		borderPt: legacyMinimal ? undefined : numberIn(saved.borderPt, 5),
 		cellGuides:

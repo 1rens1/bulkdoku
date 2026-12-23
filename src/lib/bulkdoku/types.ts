@@ -74,6 +74,7 @@ export interface PageSettings {
 	boardStyle?: 'default' | 'minimal';
 	clueStyle?: 'numbers' | 'dots' | 'empty';
 	font: 'sans' | 'serif' | 'mono' | 'comic' | 'installed';
+	fontWeight?: 300 | 400 | 500 | 600 | 700;
 	installedFont?: DigitFont;
 	colors: PuzzleColors;
 	borderPt?: number;

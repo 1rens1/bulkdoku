@@ -18,6 +18,10 @@
 		options: readonly {
 			value: string;
 			label: string;
+			weight?: number;
+			fontFamily?: string;
+			showDigits?: boolean;
+			styleLabel?: boolean;
 			disabled?: boolean;
 			icon?: typeof unitedStates;
 		}[];
@@ -43,7 +47,13 @@
 						class="size-4 shrink-0"
 						aria-hidden="true"
 					/>{/if}
-				<span class="min-w-0 flex-1 truncate">{triggerLabel ?? selected?.label ?? label}</span>
+				<span
+					class="min-w-0 flex-1 truncate"
+					style:font-family={selected?.styleLabel ? selected.fontFamily : undefined}
+					style:font-weight={selected?.styleLabel ? selected.weight : undefined}
+				>
+					{triggerLabel ?? selected?.label ?? label}
+				</span>
 			</span>
 		</Select.Trigger>
 		<Select.Content portalProps={{ disabled: !portal }}>
@@ -54,7 +64,22 @@
 							class="size-4 shrink-0"
 							aria-hidden="true"
 						/>{/if}
-					{option.label}
+					<span
+						style:font-family={option.styleLabel ? option.fontFamily : undefined}
+						style:font-weight={option.styleLabel ? option.weight : undefined}
+					>
+						{option.label}
+					</span>
+					{#if option.showDigits}
+						<span
+							aria-hidden="true"
+							class="ml-auto shrink-0 text-muted-foreground tabular-nums"
+							style:font-family={option.fontFamily}
+							style:font-weight={option.weight}
+						>
+							123456789
+						</span>
+					{/if}
 				</Select.Item>
 			{/each}
 		</Select.Content>

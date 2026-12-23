@@ -76,6 +76,7 @@
 	"millimeters": "ミリメートル",
 	"inches": "インチ",
 	"font": "フォント",
+	"font_weight": "フォントの太さ",
 	"position": "位置",
 	"color": "色",
 	"match_digits": "数字を合わせる",

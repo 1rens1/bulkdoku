@@ -76,6 +76,7 @@
 	"millimeters": "Milímetros",
 	"inches": "Polegadas",
 	"font": "Fonte",
+	"font_weight": "Peso da fonte",
 	"position": "Posição",
 	"color": "Cor",
 	"match_digits": "Combinar dígitos",

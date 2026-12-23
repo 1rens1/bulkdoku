@@ -5,7 +5,7 @@ import monoUrl from '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-nor
 import comicUrl from '@fontsource/comic-neue/files/comic-neue-latin-400-normal.woff2?url';
 import type { CoverArtwork, DigitFont, PathCommand } from './glyphs';
 import { defaultDigitFont } from './glyphs';
-import { puzzleFont } from './page-settings';
+import { DEFAULT_DIGIT_WEIGHT, puzzleFont } from './page-settings';
 import type { PageSettings } from './types';
 
 export interface InstalledFontFace {
@@ -127,15 +127,18 @@ export async function loadInstalledDigits(face: InstalledFontFace): Promise<Digi
 	return fontDigits(await openFont(await blob.arrayBuffer(), face.postscriptName), face.fullName);
 }
 
-const digitFonts = new Map<BuiltinFont, DigitFont>();
+const digitFonts = new Map<string, DigitFont>();
 export async function prepareDigitFont(style: PageSettings): Promise<DigitFont | undefined> {
 	const key = puzzleFont(style);
-	if (key === 'sans') return defaultDigitFont;
+	const weight = key === 'sans' ? (style.fontWeight ?? DEFAULT_DIGIT_WEIGHT) : 400;
+	if (key === 'sans' && weight === DEFAULT_DIGIT_WEIGHT) return defaultDigitFont;
 	if (key === 'installed') return style.installedFont;
-	const cached = digitFonts.get(key);
+	const cacheKey = `${key}:${weight}`;
+	const cached = digitFonts.get(cacheKey);
 	if (cached) return cached;
-	const result = fontDigits(await loadFont(key));
-	digitFonts.set(key, result);
+	const font = await loadFont(key);
+	const result = fontDigits(key === 'sans' ? font.getVariation({ wght: weight }) : font);
+	digitFonts.set(cacheKey, result);
 	return result;
 }
 

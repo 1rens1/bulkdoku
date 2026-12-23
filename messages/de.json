@@ -76,6 +76,7 @@
 	"millimeters": "Millimeter",
 	"inches": "Zoll",
 	"font": "Schriftart",
+	"font_weight": "Schriftstärke",
 	"position": "Position",
 	"color": "Farbe",
 	"match_digits": "Ziffern angleichen",
