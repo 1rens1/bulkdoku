@@ -122,3 +122,18 @@ For Cloudflare Pages, use `main` as the production branch, `bun run build` as th
 ## License
 
 [GNU AGPL-3.0-only](./LICENSE). Third-party notices are available in the app under **About**.
+
+### Website analytics and error reports
+
+Enable Cloudflare Web Analytics for the Pages project in the Cloudflare dashboard.
+It measures site visits and page performance; the app does not send feature usage
+events.
+
+Create a JavaScript project on Sentry and set its public DSN as `VITE_SENTRY_DSN`
+in the Cloudflare Pages production build environment, then rebuild. Leave preview
+builds without a DSN. Enable Sentry’s IP address scrubbing. Error reports are on by
+default when Sentry is configured, and users can turn them off in the first-run
+notice or **About → Privacy settings**.
+
+Before deployment, update the [privacy policy](static/privacy.html) with the
+project’s actual Sentry retention settings and a privacy contact.

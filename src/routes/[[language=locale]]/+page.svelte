@@ -1,4 +1,37 @@
 <script lang="ts">
+	import PrivacyCard from '#lib/components/privacy-card.svelte';
+	import {
+		applyPrivacyChoices,
+		defaultPrivacyChoices,
+		readPrivacyChoices,
+		reportFailure,
+		telemetryAvailable
+	} from '#lib/telemetry.js';
+
+	let privacyOpen = $state(false);
+	let privacyChoices = $state({ ...defaultPrivacyChoices });
+
+	onMount(() => {
+		if (!telemetryAvailable) return;
+		const saved = readPrivacyChoices();
+		privacyChoices = saved ?? { ...defaultPrivacyChoices };
+		applyPrivacyChoices(privacyChoices);
+		privacyOpen = !saved;
+		const report = () => reportFailure('browser');
+		window.addEventListener('error', report);
+		window.addEventListener('unhandledrejection', report);
+		return () => {
+			window.removeEventListener('error', report);
+			window.removeEventListener('unhandledrejection', report);
+		};
+	});
+
+	function savePrivacy(value: typeof privacyChoices) {
+		privacyChoices = value;
+		applyPrivacyChoices(value, true);
+		privacyOpen = false;
+	}
+
 	/* eslint-disable @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access */
 	import { createPuzzleBook, paginatePuzzles, previewPuzzles } from '#lib/bulkdoku/book.js';
 	import type { CoverArtwork, DetailArtwork, DigitFont } from '#lib/bulkdoku/glyphs.js';
@@ -767,6 +800,7 @@
 			.catch((error: unknown) => {
 				if (mounted) {
 					console.error(error);
+					reportFailure('restore');
 					toast.error(t(m.could_not_load_your_last_document));
 				}
 			})
@@ -1678,6 +1712,7 @@
 				(error: unknown) => {
 					if (!controller.signal.aborted) {
 						console.error(error);
+						reportFailure('save');
 						toast.error(t(m.could_not_save_your_last_document));
 					}
 				}
@@ -1698,6 +1733,7 @@
 			logGeneration(`Run failed: ${cause instanceof Error ? cause.message : String(cause)}`);
 			if (!controller.signal.aborted) {
 				console.error(cause);
+				reportFailure('generation');
 				toast.error(t(m.could_not_generate_the_document));
 			}
 		} finally {
@@ -2225,6 +2261,7 @@
 			void starPrompt.show();
 		} catch (cause) {
 			console.error(cause);
+			reportFailure('export');
 			toast.error(t(m.could_not_prepare_the_selected_pages));
 		}
 	}
@@ -3804,6 +3841,18 @@
 					{t(m.about_description)}
 				</Dialog.Description>
 			</Dialog.Header>
+			{#if telemetryAvailable}
+				<Button
+					variant="outline"
+					onclick={() => {
+						appInfoOpen = false;
+						privacyOpen = true;
+					}}
+				>
+					Privacy settings
+				</Button>
+			{/if}
+
 			<div>
 				<p class="text-muted-foreground">
 					{t(m.version_label)}
@@ -3978,6 +4027,10 @@
 		<GenerationLog bind:minimized={generationLogMinimized} entries={generationLogEntries} />
 	{/if}
 </div>
+
+{#if privacyOpen}
+	<PrivacyCard choices={privacyChoices} onsave={savePrivacy} />
+{/if}
 
 <style>
 	:global(.custom-dimension-input) {

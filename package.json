@@ -71,6 +71,7 @@
 		"@fontsource/source-serif-4": "^5.3.2",
 		"@iconify-icons/mdi": "^2.0.0",
 		"@number-flow/svelte": "^0.4.2",
+		"@sentry/browser": "^11.29.0",
 		"fflate": "^0.8.4",
 		"fontkit": "^3.1.1"
 	},
