@@ -491,6 +491,18 @@ if (import.meta.main) {
 		await page.getByRole('switch', { name: 'Title', exact: true }).click();
 		const detail = page.locator('.paper-wrap path[fill="#ff00aa"]');
 		await detail.waitFor();
+		const detailFont = page
+			.locator('[data-accordion-content]')
+			.filter({ has: page.getByRole('switch', { name: 'Title', exact: true }) })
+			.getByRole('combobox', { name: 'Font', exact: true });
+		assert.match(await detailFont.innerText(), /Use Sudoku font/);
+		const inheritedDetail = await detail.getAttribute('d');
+		await detailFont.click();
+		await page.getByRole('option', { name: 'Nunito Sans', exact: true }).click();
+		await page.waitForFunction((previous) => {
+			const current = document.querySelector('.paper-wrap path[fill="#ff00aa"]')?.getAttribute('d');
+			return Boolean(current && current !== previous);
+		}, inheritedDetail);
 		const regularDetail = await detail.getAttribute('d');
 		await choose(page, 'Font Weight', 'Bold');
 		await page.waitForFunction((regular) => {
@@ -498,21 +510,27 @@ if (import.meta.main) {
 			return Boolean(current && current !== regular);
 		}, regularDetail);
 		const boldDetail = await detail.getAttribute('d');
-		const detailFont = page
-			.locator('[data-accordion-content]')
-			.filter({ has: page.getByRole('switch', { name: 'Title', exact: true }) })
-			.getByRole('combobox', { name: 'Font', exact: true });
 		await detailFont.click();
 		await page.getByRole('option', { name: 'Use Sudoku font', exact: true }).click();
 		await page
 			.getByRole('combobox', { name: 'Font Weight', exact: true })
 			.waitFor({ state: 'detached' });
+		await page.waitForFunction(
+			(previous) =>
+				document.querySelector('.paper-wrap path[fill="#ff00aa"]')?.getAttribute('d') === previous,
+			inheritedDetail
+		);
 		await detailFont.click();
 		await page.getByRole('option', { name: 'IBM Plex Mono', exact: true }).click();
-		await page.waitForFunction((bold) => {
-			const current = document.querySelector('.paper-wrap path[fill="#ff00aa"]')?.getAttribute('d');
-			return Boolean(current && current !== bold);
-		}, boldDetail);
+		await page.waitForFunction(
+			([bold, inherited]) => {
+				const current = document
+					.querySelector('.paper-wrap path[fill="#ff00aa"]')
+					?.getAttribute('d');
+				return Boolean(current && current !== bold && current !== inherited);
+			},
+			[boldDetail, inheritedDetail]
+		);
 		await page.getByRole('button', { name: 'Page numbers style' }).click();
 		const numberStyle = page.getByRole('dialog', { name: 'Page numbers style' });
 		assert.equal(await numberStyle.getByRole('combobox', { name: 'Font' }).count(), 0);
