@@ -97,7 +97,6 @@
 	let loadingFonts = $state(false);
 	let fontFeedback = $state<Message>();
 	const fontChoices = $derived([
-		{ value: 'classic', label: t(m.default_option) },
 		{ value: 'sans', label: 'Nunito Sans' },
 		{ value: 'serif', label: 'Source Serif 4' },
 		{ value: 'mono', label: 'IBM Plex Mono' },
@@ -675,7 +674,6 @@
 							]}
 							onChange={(font: string) => {
 								if (
-									font === 'classic' ||
 									font === 'sans' ||
 									font === 'serif' ||
 									font === 'mono' ||

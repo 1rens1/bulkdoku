@@ -4,6 +4,7 @@ import serifUrl from '@fontsource/source-serif-4/files/source-serif-4-latin-400-
 import monoUrl from '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2?url';
 import comicUrl from '@fontsource/comic-neue/files/comic-neue-latin-400-normal.woff2?url';
 import type { CoverArtwork, DigitFont, PathCommand } from './glyphs';
+import { defaultDigitFont } from './glyphs';
 import { puzzleFont } from './page-settings';
 import type { PageSettings } from './types';
 
@@ -129,7 +130,7 @@ export async function loadInstalledDigits(face: InstalledFontFace): Promise<Digi
 const digitFonts = new Map<BuiltinFont, DigitFont>();
 export async function prepareDigitFont(style: PageSettings): Promise<DigitFont | undefined> {
 	const key = puzzleFont(style);
-	if (key === 'classic') return;
+	if (key === 'sans') return defaultDigitFont;
 	if (key === 'installed') return style.installedFont;
 	const cached = digitFonts.get(key);
 	if (cached) return cached;

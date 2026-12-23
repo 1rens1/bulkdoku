@@ -1,4 +1,4 @@
-import type { CoverArtwork, DigitFont, PathCommand } from './glyphs';
+import { defaultDigitFont, type CoverArtwork, type DigitFont, type PathCommand } from './glyphs';
 import { DEFAULT_NUMBER_APPEARANCE, MM_PER_POINT, resolveColor } from './page-settings';
 import {
 	logicalPages,
@@ -10,69 +10,6 @@ import {
 } from './puzzle-layout';
 import type { BookPuzzle, NumberAppearance } from './types';
 
-const classic: PathCommand[][] = [
-	[
-		['M', 0, -0.28],
-		['C', -0.23, -0.28, -0.23, 0.28, 0, 0.28],
-		['C', 0.23, 0.28, 0.23, -0.28, 0, -0.28]
-	],
-	[
-		['M', -0.14, -0.16],
-		['L', 0.01, -0.28],
-		['L', 0.01, 0.28],
-		['M', -0.14, 0.28],
-		['L', 0.16, 0.28]
-	],
-	[
-		['M', -0.16, -0.15],
-		['C', -0.16, -0.35, 0.23, -0.33, 0.15, -0.11],
-		['C', 0.12, -0.02, -0.04, 0.08, -0.16, 0.28],
-		['L', 0.17, 0.28]
-	],
-	[
-		['M', -0.16, -0.22],
-		['C', 0.15, -0.42, 0.28, -0.05, 0, -0.02],
-		['C', 0.29, -0.02, 0.22, 0.41, -0.17, 0.25]
-	],
-	[
-		['M', 0.1, 0.28],
-		['L', 0.1, -0.28],
-		['L', -0.18, 0.12],
-		['L', 0.2, 0.12]
-	],
-	[
-		['M', 0.15, -0.28],
-		['L', -0.13, -0.28],
-		['L', -0.15, -0.02],
-		['C', 0.26, -0.19, 0.28, 0.43, -0.16, 0.24]
-	],
-	[
-		['M', 0.12, -0.28],
-		['C', -0.24, -0.28, -0.28, 0.32, 0.04, 0.28],
-		['C', 0.24, 0.27, 0.21, -0.11, -0.15, 0.02]
-	],
-	[
-		['M', -0.17, -0.28],
-		['L', 0.18, -0.28],
-		['L', -0.07, 0.28]
-	],
-	[
-		['M', 0, -0.02],
-		['C', -0.25, -0.05, -0.18, -0.3, 0, -0.28],
-		['C', 0.18, -0.3, 0.25, -0.05, 0, -0.02],
-		['C', -0.28, 0.03, -0.18, 0.33, 0, 0.28],
-		['C', 0.18, 0.33, 0.28, 0.03, 0, -0.02]
-	],
-	[
-		['M', -0.12, 0.28],
-		['C', 0.24, 0.28, 0.28, -0.32, -0.04, -0.28],
-		['C', -0.24, -0.27, -0.21, 0.11, 0.15, -0.02]
-	]
-];
-const slash: PathCommand[] = [
-	['M', -0.12, 0.28],
-	['L', 0.12, -0.28]
-];
 const majorLines = [3, 6];
 const minorLines = [1, 2, 4, 5, 7, 8];
 const round = (value: number) => Number(value.toFixed(4)).toString();
@@ -231,19 +168,25 @@ function numbers(
 	font: DigitFont | undefined,
 	align: NumberAppearance['align']
 ) {
-	const step = scale * (font ? 0.68 : 0.48);
+	const step = scale * 0.68;
 	const span = (text.length - 1) * step;
 	const start =
 		align === 'left' ? x + step / 2 : align === 'right' ? x - span - step / 2 : x - span / 2;
 	const letters: PathCommand[] = [];
 	const separators: PathCommand[] = [];
 	for (const [index, digit] of [...text].entries()) {
-		const glyph = digit === '/' ? slash : (font?.glyphs ?? classic)[Number(digit)];
-		const path = clonePath(glyph, { x: start + index * step, y, scale });
-		if (digit === '/') separators.push(...path);
-		else letters.push(...path);
+		if (digit === '/') {
+			separators.push(
+				['M', start + index * step - scale * 0.2, y + scale * 0.5],
+				['L', start + index * step + scale * 0.2, y - scale * 0.5]
+			);
+			continue;
+		}
+		const glyph = (font ?? defaultDigitFont).glyphs[Number(digit)];
+		if (!glyph) continue;
+		letters.push(...clonePath(glyph, { x: start + index * step, y, scale }));
 	}
-	painter.path(letters, { color, stroke: font ? undefined : scale * 0.063 });
+	if (letters.length) painter.path(letters, { color });
 	if (separators.length) painter.path(separators, { color, stroke: scale * 0.063 });
 }
 
@@ -400,7 +343,7 @@ export function drawPage(drawing: Drawing, painter: PagePainter): void {
 }
 
 export function digitGlyphs(font?: DigitFont) {
-	return font ? { paths: font.glyphs, stroke: undefined } : { paths: classic, stroke: 0.081 };
+	return (font ?? defaultDigitFont).glyphs;
 }
 
 function svgPath(commands: PathCommand[]): string {
@@ -421,12 +364,8 @@ export function pageSvgBody(drawing: Drawing): string {
 			);
 		},
 		digits(items, color) {
-			const paint =
-				glyphs.stroke === undefined
-					? `fill="${color}"`
-					: `fill="none" stroke="${color}" stroke-width="${round(items[0].scale * glyphs.stroke)}" stroke-linecap="round" stroke-linejoin="round"`;
-			const commands = items.flatMap((digit) => clonePath(glyphs.paths[digit.value], digit));
-			parts.push(`<path data-digits="" ${paint} d="${svgPath(commands)}"/>`);
+			const commands = items.flatMap((digit) => clonePath(glyphs[digit.value], digit));
+			parts.push(`<path data-digits="" fill="${color}" d="${svgPath(commands)}"/>`);
 		},
 		text(value, x, y, size, color, width) {
 			const escaped = value

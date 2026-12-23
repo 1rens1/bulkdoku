@@ -32,7 +32,7 @@ export const DEFAULT_PAGE_SETTINGS: PageSettings = {
 	placement: 'center',
 	boardStyle: 'default',
 	clueStyle: 'numbers',
-	font: 'classic',
+	font: 'sans',
 	colors: DEFAULT_COLORS,
 	cellGuides: 'lines',
 	puzzleNumbers: false,
@@ -213,7 +213,7 @@ export function normalizePageSettings(value: unknown): PageSettings | undefined 
 			font === 'comic' ||
 			(font === 'installed' && installedFont)
 				? font
-				: 'classic',
+				: DEFAULT_PAGE_SETTINGS.font,
 		installedFont,
 		colors,
 		borderPt: legacyMinimal ? undefined : numberIn(saved.borderPt, 5),

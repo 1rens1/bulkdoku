@@ -406,10 +406,19 @@ if (import.meta.main) {
 		await page.getByRole('spinbutton', { name: 'Margins', exact: true }).waitFor();
 		await spacing.click();
 		await page.getByRole('button', { name: 'Puzzle style' }).click();
-		await choose(page, 'Font', 'Comic Neue');
-		await page.waitForFunction(
-			() => document.querySelector('.paper-wrap [data-digits]')?.getAttribute('fill') === '#111111'
-		);
+		const previewClue = page.locator('.paper-wrap [data-digits]').first();
+		const fontPaths = new Set([await previewClue.getAttribute('d')]);
+		for (const font of ['Source Serif 4', 'IBM Plex Mono', 'Comic Neue']) {
+			await choose(page, 'Font', font);
+			await page.waitForFunction(
+				(seen) => {
+					const path = document.querySelector('.paper-wrap [data-digits]')?.getAttribute('d');
+					return Boolean(path && !seen.includes(path));
+				},
+				[...fontPaths]
+			);
+			fontPaths.add(await previewClue.getAttribute('d'));
+		}
 		await page.getByRole('button', { name: 'Outer border color' }).click();
 		const color = page.getByRole('textbox', { name: 'Hex color' });
 		await color.fill('#A02335');

@@ -1,3 +1,5 @@
+import nunitoSansDigits from './nunito-sans-digits.json';
+
 export type PathCommand =
 	['M' | 'L', number, number] | ['C', number, number, number, number, number, number] | ['Z'];
 
@@ -41,3 +43,6 @@ export function normalizeDigitFont(value: unknown): DigitFont | undefined {
 		return;
 	return { name: font.name.slice(0, 200), glyphs: font.glyphs };
 }
+
+// Outlines extracted from the bundled Fontsource Nunito Sans variable font.
+export const defaultDigitFont = nunitoSansDigits as DigitFont;

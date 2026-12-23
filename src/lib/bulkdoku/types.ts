@@ -73,7 +73,7 @@ export interface PageSettings {
 	placement: 'top' | 'top-center' | 'center' | 'left' | 'right' | 'bottom';
 	boardStyle?: 'default' | 'minimal';
 	clueStyle?: 'numbers' | 'dots' | 'empty';
-	font: 'classic' | 'sans' | 'serif' | 'mono' | 'comic' | 'installed';
+	font: 'sans' | 'serif' | 'mono' | 'comic' | 'installed';
 	installedFont?: DigitFont;
 	colors: PuzzleColors;
 	borderPt?: number;

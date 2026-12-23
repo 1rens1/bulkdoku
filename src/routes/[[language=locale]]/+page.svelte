@@ -222,7 +222,7 @@
 	let previewView = $state<PageView>('print');
 	let lastFittingPlan = $state.raw<PagePlan>();
 	let draftFont = $state.raw<{ choice: PageSettings['font']; data?: DigitFont }>({
-		choice: 'classic'
+		choice: 'sans'
 	});
 	let draftCover = $state.raw<{ title: string; data?: CoverArtwork }>();
 	let customWidthInput = $state<string | number | undefined>('210');
@@ -487,7 +487,7 @@
 		const font = puzzleFont(previewPlan.style);
 		if (font !== requestedFont) {
 			requestedFont = font;
-			if (font !== 'classic' && font !== 'installed') {
+			if (font !== 'installed') {
 				void prepareDigitFont({ ...DEFAULT_PAGE_SETTINGS, font })
 					.then((data) => {
 						if (requestedFont === font) draftFont = { choice: font, data };
