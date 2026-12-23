@@ -29,12 +29,12 @@
 	const id = $props.id();
 </script>
 
-<Field.Field class="gap-1.5">
+<Field.Field class="max-w-full min-w-0 gap-1.5">
 	<Field.Label for={id}>{label}</Field.Label>
 	<Select.Root type="single" {value} items={[...options]} {disabled} onValueChange={onChange}>
 		<Select.Trigger
 			{id}
-			class="w-full text-left data-[size=default]:h-11.5 not-md:data-[size=default]:h-12"
+			class="w-full max-w-full min-w-0 text-left data-[size=default]:h-11.5 not-md:data-[size=default]:h-12"
 		>
 			{@const selected = options.find((option) => option.value === value)}
 			<span class="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
