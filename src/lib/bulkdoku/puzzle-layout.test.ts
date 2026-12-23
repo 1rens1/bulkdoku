@@ -149,7 +149,7 @@ it('exports the same imposed sides in PDF and SVG and preserves a selected side'
 		const start = match.index + match[0].length;
 		return strFromU8(unzlibSync(bytes.subarray(start, start + Number(match[1]))));
 	});
-	expect(streams.at(-1)).toContain('0.1373 0.2706 0.4039 RG');
+	expect(streams.at(-1)).toContain('0.1373 0.2706 0.4039 rg');
 	expect(streams.at(-1)?.match(/\/D[1-9] Do Q/g)).toHaveLength(18);
 });
 

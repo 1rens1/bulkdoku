@@ -106,8 +106,7 @@ function pageDrawing(
 				if (transform) commands.push('Q');
 			},
 			digits(items, color) {
-				const components = rgb(color);
-				commands.push(`${components} rg ${components} RG`);
+				commands.push(`${rgb(color)} rg`);
 				for (const { x, y, scale, value } of items)
 					commands.push(
 						`q ${fixed(scale)} 0 0 ${fixed(scale)} ${fixed(x)} ${fixed(y)} cm /D${value} Do Q`
@@ -151,15 +150,10 @@ export async function createPdf(
 	const catalogId = pushObject('');
 	const pagesId = pushObject('');
 	const glyphs = digitGlyphs(book.digitFont);
-	const xObjects = glyphs.paths
+	const xObjects = glyphs
 		.map((path, index) => {
-			const command = glyphs.stroke === undefined ? 'f' : 'S';
-			const paint = glyphs.stroke === undefined ? '' : `${glyphs.stroke} w 1 J 1 j\n`;
 			const id = pushObject(
-				stream(
-					paint + pdfPath(path) + '\n' + command,
-					'/Type /XObject /Subtype /Form /BBox [-2 -2 2 2] '
-				)
+				stream(pdfPath(path) + '\nf', '/Type /XObject /Subtype /Form /BBox [-2 -2 2 2] ')
 			);
 			return `/D${index} ${id} 0 R`;
 		})
