@@ -6,6 +6,14 @@
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { slide } from 'svelte/transition';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import brazil from '@iconify-icons/circle-flags/br';
+	import germany from '@iconify-icons/circle-flags/de';
+	import spain from '@iconify-icons/circle-flags/es';
+	import france from '@iconify-icons/circle-flags/fr';
+	import indonesia from '@iconify-icons/circle-flags/id';
+	import japan from '@iconify-icons/circle-flags/jp';
+	import unitedStates from '@iconify-icons/circle-flags/us';
+	import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
 	import Grid2X2 from '@lucide/svelte/icons/grid-2-x-2';
 	import GridLines from '@lucide/svelte/icons/grid-lines';
 	import Columns3 from '@lucide/svelte/icons/columns-3';
@@ -48,7 +56,17 @@
 	import PageDetailConfig from './page-detail-config.svelte';
 	import PageDetailColor from './page-detail-color.svelte';
 
-	const { t } = getLanguage();
+	const language = getLanguage();
+	const { t } = language;
+	const flags = {
+		en: unitedStates,
+		id: indonesia,
+		es: spain,
+		'pt-BR': brazil,
+		fr: france,
+		de: germany,
+		ja: japan
+	};
 
 	let {
 		layout,
@@ -758,14 +776,14 @@
 					label={t(m.print_language)}
 					value={layout.printLanguage ?? 'app'}
 					options={[
-						{ value: 'app', label: t(m.same_as_app) },
-						{ value: 'en', label: 'English' },
-						{ value: 'id', label: 'Bahasa Indonesia' },
-						{ value: 'es', label: 'Español' },
-						{ value: 'pt-BR', label: 'Português (Brasil)' },
-						{ value: 'fr', label: 'Français' },
-						{ value: 'de', label: 'Deutsch' },
-						{ value: 'ja', label: '日本語' }
+						{ value: 'app', label: t(m.same_as_app), icon: flags[language.locale] },
+						{ value: 'en', label: 'English', icon: unitedStates },
+						{ value: 'id', label: 'Bahasa Indonesia', icon: indonesia },
+						{ value: 'es', label: 'Español', icon: spain },
+						{ value: 'pt-BR', label: 'Português (Brasil)', icon: brazil },
+						{ value: 'fr', label: 'Français', icon: france },
+						{ value: 'de', label: 'Deutsch', icon: germany },
+						{ value: 'ja', label: '日本語', icon: japan }
 					]}
 					{disabled}
 					onChange={(printLanguage: string) => {
