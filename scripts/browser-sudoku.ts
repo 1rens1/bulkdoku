@@ -13,7 +13,11 @@ export function serveStatic(directory: string) {
 		fetch(request) {
 			const path = resolve(root, '.' + decodeURIComponent(new URL(request.url).pathname));
 			const file = Bun.file(
-				new URL(request.url).pathname.endsWith('/') ? join(path, 'index.html') : path
+				new URL(request.url).pathname === '/privacy'
+					? join(root, 'privacy.html')
+					: new URL(request.url).pathname.endsWith('/')
+						? join(path, 'index.html')
+						: path
 			);
 			if ((path === root || path.startsWith(root + sep)) && existsSync(file.name!)) {
 				return new Response(file);
@@ -249,18 +253,75 @@ async function checkLocalizedPdf(browser: Browser, url: string) {
 	}
 }
 
+async function openApp(page: Page, url: string) {
+	await page.goto(url);
+	if (process.env.VITE_SENTRY_DSN)
+		await page.getByRole('button', { name: 'Okay', exact: true }).click();
+}
+
+async function checkPrivacy(browser: Browser, url: string) {
+	const context = await browser.newContext({ serviceWorkers: 'block' });
+	try {
+		const reports: string[] = [];
+		await context.route('https://telemetry.invalid/**', async (route) => {
+			reports.push(route.request().postData() ?? '');
+			await route.fulfill({ json: {} });
+		});
+		const first = await context.newPage();
+		const second = await context.newPage();
+		for (const page of [first, second]) {
+			await page.goto(url);
+			await page.locator('#privacy-title').waitFor();
+		}
+		const trigger = (page: Page) =>
+			page.evaluate(() =>
+				window.dispatchEvent(new ErrorEvent('error', { error: new Error('private text') }))
+			);
+		await first.getByRole('switch', { name: 'Error reports' }).click();
+		await second.locator('#privacy-title').waitFor({ state: 'detached' });
+		await trigger(first);
+		await trigger(second);
+		await first.getByText('Okay', { exact: true }).click();
+		await first.reload();
+		await first.getByRole('button', { name: 'Generate', exact: true, disabled: false }).waitFor();
+		await trigger(first);
+		assert.equal(await first.locator('#privacy-title').count(), 0);
+		await first.getByRole('button', { name: 'About bulkdoku' }).click();
+		await first.getByRole('button', { name: 'Privacy', exact: true }).click();
+		const toggle = first.getByRole('switch', { name: 'Error reports' });
+		assert.equal(await toggle.getAttribute('aria-checked'), 'false');
+		assert.equal(reports.length, 0);
+		await toggle.click();
+		const sent = first.waitForRequest('https://telemetry.invalid/**');
+		await trigger(first);
+		const report = await sent;
+		assert.match(report.postData() ?? '', /window_error/);
+		assert.doesNotMatch(report.postData() ?? '', /private text/);
+		assert.equal(report.headers().referer, undefined);
+	} finally {
+		await context.close();
+	}
+}
+
 if (import.meta.main) {
 	const server = serveStatic('build');
 	const browser = await launchBrowser();
 	try {
+		if (process.env.VITE_SENTRY_DSN) {
+			assert.equal(new URL(process.env.VITE_SENTRY_DSN).hostname, 'telemetry.invalid');
+			await checkPrivacy(browser, server.url.href);
+		}
 		await checkLanguages(browser, server.url.href);
 		await checkLocalizedPdf(browser, server.url.href);
 		await checkEmptyBook(browser, server.url.href);
 		await checkRestrictedStorage(browser, server.url.href);
 		console.log('Prerendered languages, switching, and offline reload passed.');
-		const page = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: 'en-US' });
+		const context = await browser.newContext({
+			viewport: { width: 390, height: 844 },
+			locale: 'en-US'
+		});
+		const page = await context.newPage();
 		page.setDefaultTimeout(12_000);
-		const context = page.context();
 		const errors: string[] = [];
 		let workers = 0;
 		page.on('pageerror', (error) => errors.push(error.message));
@@ -279,9 +340,13 @@ if (import.meta.main) {
 				})
 			);
 		});
-		await page.goto(server.url.href);
+		await openApp(page, server.url.href);
 		await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
 		await context.setOffline(true);
+		const policy = await context.newPage();
+		await policy.goto(new URL('privacy', server.url).href);
+		await policy.getByRole('heading', { name: 'Privacy policy' }).waitFor();
+		await policy.close();
 		const generate = page.getByRole('button', { name: 'Generate', exact: true });
 		const spacing = page.getByRole('button', { name: 'Spacing', exact: true });
 		await spacing.click();
@@ -628,7 +693,7 @@ if (import.meta.main) {
 				)
 			);
 		});
-		await profiles.goto(server.url.href);
+		await openApp(profiles, server.url.href);
 		const profileMenu = profiles.getByRole('combobox', { name: 'Profiles', exact: true });
 		await profileMenu.click();
 		const firstRow = profiles.locator('[data-preset-id=First] [data-slot=command-item]');
@@ -673,7 +738,7 @@ if (import.meta.main) {
 				})
 			);
 		});
-		await local.goto(server.url.href);
+		await openApp(local, server.url.href);
 		const localSpacing = local.getByRole('button', { name: 'Spacing', exact: true });
 		await localSpacing.click();
 		assert.equal(

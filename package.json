@@ -20,7 +20,7 @@
 		"format": "prettier --write .",
 		"test:unit": "vitest",
 		"test": "vitest --run",
-		"test:browser": "bun run build && bun scripts/browser-sudoku.ts",
+		"test:browser": "export VITE_SENTRY_DSN=https://1234567890abcdef@telemetry.invalid/1 && bun run build && bun scripts/browser-sudoku.ts",
 		"benchmark:sudoku": "bun scripts/benchmark-sudoku.ts",
 		"build:sudoku-wasm": "zig build-exe src/lib/sudoku/wasm/engine.zig -target wasm32-freestanding -mcpu=baseline -O ReleaseFast -fstrip -fno-entry -rdynamic --stack 32768 -femit-bin=src/lib/sudoku/wasm/engine.wasm"
 	},
