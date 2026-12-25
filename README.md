@@ -144,7 +144,11 @@ To preview the privacy card without sending reports, leave the dev DSN empty and
 set `VITE_PRIVACY_PREVIEW=true` in `.env.development.local`. Use a private browser
 window to see the first-run card again. With the dev DSN configured and error
 reports enabled, run `setTimeout(() => { throw new Error('Sentry smoke test'); }, 0)`
-in the browser console to send a generic browser failure to the dev project.
+in the browser console to send a `window_error` report to the dev project. The
+smoke-test text stays in the browser. Reports use fixed operation, step, and reason
+labels. Unexpected production errors can also include up to three locations in
+loaded Bulkdoku JavaScript assets. Use the release and compiled asset coordinates
+to match the failure to the deployed build.
 
 Before deployment, update the [privacy policy](src/routes/privacy/+page.svelte) with the
 project’s actual Sentry retention settings and a privacy contact.

@@ -44,12 +44,15 @@
 					<ArrowRight class="size-3.5 shrink-0" aria-hidden="true" />
 					Privacy
 				</strong>. Your choice is stored in this browser and applies to future activity. All app
-				features are available with error reporting off.
+				features are available with error reporting off. When it is off, Bulkdoku stops sending
+				reports and discards reports waiting to be sent.
 			</p>
 			<p class="rounded-xl border border-border bg-muted/50 p-4">
-				<strong>Error reports.</strong> When a technical failure occurs, Bulkdoku sends a fixed operation
-				label, the app build, and basic event metadata such as the time of the report. It excludes error
-				messages from your device, puzzle contents, filenames, and document data.
+				<strong>Error reports.</strong> When a technical failure occurs, Bulkdoku sends the app build,
+				environment, report ID and time, and fixed labels describing what failed. A report can include
+				a diagnostic code, the export format for an export failure, or a few locations in Bulkdoku’s compiled
+				code for an unexpected error. Reports exclude raw error messages and stacks, page URLs, puzzle
+				contents, documents, filenames, and interaction history.
 			</p>
 			<p>
 				We use these reports to improve Bulkdoku. Sentry processes them on our behalf. Bulkdoku does

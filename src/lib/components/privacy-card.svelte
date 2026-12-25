@@ -22,8 +22,8 @@
 		size="icon-sm"
 		variant="ghost"
 		class="absolute top-4 right-4"
-		aria-label="Done"
-		onclick={() => onsave(choices)}
+		aria-label="Close and save privacy choices"
+		onclick={() => onsave({ errors })}
 	>
 		<X />
 	</Button>
@@ -41,8 +41,8 @@
 		<div>
 			<p class="font-medium">Error reports</p>
 			<p class="text-xs text-muted-foreground">
-				Sends the operation type and app version when something fails. No puzzle contents,
-				documents, filenames, or error text.
+				Sends the app build, what failed, and limited diagnostic details. No documents, filenames,
+				or raw error messages.
 			</p>
 		</div>
 		<Switch bind:checked={errors} aria-label="Error reports" />

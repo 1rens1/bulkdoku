@@ -1,3 +1,4 @@
+import { DiagnosticError } from '../diagnostic-error';
 import { Zip, ZipDeflate, ZipPassThrough } from 'fflate';
 import { serializePageSvg } from './page-drawing';
 import { planBookPage } from './puzzle-layout';
@@ -38,7 +39,8 @@ export async function createPagePng(book: PuzzleBook, sideIndex: number): Promis
 	canvas.width = Math.floor(widthMm * pixelsPerMm * scale);
 	canvas.height = Math.floor(heightMm * pixelsPerMm * scale);
 	const context = canvas.getContext('2d');
-	if (!context) throw new Error('Could not prepare the PNG canvas.');
+	if (!context)
+		throw new DiagnosticError('canvas_unavailable', 'Could not prepare the PNG canvas.');
 	context.fillStyle = '#fff';
 	context.fillRect(0, 0, canvas.width, canvas.height);
 	context.drawImage(image, 0, 0, canvas.width, canvas.height);
@@ -47,7 +49,7 @@ export async function createPagePng(book: PuzzleBook, sideIndex: number): Promis
 			canvas.width = 0;
 			canvas.height = 0;
 			if (blob) resolve(blob);
-			else reject(new Error('Could not encode the PNG image.'));
+			else reject(new DiagnosticError('png_encoding_failed', 'Could not encode the PNG image.'));
 		}, 'image/png');
 	});
 }

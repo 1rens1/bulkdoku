@@ -8,6 +8,7 @@
 		defaultPrivacyChoices,
 		readPrivacyChoices,
 		reportFailure,
+		type FailureStep,
 		telemetryAvailable
 	} from '#lib/telemetry.js';
 
@@ -20,12 +21,14 @@
 		privacyChoices = saved ?? { ...defaultPrivacyChoices };
 		applyPrivacyChoices(privacyChoices);
 		privacyOpen = !saved;
-		const report = () => reportFailure('browser');
-		window.addEventListener('error', report);
-		window.addEventListener('unhandledrejection', report);
+		const reportError = (event: ErrorEvent) => reportFailure('window_error', event.error);
+		const reportRejection = (event: PromiseRejectionEvent) =>
+			reportFailure('unhandled_rejection', event.reason);
+		window.addEventListener('error', reportError);
+		window.addEventListener('unhandledrejection', reportRejection);
 		return () => {
-			window.removeEventListener('error', report);
-			window.removeEventListener('unhandledrejection', report);
+			window.removeEventListener('error', reportError);
+			window.removeEventListener('unhandledrejection', reportRejection);
 		};
 	});
 
@@ -824,7 +827,7 @@
 			.catch((error: unknown) => {
 				if (mounted) {
 					console.error(error);
-					reportFailure('restore');
+					reportFailure('read_document', error);
 					toast.error(t(m.could_not_load_your_last_document));
 				}
 			})
@@ -1653,6 +1656,7 @@
 		puzzlesPerSec = 0;
 		etaSeconds = null;
 		stage = 'preparing';
+		let failureStep: FailureStep = 'prepare_artwork';
 		try {
 			const style = requested.layout ?? DEFAULT_PAGE_SETTINGS;
 			logGeneration('Preparing fonts and cover artwork');
@@ -1662,6 +1666,7 @@
 				prepareCoverArtwork(style),
 				prepareDetailArtwork(style, difficultyLabel, now)
 			]);
+			failureStep = 'plan_layout';
 			const plan = planPage(requested, difficultyLabel, detailArtwork);
 			if (plan.problem) throw new RangeError('The selected layout does not fit.');
 			total = requested.pageCount * plan.puzzleCount;
@@ -1674,6 +1679,7 @@
 			logGeneration('Artwork preparation complete');
 			if (controller.signal.aborted) return;
 			let book;
+			failureStep = 'build_book';
 			if (emptyClues) {
 				logGeneration('Skipping Sudoku generation for empty clues');
 				book = paginatePuzzles(requested, previewPuzzles(total, 0), difficultyLabel, detailArtwork);
@@ -1682,11 +1688,13 @@
 				book = paginatePuzzles(requested, reusable, difficultyLabel, detailArtwork);
 			} else {
 				logGeneration('Loading Sudoku generator');
+				failureStep = 'load_generator';
 				const { generateBulk } = await loadGenerator();
 				if (controller.signal.aborted) return;
 				stage = 'generating';
 				logGeneration('Puzzle generation started');
 				let nextLoggedProgress = 0.1;
+				failureStep = 'generate_puzzles';
 				const puzzles = await generateBulk(
 					{
 						count: total,
@@ -1709,6 +1717,7 @@
 						}
 					}
 				);
+				failureStep = 'build_book';
 				book = createPuzzleBook(requested, puzzles, difficultyLabel, detailArtwork);
 				logGeneration('Puzzle generation complete');
 			}
@@ -1723,10 +1732,12 @@
 			pdfProgressDelay = window.setTimeout(() => (stage = 'pdf'), PROGRESS_STATUS_DELAY_MS);
 			await new Promise((resolve) => window.setTimeout(resolve, 0));
 			if (controller.signal.aborted) return;
+			failureStep = 'assemble_pdf';
 			const pdf = await createPdf(book, (completedCount, totalCount) => {
 				controller.signal.throwIfAborted();
 				pdfProgress = { completed: completedCount, total: totalCount };
 			});
+			failureStep = 'finish_generation';
 			logGeneration('PDF assembly complete');
 			window.clearTimeout(pdfProgressDelay);
 			if (controller.signal.aborted) return;
@@ -1736,7 +1747,7 @@
 				(error: unknown) => {
 					if (!controller.signal.aborted) {
 						console.error(error);
-						reportFailure('save');
+						reportFailure('write_document', error);
 						toast.error(t(m.could_not_save_your_last_document));
 					}
 				}
@@ -1757,7 +1768,7 @@
 			logGeneration(`Run failed: ${cause instanceof Error ? cause.message : String(cause)}`);
 			if (!controller.signal.aborted) {
 				console.error(cause);
-				reportFailure('generation');
+				reportFailure(failureStep, cause);
 				toast.error(t(m.could_not_generate_the_document));
 			}
 		} finally {
@@ -2243,11 +2254,13 @@
 			toast.error(t(m.generate_again_for_new_layout));
 			return;
 		}
+		let failureStep: FailureStep = 'prepare_export';
 		try {
 			let output: Blob;
 			let filename: string;
 			const unit = completedPlan.booklet ? 'sheet-side' : 'page';
 			const pagesLabel = pages.length === 1 ? unit : unit + 's';
+			failureStep = 'render_export';
 			if (format === 'pdf') {
 				output = whole
 					? result.pdf
@@ -2258,24 +2271,31 @@
 						);
 				filename = `bulkdoku-${pages.length}-${pagesLabel}.pdf`;
 			} else {
-				const render = async (number: number) => ({
-					name: `bulkdoku-${unit}-${String(number).padStart(String(count).length, '0')}.${format}`,
-					blob:
-						format === 'svg'
-							? new Blob([createPageSvg(result.book, number - 1)], {
-									type: 'image/svg+xml;charset=utf-8'
-								})
-							: await createPagePng(result.book, number - 1)
-				});
+				const render = async (number: number) => {
+					failureStep = 'render_export';
+					const file = {
+						name: `bulkdoku-${unit}-${String(number).padStart(String(count).length, '0')}.${format}`,
+						blob:
+							format === 'svg'
+								? new Blob([createPageSvg(result.book, number - 1)], {
+										type: 'image/svg+xml;charset=utf-8'
+									})
+								: await createPagePng(result.book, number - 1)
+					};
+					failureStep = 'package_export';
+					return file;
+				};
 				if (pages.length === 1) {
 					const file = await render(pages[0]);
 					output = file.blob;
 					filename = file.name;
 				} else {
+					failureStep = 'package_export';
 					output = await createZip(pages, render);
 					filename = `bulkdoku-${pages.length}-${pagesLabel}-${format}.zip`;
 				}
 			}
+			failureStep = 'start_download';
 			const blobUrl = URL.createObjectURL(output);
 			const link = document.createElement('a');
 			link.href = blobUrl;
@@ -2285,7 +2305,7 @@
 			void starPrompt.show();
 		} catch (cause) {
 			console.error(cause);
-			reportFailure('export');
+			reportFailure(failureStep, cause, format);
 			toast.error(t(m.could_not_prepare_the_selected_pages));
 		}
 	}
@@ -3940,7 +3960,7 @@
 						<div>
 							<p id="about-error-reports" class="font-medium">Error reports</p>
 							<p id="about-error-reports-description" class="text-xs text-muted-foreground">
-								Sends the operation type and app version when something fails.
+								Sends the app build, what failed, and limited diagnostic details.
 							</p>
 						</div>
 						<Switch
