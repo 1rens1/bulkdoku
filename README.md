@@ -146,5 +146,5 @@ window to see the first-run card again. With the dev DSN configured and error
 reports enabled, run `setTimeout(() => { throw new Error('Sentry smoke test'); }, 0)`
 in the browser console to send a generic browser failure to the dev project.
 
-Before deployment, update the [privacy policy](static/privacy.html) with the
+Before deployment, update the [privacy policy](src/routes/privacy/+page.svelte) with the
 project’s actual Sentry retention settings and a privacy contact.
