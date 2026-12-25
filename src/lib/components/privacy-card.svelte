@@ -9,6 +9,7 @@
 	import X from '@lucide/svelte/icons/x';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
+	import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
 	import Info from '@lucide/svelte/icons/info';
 	import type { PrivacyChoices } from '#lib/telemetry.js';
 
@@ -38,6 +39,11 @@
 		{t(m.privacy_notice_description)}
 		{t(m.privacy_change_in)}
 		<span class="inline-flex items-center gap-1">
+			<span class="hidden items-center gap-1 not-md:inline-flex">
+				<EllipsisVertical class="size-3 shrink-0" aria-hidden="true" />
+				{t(m.privacy_menu)}
+				<ArrowRight class="size-3 shrink-0" aria-hidden="true" />
+			</span>
 			<Info class="size-3 shrink-0" aria-hidden="true" />
 			{t(m.about)}
 			<ArrowRight class="size-3 shrink-0" aria-hidden="true" />
