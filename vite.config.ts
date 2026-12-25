@@ -3,6 +3,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vitest/config';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
+import { sentryVitePlugin } from '@sentry/vite-plugin';
 import { execSync } from 'node:child_process';
 import packageJson from './package.json' with { type: 'json' };
 
@@ -45,6 +46,23 @@ const commitUrl =
 	/^[^/]+\/[^/]+$/.test(githubSlug) && commitHash !== 'unknown'
 		? `https://github.com/${githubSlug}/commit/${commitHash}`
 		: '';
+const sentryBuildPlugin =
+	process.env.SENTRY_AUTH_TOKEN && process.env.SENTRY_ORG && process.env.SENTRY_PROJECT
+		? sentryVitePlugin({
+				org: process.env.SENTRY_ORG,
+				project: process.env.SENTRY_PROJECT,
+				release: {
+					name: commitHash,
+					inject: false,
+					setCommits: { auto: true, ignoreMissing: true, ignoreEmpty: true },
+					deploy: false
+				},
+				sourcemaps: {
+					assets: './.svelte-kit/output/client/**',
+					delete: true
+				}
+			})
+		: undefined;
 
 export default defineConfig(({ command }) => ({
 	define: {
@@ -71,7 +89,8 @@ export default defineConfig(({ command }) => ({
 			},
 			adapter: adapter(),
 			serviceWorker: { register: command === 'build' }
-		})
+		}),
+		...(command === 'build' && sentryBuildPlugin ? [sentryBuildPlugin] : [])
 	],
 	test: {
 		expect: { requireAssertions: true },
