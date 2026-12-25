@@ -3960,13 +3960,6 @@
 					Privacy policy <ArrowUpRight class="size-3" aria-hidden="true" />
 				</a>
 			{/snippet}
-			{@render aboutDisclosure(
-				'about-privacy',
-				'Privacy',
-				aboutPrivacyOpen,
-				() => (aboutPrivacyOpen = !aboutPrivacyOpen),
-				privacyContent
-			)}
 
 			{#snippet licensingContent()}
 				<p class="text-muted-foreground">{t(m.license_notice)}</p>
@@ -3996,13 +3989,27 @@
 					</li>
 				</ul>
 			{/snippet}
-			{@render aboutDisclosure(
-				'about-licensing',
-				t(m.legal_and_attribution),
-				aboutLicensingOpen,
-				() => (aboutLicensingOpen = !aboutLicensingOpen),
-				licensingContent
-			)}
+			<div
+				class={[
+					'grid transition-[gap] duration-200 ease-out motion-reduce:transition-none',
+					aboutPrivacyOpen || aboutLicensingOpen ? 'gap-6' : 'gap-2'
+				]}
+			>
+				{@render aboutDisclosure(
+					'about-privacy',
+					'Privacy',
+					aboutPrivacyOpen,
+					() => (aboutPrivacyOpen = !aboutPrivacyOpen),
+					privacyContent
+				)}
+				{@render aboutDisclosure(
+					'about-licensing',
+					t(m.legal_and_attribution),
+					aboutLicensingOpen,
+					() => (aboutLicensingOpen = !aboutLicensingOpen),
+					licensingContent
+				)}
+			</div>
 
 			<div class="flex flex-wrap items-center gap-x-5 gap-y-1">
 				<Button
