@@ -68,6 +68,7 @@
 						{...props}
 						variant="ghost"
 						size="icon-sm"
+						class="size-7"
 						aria-label={t(m.generation_workers_info_label)}
 						aria-describedby={infoOpen ? 'worker-settings-info' : undefined}
 						onclick={() => (infoOpen = true)}
