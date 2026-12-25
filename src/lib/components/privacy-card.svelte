@@ -74,7 +74,7 @@
 			<Button size="sm" variant="outline" onclick={() => onsave({ errors: false })}>
 				{t(m.privacy_disable_all)}
 			</Button>
-			<Button size="sm" onclick={() => onsave({ errors })}>Okay</Button>
+			<Button size="sm" onclick={() => onsave({ errors })}>{t(m.privacy_okay)}</Button>
 		</div>
 	</div>
 </section>
