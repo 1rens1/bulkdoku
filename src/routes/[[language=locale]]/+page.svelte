@@ -148,6 +148,8 @@
 	import { getLanguage } from '#lib/i18n/locale.svelte.js';
 
 	import { DIFFICULTIES, DIFFICULTY_LEVELS } from '#lib/sudoku/presets.js';
+	import WorkerSettings from '#lib/components/worker-settings.svelte';
+	import { getWorkerLimits } from '#lib/sudoku/worker-limits.js';
 	import type { Difficulty } from '#lib/sudoku/types.js';
 	import { localePath } from '#lib/i18n/routing.js';
 	import github from '@iconify-icons/mdi/github';
@@ -258,6 +260,8 @@
 	}
 
 	let clearAppDataOpen = $state(false);
+	let workerCount = $state(0);
+	let workerLimits = $state(getWorkerLimits(0));
 	let liftPageLimit = $state(false);
 	let verboseGeneration = $state(false);
 	let generationLogMinimized = $state(false);
@@ -777,6 +781,19 @@
 			window.dispatchEvent(new Event('bulkdoku-debug-enabled'));
 		};
 		window.addEventListener('keydown', handleDebugShortcut);
+		workerLimits = getWorkerLimits();
+		try {
+			const savedWorkers = Number(localStorage.getItem('bulkdoku-worker-count'));
+			if (
+				Number.isInteger(savedWorkers) &&
+				savedWorkers >= 1 &&
+				savedWorkers <= workerLimits.manual
+			) {
+				workerCount = savedWorkers;
+			}
+		} catch {
+			// The setting still works when storage is unavailable.
+		}
 		settings = readSettings();
 		syncCustomDimensionInputs();
 		refreshPreview();
@@ -1643,6 +1660,7 @@
 		persistSettings();
 		const requested = $state.snapshot(settings);
 		const requestedSeed = seed;
+		const requestedWorkers = workerCount || undefined;
 		const requestedPrintLocale =
 			requested.layout?.printLanguage === 'app' || !requested.layout?.printLanguage
 				? language.locale
@@ -1735,6 +1753,7 @@
 					},
 					{
 						signal: controller.signal,
+						workerCount: requestedWorkers,
 						onProgress: (value) => {
 							latestProgress = value;
 							const fraction = value.completed / value.total;
@@ -3341,6 +3360,19 @@
 										</InputGroup.Addon>
 									</InputGroup.Root>
 								</Field.Field>
+								<WorkerSettings
+									value={workerCount}
+									limits={workerLimits}
+									disabled={isGenerating}
+									onChange={(value) => {
+										workerCount = value;
+										try {
+											localStorage.setItem('bulkdoku-worker-count', String(value));
+										} catch {
+											// The setting still works when storage is unavailable.
+										}
+									}}
+								/>
 							{/snippet}
 						</PageLayoutSettings>
 					{:else}

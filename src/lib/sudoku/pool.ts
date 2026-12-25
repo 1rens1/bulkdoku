@@ -1,3 +1,4 @@
+import { getWorkerLimits, MAX_WORKER_COUNT } from './worker-limits';
 import { DiagnosticError } from '../diagnostic-error';
 import { exhausted, generateAttempt, validPuzzle, validateOptions } from './generator';
 import { jobSeed } from './rng';
@@ -149,10 +150,8 @@ export async function generateBulk(
 	const controller = new AbortController();
 	const abort = () => controller.abort();
 	signal?.addEventListener('abort', abort, { once: true });
-	const cores = globalThis.navigator?.hardwareConcurrency || 2;
-	const workers = startWorkers(
-		Math.min(workerCount ?? Math.min(12, Math.max(1, cores - 1)), settings.count)
-	);
+	const { auto } = getWorkerLimits();
+	const workers = startWorkers(Math.min(workerCount ?? auto, MAX_WORKER_COUNT, settings.count));
 	const local = workers.length ? undefined : { deadline: 0 };
 	const results: Puzzle[] = [];
 	const seen = new Set<string>();
