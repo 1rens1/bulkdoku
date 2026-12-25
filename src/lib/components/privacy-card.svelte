@@ -5,7 +5,6 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import PrivacyProviderIcons from './privacy-provider-icons.svelte';
 	import { Switch } from '#lib/components/ui/switch/index.js';
-	import { untrack } from 'svelte';
 	import X from '@lucide/svelte/icons/x';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
@@ -16,9 +15,15 @@
 	const language = getLanguage();
 	const { t } = language;
 
-	let { choices, onsave }: { choices: PrivacyChoices; onsave: (value: PrivacyChoices) => void } =
-		$props();
-	let errors = $state(untrack(() => choices.errors));
+	let {
+		choices,
+		onchange,
+		onclose
+	}: {
+		choices: PrivacyChoices;
+		onchange: (value: PrivacyChoices) => void;
+		onclose: () => void;
+	} = $props();
 </script>
 
 <section
@@ -29,8 +34,8 @@
 		size="icon-sm"
 		variant="ghost"
 		class="absolute top-4 right-4"
-		aria-label={t(m.privacy_close_save)}
-		onclick={() => onsave({ errors })}
+		aria-label={t(m.close)}
+		onclick={onclose}
 	>
 		<X />
 	</Button>
@@ -57,7 +62,11 @@
 				{t(m.error_reports_description)}
 			</p>
 		</div>
-		<Switch bind:checked={errors} aria-label={t(m.error_reports)} />
+		<Switch
+			checked={choices.errors}
+			onCheckedChange={(errors: boolean) => onchange({ errors })}
+			aria-label={t(m.error_reports)}
+		/>
 	</div>
 	<div class="mt-3 flex flex-wrap items-center justify-between gap-2">
 		<a
@@ -71,10 +80,7 @@
 		</a>
 		<div class="ml-auto flex flex-wrap items-center justify-end gap-2">
 			<PrivacyProviderIcons />
-			<Button size="sm" variant="outline" onclick={() => onsave({ errors: false })}>
-				{t(m.privacy_disable_all)}
-			</Button>
-			<Button size="sm" onclick={() => onsave({ errors })}>{t(m.privacy_okay)}</Button>
+			<Button size="sm" onclick={onclose}>{t(m.privacy_okay)}</Button>
 		</div>
 	</div>
 </section>

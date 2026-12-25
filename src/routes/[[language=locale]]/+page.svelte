@@ -7,6 +7,7 @@
 	import {
 		applyPrivacyChoices,
 		defaultPrivacyChoices,
+		privacyStorageKey,
 		readPrivacyChoices,
 		reportFailure,
 		type FailureStep,
@@ -18,16 +19,24 @@
 
 	onMount(() => {
 		if (!telemetryAvailable) return;
-		const saved = readPrivacyChoices();
-		privacyChoices = saved ?? { ...defaultPrivacyChoices };
-		applyPrivacyChoices(privacyChoices);
-		privacyOpen = !saved;
+		function syncPrivacy() {
+			const saved = readPrivacyChoices();
+			privacyChoices = saved ?? { ...defaultPrivacyChoices };
+			applyPrivacyChoices(privacyChoices);
+			privacyOpen = !saved;
+		}
+		syncPrivacy();
+		const onStorage = (event: StorageEvent) => {
+			if (event.key === privacyStorageKey || event.key === null) syncPrivacy();
+		};
+		window.addEventListener('storage', onStorage);
 		const reportError = (event: ErrorEvent) => reportFailure('window_error', event.error);
 		const reportRejection = (event: PromiseRejectionEvent) =>
 			reportFailure('unhandled_rejection', event.reason);
 		window.addEventListener('error', reportError);
 		window.addEventListener('unhandledrejection', reportRejection);
 		return () => {
+			window.removeEventListener('storage', onStorage);
 			window.removeEventListener('error', reportError);
 			window.removeEventListener('unhandledrejection', reportRejection);
 		};
@@ -36,6 +45,10 @@
 	function savePrivacy(value: typeof privacyChoices) {
 		privacyChoices = value;
 		applyPrivacyChoices(value, true);
+	}
+
+	function dismissPrivacy() {
+		savePrivacy(readPrivacyChoices() ?? privacyChoices);
 		privacyOpen = false;
 	}
 
@@ -4144,7 +4157,7 @@
 		<GenerationLog bind:minimized={generationLogMinimized} entries={generationLogEntries} />
 	{/if}
 	{#if privacyOpen}
-		<PrivacyCard choices={privacyChoices} onsave={savePrivacy} />
+		<PrivacyCard choices={privacyChoices} onchange={savePrivacy} onclose={dismissPrivacy} />
 	{/if}
 </div>
 

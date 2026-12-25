@@ -7,7 +7,9 @@ const dsn = (dev ? import.meta.env.VITE_SENTRY_DEV_DSN : import.meta.env.VITE_SE
 const environment = dev ? 'development' : 'production';
 
 export type PrivacyChoices = { errors: boolean };
-const storageKey = dev ? 'bulkdoku:telemetry:v2:development' : 'bulkdoku:telemetry:v2';
+export const privacyStorageKey = dev
+	? 'bulkdoku:telemetry:v2:development'
+	: 'bulkdoku:telemetry:v2';
 export const telemetryAvailable =
 	Boolean(dsn) || (dev && import.meta.env.VITE_PRIVACY_PREVIEW === 'true');
 export const defaultPrivacyChoices: PrivacyChoices = { errors: true };
@@ -42,7 +44,7 @@ type ExportFormat = 'pdf' | 'svg' | 'png';
 
 export function readPrivacyChoices(): PrivacyChoices | undefined {
 	try {
-		const value: unknown = JSON.parse(localStorage.getItem(storageKey) ?? 'null');
+		const value: unknown = JSON.parse(localStorage.getItem(privacyStorageKey) ?? 'null');
 		if (
 			value &&
 			typeof value === 'object' &&
@@ -60,7 +62,7 @@ export function applyPrivacyChoices(value: PrivacyChoices, save = false) {
 	choices = { ...value };
 	if (save) {
 		try {
-			localStorage.setItem(storageKey, JSON.stringify(choices));
+			localStorage.setItem(privacyStorageKey, JSON.stringify(choices));
 		} catch {
 			// The preference still applies for this page.
 		}
@@ -127,6 +129,7 @@ function init(sentry: typeof import('@sentry/browser')) {
 					pending.delete(id);
 					if (
 						!choices.errors ||
+						readPrivacyChoices()?.errors === false ||
 						revision !== privacyRevision ||
 						items.length !== 1 ||
 						items[0][0].type !== 'event'
@@ -154,6 +157,7 @@ function init(sentry: typeof import('@sentry/browser')) {
 }
 
 export function reportFailure(step: FailureStep, error: unknown, format?: ExportFormat) {
+	if (!import.meta.env.DEV && !import.meta.env.VITE_SENTRY_DSN) return;
 	if (!dsn || !choices.errors || reported.size >= maxReportsPerPage) return;
 	const revision = privacyRevision;
 	loading ??= import('@sentry/browser').catch((error: unknown) => {
