@@ -3903,7 +3903,7 @@
 				toggle: () => void,
 				content: Snippet
 			)}
-				<section class="text-sm">
+				<section class="group/disclosure-item text-sm">
 					<button
 						type="button"
 						class="group/disclosure flex w-full cursor-pointer items-center gap-1.5 rounded-sm text-left font-medium"
@@ -3926,7 +3926,7 @@
 						]}
 					>
 						<div class="min-h-0 overflow-hidden">
-							<div class="space-y-3 pt-2">
+							<div class="space-y-3 pt-2 group-not-last/disclosure-item:pb-4">
 								{@render content()}
 							</div>
 						</div>
@@ -3989,12 +3989,7 @@
 					</li>
 				</ul>
 			{/snippet}
-			<div
-				class={[
-					'grid transition-[gap] duration-200 ease-out motion-reduce:transition-none',
-					aboutPrivacyOpen || aboutLicensingOpen ? 'gap-6' : 'gap-2'
-				]}
-			>
+			<div class="grid gap-2">
 				{@render aboutDisclosure(
 					'about-privacy',
 					'Privacy',
