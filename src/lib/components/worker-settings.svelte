@@ -25,6 +25,7 @@
 	} = $props();
 
 	const { t } = getLanguage();
+	let workerInput = $state<HTMLInputElement | null>(null);
 	let draft = $state<string | null>(null);
 	let open = $state(false);
 	let infoOpen = $state(false);
@@ -43,6 +44,7 @@
 	let aboveAuto = $derived(value > limits.auto);
 
 	function commitInput(input: HTMLInputElement) {
+		open = false;
 		if (draft === null) return;
 		const typed = input.value.trim();
 		const next = /^\d+$/.test(typed)
@@ -97,15 +99,17 @@
 		{items}
 		bind:open
 		allowDeselect={false}
-		value={String(value)}
+		value={value === 0 ? '' : String(value)}
 		inputValue={draft ?? (value === 0 ? '' : String(value))}
 		onValueChange={(selected) => {
 			draft = null;
 			onChange(Number(selected));
+			if (selected === '0') workerInput?.blur();
 		}}
 	>
 		<InputGroup.Root id="generation-workers-field" class="h-11.5 rounded-md not-md:h-12">
 			<Combobox.Input
+				bind:ref={workerInput}
 				id="generation-workers"
 				inputmode="numeric"
 				placeholder={autoLabel}
@@ -120,7 +124,6 @@
 					if (event.key === 'Enter' && !event.isComposing && suggestions.length === 0) {
 						event.preventDefault();
 						commitInput(event.currentTarget);
-						open = false;
 					}
 				}}
 				onblur={(event) => commitInput(event.currentTarget)}
