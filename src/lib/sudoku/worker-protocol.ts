@@ -18,4 +18,10 @@ export interface IndexedPuzzle extends Puzzle {
 
 export type WorkerResponse =
 	| { type: 'result'; runId: string; results: IndexedPuzzle[] }
-	| { type: 'error'; runId: string; message: string; exhausted: boolean };
+	| {
+			type: 'error';
+			runId: string;
+			message: string;
+			exhausted: boolean;
+			code?: 'wasm_init_failed';
+	  };

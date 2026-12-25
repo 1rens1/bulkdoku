@@ -20,7 +20,7 @@
 		"format": "prettier --write .",
 		"test:unit": "vitest",
 		"test": "vitest --run",
-		"test:browser": "bun run build && bun scripts/browser-sudoku.ts",
+		"test:browser": "export VITE_SENTRY_DSN=https://1234567890abcdef@telemetry.invalid/1 && bun run build && bun scripts/browser-sudoku.ts",
 		"benchmark:sudoku": "bun scripts/benchmark-sudoku.ts",
 		"build:sudoku-wasm": "zig build-exe src/lib/sudoku/wasm/engine.zig -target wasm32-freestanding -mcpu=baseline -O ReleaseFast -fstrip -fno-entry -rdynamic --stack 32768 -femit-bin=src/lib/sudoku/wasm/engine.wasm"
 	},
@@ -70,7 +70,9 @@
 		"@fontsource/ibm-plex-mono": "^5.3.2",
 		"@fontsource/source-serif-4": "^5.3.2",
 		"@iconify-icons/mdi": "^2.0.0",
+		"@iconify-icons/simple-icons": "^2.0.14",
 		"@number-flow/svelte": "^0.4.2",
+		"@sentry/browser": "^11.29.0",
 		"fflate": "^0.8.4",
 		"fontkit": "^3.1.1"
 	},

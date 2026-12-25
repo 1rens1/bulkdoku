@@ -55,10 +55,11 @@
 							target="_blank"
 							rel="noreferrer"
 							title={__COMMIT_HASH__}
-							class="font-mono text-foreground underline underline-offset-2"
+							class="font-mono text-foreground"
 						>
-							{__COMMIT_HASH__.slice(0, 7)}
-							<ArrowUpRight class="inline size-3.5" aria-hidden="true" />
+							<span class="underline underline-offset-2">
+								{__COMMIT_HASH__.slice(0, 7)}
+							</span><ArrowUpRight class="inline size-3.5" aria-hidden="true" />
 						</a>
 						<!-- eslint-enable svelte/no-navigation-without-resolve -->
 					{:else}

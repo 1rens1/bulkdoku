@@ -1,4 +1,57 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
+	import { privacyPolicyPath } from '#lib/i18n/routing.js';
+	import { Switch } from '#lib/components/ui/switch/index.js';
+	import PrivacyCard from '#lib/components/privacy-card.svelte';
+	import PrivacyProviderIcons from '#lib/components/privacy-provider-icons.svelte';
+	import {
+		applyPrivacyChoices,
+		defaultPrivacyChoices,
+		privacyStorageKey,
+		readPrivacyChoices,
+		reportFailure,
+		type FailureStep,
+		telemetryAvailable
+	} from '#lib/telemetry.js';
+
+	let privacyOpen = $state(false);
+	let privacyChoices = $state({ ...defaultPrivacyChoices });
+
+	onMount(() => {
+		if (!telemetryAvailable) return;
+		function syncPrivacy() {
+			const saved = readPrivacyChoices();
+			privacyChoices = saved ?? { ...defaultPrivacyChoices };
+			applyPrivacyChoices(privacyChoices);
+			privacyOpen = !saved;
+		}
+		syncPrivacy();
+		const onStorage = (event: StorageEvent) => {
+			if (event.key === privacyStorageKey || event.key === null) syncPrivacy();
+		};
+		window.addEventListener('storage', onStorage);
+		const reportError = (event: ErrorEvent) => reportFailure('window_error', event.error);
+		const reportRejection = (event: PromiseRejectionEvent) =>
+			reportFailure('unhandled_rejection', event.reason);
+		window.addEventListener('error', reportError);
+		window.addEventListener('unhandledrejection', reportRejection);
+		return () => {
+			window.removeEventListener('storage', onStorage);
+			window.removeEventListener('error', reportError);
+			window.removeEventListener('unhandledrejection', reportRejection);
+		};
+	});
+
+	function savePrivacy(value: typeof privacyChoices) {
+		privacyChoices = value;
+		applyPrivacyChoices(value, true);
+	}
+
+	function dismissPrivacy() {
+		savePrivacy(readPrivacyChoices() ?? privacyChoices);
+		privacyOpen = false;
+	}
+
 	/* eslint-disable @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access */
 	import { createPuzzleBook, paginatePuzzles, previewPuzzles } from '#lib/bulkdoku/book.js';
 	import type { CoverArtwork, DetailArtwork, DigitFont } from '#lib/bulkdoku/glyphs.js';
@@ -180,7 +233,28 @@
 	let settingsReady = $state(false);
 	let debugDialogOpen = $state(false);
 	let appInfoOpen = $state(false);
+	let aboutPrivacyOpen = $state(false);
+	let aboutLicensingOpen = $state(false);
 	let thirdPartyNoticesOpen = $state(false);
+	type ThirdPartyNotices = typeof import('#lib/legal/third-party-notices.js').thirdPartyNotices;
+	let thirdPartyNotices = $state.raw<ThirdPartyNotices>();
+	let thirdPartyNoticesLoading = $state(false);
+
+	async function openThirdPartyNotices() {
+		if (thirdPartyNoticesLoading) return;
+		if (!thirdPartyNotices) {
+			thirdPartyNoticesLoading = true;
+			try {
+				({ thirdPartyNotices } = await import('#lib/legal/third-party-notices.js'));
+			} catch {
+				// The dialog links to the upstream notices if the local chunk fails to load.
+			} finally {
+				thirdPartyNoticesLoading = false;
+			}
+		}
+		if (appInfoOpen) thirdPartyNoticesOpen = true;
+	}
+
 	let clearAppDataOpen = $state(false);
 	let liftPageLimit = $state(false);
 	let verboseGeneration = $state(false);
@@ -767,6 +841,7 @@
 			.catch((error: unknown) => {
 				if (mounted) {
 					console.error(error);
+					reportFailure('read_document', error);
 					toast.error(t(m.could_not_load_your_last_document));
 				}
 			})
@@ -1595,6 +1670,7 @@
 		puzzlesPerSec = 0;
 		etaSeconds = null;
 		stage = 'preparing';
+		let failureStep: FailureStep = 'prepare_artwork';
 		try {
 			const style = requested.layout ?? DEFAULT_PAGE_SETTINGS;
 			logGeneration('Preparing fonts and cover artwork');
@@ -1604,6 +1680,7 @@
 				prepareCoverArtwork(style),
 				prepareDetailArtwork(style, difficultyLabel, now)
 			]);
+			failureStep = 'plan_layout';
 			const plan = planPage(requested, difficultyLabel, detailArtwork);
 			if (plan.problem) throw new RangeError('The selected layout does not fit.');
 			total = requested.pageCount * plan.puzzleCount;
@@ -1616,6 +1693,7 @@
 			logGeneration('Artwork preparation complete');
 			if (controller.signal.aborted) return;
 			let book;
+			failureStep = 'build_book';
 			if (emptyClues) {
 				logGeneration('Skipping Sudoku generation for empty clues');
 				book = paginatePuzzles(requested, previewPuzzles(total, 0), difficultyLabel, detailArtwork);
@@ -1624,11 +1702,13 @@
 				book = paginatePuzzles(requested, reusable, difficultyLabel, detailArtwork);
 			} else {
 				logGeneration('Loading Sudoku generator');
+				failureStep = 'load_generator';
 				const { generateBulk } = await loadGenerator();
 				if (controller.signal.aborted) return;
 				stage = 'generating';
 				logGeneration('Puzzle generation started');
 				let nextLoggedProgress = 0.1;
+				failureStep = 'generate_puzzles';
 				const puzzles = await generateBulk(
 					{
 						count: total,
@@ -1651,6 +1731,7 @@
 						}
 					}
 				);
+				failureStep = 'build_book';
 				book = createPuzzleBook(requested, puzzles, difficultyLabel, detailArtwork);
 				logGeneration('Puzzle generation complete');
 			}
@@ -1665,10 +1746,12 @@
 			pdfProgressDelay = window.setTimeout(() => (stage = 'pdf'), PROGRESS_STATUS_DELAY_MS);
 			await new Promise((resolve) => window.setTimeout(resolve, 0));
 			if (controller.signal.aborted) return;
+			failureStep = 'assemble_pdf';
 			const pdf = await createPdf(book, (completedCount, totalCount) => {
 				controller.signal.throwIfAborted();
 				pdfProgress = { completed: completedCount, total: totalCount };
 			});
+			failureStep = 'finish_generation';
 			logGeneration('PDF assembly complete');
 			window.clearTimeout(pdfProgressDelay);
 			if (controller.signal.aborted) return;
@@ -1678,6 +1761,7 @@
 				(error: unknown) => {
 					if (!controller.signal.aborted) {
 						console.error(error);
+						reportFailure('write_document', error);
 						toast.error(t(m.could_not_save_your_last_document));
 					}
 				}
@@ -1698,6 +1782,7 @@
 			logGeneration(`Run failed: ${cause instanceof Error ? cause.message : String(cause)}`);
 			if (!controller.signal.aborted) {
 				console.error(cause);
+				reportFailure(failureStep, cause);
 				toast.error(t(m.could_not_generate_the_document));
 			}
 		} finally {
@@ -2183,11 +2268,13 @@
 			toast.error(t(m.generate_again_for_new_layout));
 			return;
 		}
+		let failureStep: FailureStep = 'prepare_export';
 		try {
 			let output: Blob;
 			let filename: string;
 			const unit = completedPlan.booklet ? 'sheet-side' : 'page';
 			const pagesLabel = pages.length === 1 ? unit : unit + 's';
+			failureStep = 'render_export';
 			if (format === 'pdf') {
 				output = whole
 					? result.pdf
@@ -2198,24 +2285,31 @@
 						);
 				filename = `bulkdoku-${pages.length}-${pagesLabel}.pdf`;
 			} else {
-				const render = async (number: number) => ({
-					name: `bulkdoku-${unit}-${String(number).padStart(String(count).length, '0')}.${format}`,
-					blob:
-						format === 'svg'
-							? new Blob([createPageSvg(result.book, number - 1)], {
-									type: 'image/svg+xml;charset=utf-8'
-								})
-							: await createPagePng(result.book, number - 1)
-				});
+				const render = async (number: number) => {
+					failureStep = 'render_export';
+					const file = {
+						name: `bulkdoku-${unit}-${String(number).padStart(String(count).length, '0')}.${format}`,
+						blob:
+							format === 'svg'
+								? new Blob([createPageSvg(result.book, number - 1)], {
+										type: 'image/svg+xml;charset=utf-8'
+									})
+								: await createPagePng(result.book, number - 1)
+					};
+					failureStep = 'package_export';
+					return file;
+				};
 				if (pages.length === 1) {
 					const file = await render(pages[0]);
 					output = file.blob;
 					filename = file.name;
 				} else {
+					failureStep = 'package_export';
 					output = await createZip(pages, render);
 					filename = `bulkdoku-${pages.length}-${pagesLabel}-${format}.zip`;
 				}
 			}
+			failureStep = 'start_download';
 			const blobUrl = URL.createObjectURL(output);
 			const link = document.createElement('a');
 			link.href = blobUrl;
@@ -2225,6 +2319,7 @@
 			void starPrompt.show();
 		} catch (cause) {
 			console.error(cause);
+			reportFailure(failureStep, cause, format);
 			toast.error(t(m.could_not_prepare_the_selected_pages));
 		}
 	}
@@ -2625,14 +2720,14 @@
 								{...props}
 								variant="ghost"
 								size="icon-sm"
-								aria-label="About bulkdoku"
+								aria-label={t(m.about_bulkdoku)}
 								onclick={() => (appInfoOpen = true)}
 							>
 								<Info class="size-4" aria-hidden="true" />
 							</Button>
 						{/snippet}
 					</Tooltip.Trigger>
-					<Tooltip.Content>About</Tooltip.Content>
+					<Tooltip.Content>{t(m.about)}</Tooltip.Content>
 				</Tooltip.Root>
 				<Tooltip.Root>
 					<Tooltip.Trigger>
@@ -3797,13 +3892,14 @@
 		</Dialog.Content>
 	</Dialog.Root>
 	<Dialog.Root bind:open={appInfoOpen}>
-		<Dialog.Content>
+		<Dialog.Content id="about-dialog">
 			<Dialog.Header>
 				<Dialog.Title>{t(m.about)}</Dialog.Title>
 				<Dialog.Description>
 					{t(m.about_description)}
 				</Dialog.Description>
 			</Dialog.Header>
+
 			<div>
 				<p class="text-muted-foreground">
 					{t(m.version_label)}
@@ -3834,34 +3930,119 @@
 				</p>
 			</div>
 
-			<section class="space-y-2 border-t pt-3 text-sm">
-				<h3 class="font-medium">{t(m.legal_and_attribution)}</h3>
-				<p class="text-muted-foreground">{t(m.license_notice)}</p>
-				<ul class="space-y-1 text-muted-foreground">
-					<li>
+			<div class="grid gap-2">
+				{#snippet aboutDisclosure(
+					id: string,
+					label: string,
+					expanded: boolean,
+					toggle: () => void,
+					content: Snippet
+				)}
+					<section class="group/disclosure-item text-sm">
+						<button
+							type="button"
+							class="group/disclosure flex w-full cursor-pointer items-center gap-1.5 rounded-sm text-left font-medium"
+							aria-expanded={expanded}
+							aria-controls={id}
+							onclick={toggle}
+						>
+							{label}
+							<ChevronRight
+								class="size-4 text-muted-foreground transition-transform group-aria-expanded/disclosure:rotate-90 motion-reduce:transition-none"
+								aria-hidden="true"
+							/>
+						</button>
+						<div
+							{id}
+							inert={!expanded}
+							class={[
+								'grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none',
+								expanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+							]}
+						>
+							<div class="min-h-0 overflow-hidden">
+								<div class="space-y-3 pt-2 group-not-last/disclosure-item:pb-4">
+									{@render content()}
+								</div>
+							</div>
+						</div>
+					</section>
+				{/snippet}
+
+				{#snippet privacyContent()}
+					{#if telemetryAvailable}
+						<div class="flex items-center justify-between gap-4 rounded-lg bg-muted p-3">
+							<div>
+								<p id="about-error-reports" class="font-medium">{t(m.error_reports)}</p>
+								<p id="about-error-reports-description" class="text-xs text-muted-foreground">
+									{t(m.error_reports_description)}
+								</p>
+							</div>
+							<Switch
+								checked={privacyChoices.errors}
+								onCheckedChange={(errors) => savePrivacy({ errors })}
+								aria-labelledby="about-error-reports"
+								aria-describedby="about-error-reports-description"
+							/>
+						</div>
+					{/if}
+					<div class="flex items-center justify-between gap-2">
 						<a
-							class="underline underline-offset-4 hover:text-foreground"
-							href="https://github.com/1rens1/bulkdoku/blob/main/LICENSE"
+							href={privacyPolicyPath()}
 							target="_blank"
-							rel="noreferrer"
+							rel="noopener"
+							class="inline-flex items-center gap-1 text-muted-foreground underline underline-offset-4 hover:text-foreground"
 						>
-							{t(m.project_license)}
+							{t(m.privacy_policy)}
+							<ArrowUpRight class="size-3" aria-hidden="true" />
 						</a>
-					</li>
-					<li>
-						<a
-							href="#third-party-notices"
-							class="underline underline-offset-4 hover:text-foreground"
-							onclick={(event) => {
-								event.preventDefault();
-								thirdPartyNoticesOpen = true;
-							}}
-						>
-							{t(m.third_party_notices)}
-						</a>
-					</li>
-				</ul>
-			</section>
+						<PrivacyProviderIcons portalTarget="#about-dialog" />
+					</div>
+				{/snippet}
+
+				{#snippet licensingContent()}
+					<p class="text-muted-foreground">{t(m.license_notice)}</p>
+					<ul class="space-y-1 text-muted-foreground">
+						<li>
+							<a
+								class="underline underline-offset-4 hover:text-foreground"
+								href="https://github.com/1rens1/bulkdoku/blob/main/LICENSE"
+								target="_blank"
+								rel="noreferrer"
+							>
+								{t(m.project_license)}
+							</a>
+						</li>
+						<li>
+							<a
+								href="#third-party-notices"
+								aria-busy={thirdPartyNoticesLoading}
+								class="underline underline-offset-4 hover:text-foreground"
+								onclick={(event) => {
+									event.preventDefault();
+									void openThirdPartyNotices();
+								}}
+							>
+								{t(m.third_party_notices)}
+							</a>
+						</li>
+					</ul>
+				{/snippet}
+				{@render aboutDisclosure(
+					'about-privacy',
+					t(m.privacy),
+					aboutPrivacyOpen,
+					() => (aboutPrivacyOpen = !aboutPrivacyOpen),
+					privacyContent
+				)}
+				{@render aboutDisclosure(
+					'about-licensing',
+					t(m.legal_and_attribution),
+					aboutLicensingOpen,
+					() => (aboutLicensingOpen = !aboutLicensingOpen),
+					licensingContent
+				)}
+			</div>
 
 			<div class="flex flex-wrap items-center gap-x-5 gap-y-1">
 				<Button
@@ -3918,9 +4099,7 @@
 			<Dialog.Header>
 				<Dialog.Title>{t(m.third_party_notices)}</Dialog.Title>
 			</Dialog.Header>
-			{#await import('#lib/legal/third-party-notices.js')}
-				<p role="status">{t(m.third_party_notices)}</p>
-			{:then { thirdPartyNotices }}
+			{#if thirdPartyNotices}
 				<Accordion.Root type="multiple" class="max-h-[min(65dvh,34rem)] overflow-y-auto">
 					{#each thirdPartyNotices as notice (notice.name)}
 						<Accordion.Item value={notice.name}>
@@ -3946,7 +4125,7 @@
 						</Accordion.Item>
 					{/each}
 				</Accordion.Root>
-			{:catch}
+			{:else}
 				<a
 					href="https://github.com/1rens1/bulkdoku/tree/main/src/lib/legal"
 					target="_blank"
@@ -3954,7 +4133,7 @@
 				>
 					{t(m.third_party_notices)}
 				</a>
-			{/await}
+			{/if}
 		</Dialog.Content>
 	</Dialog.Root>
 	<Dialog.Root bind:open={clearAppDataOpen}>
@@ -3976,6 +4155,9 @@
 	<DebugSettingsDialog bind:open={debugDialogOpen} bind:liftPageLimit bind:verboseGeneration />
 	{#if verboseGeneration}
 		<GenerationLog bind:minimized={generationLogMinimized} entries={generationLogEntries} />
+	{/if}
+	{#if privacyOpen}
+		<PrivacyCard choices={privacyChoices} onchange={savePrivacy} onclose={dismissPrivacy} />
 	{/if}
 </div>
 

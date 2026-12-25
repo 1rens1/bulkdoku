@@ -25,7 +25,10 @@
 
 	let { children }: LayoutProps = $props();
 
-	const language = provideLanguage(() => page.params.language ?? baseLocale);
+	const isPrivacyPolicy = $derived(page.route.id === '/privacy');
+	const language = provideLanguage(() =>
+		isPrivacyPolicy ? baseLocale : (page.params.language ?? baseLocale)
+	);
 	const { t } = language;
 	let isMac = $state(
 		typeof document !== 'undefined' && document.documentElement.dataset.platformMac === 'true'
@@ -252,17 +255,23 @@
 
 	const seo = $derived({
 		...page.data.seo,
-		title: page.data.seo?.title ?? t(m.site_title),
-		description: page.data.seo?.description ?? t(m.site_description),
+		title: isPrivacyPolicy
+			? `${t(m.privacy_policy)} · bulkdoku`
+			: (page.data.seo?.title ?? t(m.site_title)),
+		description: isPrivacyPolicy
+			? 'How bulkdoku handles local data, error reports, and website analytics.'
+			: (page.data.seo?.description ?? t(m.site_description)),
 		path: page.url.pathname
 	});
 </script>
 
 <svelte:head>
 	<meta name="bulkdoku-release" content={version} />
-	{#each locales as locale (locale)}
-		<link rel="alternate" hreflang={locale} href={new URL(localePath(locale), site.url).href} />
-	{/each}
+	{#if !isPrivacyPolicy}
+		{#each locales as locale (locale)}
+			<link rel="alternate" hreflang={locale} href={new URL(localePath(locale), site.url).href} />
+		{/each}
+	{/if}
 </svelte:head>
 
 <ModeWatcher lightClassNames={['light']} />

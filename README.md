@@ -122,3 +122,33 @@ For Cloudflare Pages, use `main` as the production branch, `bun run build` as th
 ## License
 
 [GNU AGPL-3.0-only](./LICENSE). Third-party notices are available in the app under **About**.
+
+### Website analytics and error reports
+
+Enable Cloudflare Web Analytics for the Pages project in the Cloudflare dashboard.
+It measures site visits and page performance; the app does not send feature usage
+events.
+
+Create a JavaScript project on Sentry and set its public DSN as `VITE_SENTRY_DSN`
+in the Cloudflare Pages production build environment, then rebuild. Leave preview
+builds without a DSN. Enable Sentry’s IP address scrubbing. Error reports are on by
+default when Sentry is configured, and users can turn them off in the first-run
+notice or **About → Privacy**.
+
+For local development, set `VITE_SENTRY_DEV_DSN` in `.env.development.local` to
+the public DSN of a separate Sentry project, then restart `bun run dev`. The dev
+server only uses the dev DSN, labels reports `development`, and saves privacy
+choices separately. Production builds only use `VITE_SENTRY_DSN`.
+
+To preview the privacy card without sending reports, leave the dev DSN empty and
+set `VITE_PRIVACY_PREVIEW=true` in `.env.development.local`. Use a private browser
+window to see the first-run card again. With the dev DSN configured and error
+reports enabled, run `setTimeout(() => { throw new Error('Sentry smoke test'); }, 0)`
+in the browser console to send a `window_error` report to the dev project. The
+smoke-test text stays in the browser. Reports use fixed operation, step, and reason
+labels. Unexpected production errors can also include up to three locations in
+loaded bulkdoku JavaScript assets. Use the release and compiled asset coordinates
+to match the failure to the deployed build.
+
+Keep the [privacy policy](src/routes/privacy/+page.svelte) in sync with Sentry’s
+error retention period and the project contact.

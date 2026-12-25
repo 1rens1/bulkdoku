@@ -2,12 +2,14 @@ import ofl from './licenses/ofl.txt?raw';
 import mit from './licenses/mit.txt?raw';
 import isc from './licenses/isc.txt?raw';
 import apache from './licenses/apache.txt?raw';
+import cc0 from './licenses/cc0.txt?raw';
 
 const licenses = {
 	'OFL-1.1': ofl,
 	MIT: mit,
 	ISC: isc,
-	'Apache-2.0': apache
+	'Apache-2.0': apache,
+	'CC0-1.0': cc0
 } as const;
 
 type LicenseId = keyof typeof licenses;
@@ -55,6 +57,13 @@ const entries: Notice[] = [
 		source: 'https://github.com/HatScripts/circle-flags/blob/gh-pages/LICENSE'
 	},
 	{
+		name: '@iconify-icons/simple-icons',
+		version: '2.0.14',
+		license: 'CC0-1.0',
+		copyright: 'Simple Icons contributors',
+		source: 'https://github.com/simple-icons/simple-icons/blob/develop/LICENSE.md'
+	},
+	{
 		name: '@iconify/svelte',
 		version: '5.2.5',
 		license: 'MIT',
@@ -65,6 +74,12 @@ const entries: Notice[] = [
 		version: '0.4.2',
 		license: 'MIT',
 		copyright: 'Copyright (c) 2024 Maxwell Barvian'
+	},
+	{
+		name: '@sentry/browser',
+		version: '11.29.0',
+		license: 'MIT',
+		copyright: 'Copyright (c) 2019 Functional Software, Inc. dba Sentry'
 	},
 	{
 		name: 'fflate',

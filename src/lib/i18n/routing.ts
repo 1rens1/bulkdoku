@@ -6,3 +6,7 @@ export function localePath(locale: Locale) {
 		? resolve('/[[language=locale]]', {})
 		: `${resolve('/[[language=locale]]', { language: locale })}/`;
 }
+
+export function privacyPolicyPath() {
+	return resolve('/privacy');
+}

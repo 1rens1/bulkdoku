@@ -1,3 +1,4 @@
+import { DiagnosticError } from '../diagnostic-error';
 import { SIZE } from './board';
 import binaryUrl from './wasm/engine.wasm?url&inline';
 
@@ -32,9 +33,13 @@ function initializeEngine() {
 			solution: new Uint8Array(buffer, exports.solution_ptr(), SIZE)
 		};
 	} catch (cause) {
-		throw new Error('Could not initialize the Sudoku engine. Check that WebAssembly is allowed.', {
-			cause
-		});
+		throw new DiagnosticError(
+			'wasm_init_failed',
+			'Could not initialize the Sudoku engine. Check that WebAssembly is allowed.',
+			{
+				cause
+			}
+		);
 	}
 }
 

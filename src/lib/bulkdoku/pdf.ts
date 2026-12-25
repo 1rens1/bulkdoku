@@ -1,3 +1,4 @@
+import { DiagnosticError } from '../diagnostic-error';
 import { strToU8, zlibSync } from 'fflate';
 import type { PathCommand } from './glyphs';
 import { digitGlyphs, drawPage } from './page-drawing';
@@ -47,7 +48,7 @@ function pdfText(value: string): string {
 function labelStencil(value: string): Stream {
 	const canvas = document.createElement('canvas');
 	const context = canvas.getContext('2d');
-	if (!context) throw new Error('Could not prepare PDF text.');
+	if (!context) throw new DiagnosticError('canvas_unavailable', 'Could not prepare PDF text.');
 	const font = '160px Helvetica, Arial, sans-serif';
 	context.font = font;
 	const natural = context.measureText(value).width;
