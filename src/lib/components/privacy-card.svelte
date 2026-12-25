@@ -41,8 +41,7 @@
 		<div>
 			<p class="font-medium">Error reports</p>
 			<p class="text-xs text-muted-foreground">
-				Sends the app build, what failed, and details such as a diagnostic code, export format, or
-				where the error occurred in the app.
+				Sends the app build and limited details about what failed.
 			</p>
 		</div>
 		<Switch bind:checked={errors} aria-label="Error reports" />
