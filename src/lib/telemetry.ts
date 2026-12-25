@@ -177,14 +177,14 @@ export function reportFailure(step: FailureStep, error: unknown, format?: Export
 
 			const event: SentryErrorEvent = {
 				type: undefined,
-				message: `Bulkdoku failure: ${step} (${reason})`,
+				message: `bulkdoku failure: ${step} (${reason})`,
 				level: 'error',
 				tags,
 				fingerprint
 			};
 			if (frames.length)
 				event.exception = {
-					values: [{ type: 'BulkdokuError', value: step, stacktrace: { frames } }]
+					values: [{ type: 'bulkdokuError', value: step, stacktrace: { frames } }]
 				};
 
 			init(sentry);

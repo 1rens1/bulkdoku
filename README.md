@@ -147,7 +147,7 @@ reports enabled, run `setTimeout(() => { throw new Error('Sentry smoke test'); }
 in the browser console to send a `window_error` report to the dev project. The
 smoke-test text stays in the browser. Reports use fixed operation, step, and reason
 labels. Unexpected production errors can also include up to three locations in
-loaded Bulkdoku JavaScript assets. Use the release and compiled asset coordinates
+loaded bulkdoku JavaScript assets. Use the release and compiled asset coordinates
 to match the failure to the deployed build.
 
 Before deployment, update the [privacy policy](src/routes/privacy/+page.svelte) with the

@@ -9,7 +9,7 @@
 	<div
 		class="mx-auto flex min-h-14 max-w-3xl items-center justify-between gap-4 px-5 sm:min-h-18 sm:px-8"
 	>
-		<a href={resolve('/')} aria-label="Bulkdoku home" class="rounded-sm">
+		<a href={resolve('/')} aria-label="bulkdoku home" class="rounded-sm">
 			<Logotype class="h-5 sm:h-7" />
 		</a>
 		<ThemeToggle />
@@ -25,7 +25,7 @@
 				Your puzzles and settings
 			</h2>
 			<p>
-				Bulkdoku generates puzzles and prepares exports in your browser. Your documents, imported
+				bulkdoku generates puzzles and prepares exports in your browser. Your documents, imported
 				files, and saved profiles are stored locally when applicable.
 			</p>
 		</section>
@@ -44,18 +44,18 @@
 					<ArrowRight class="size-3.5 shrink-0" aria-hidden="true" />
 					Privacy
 				</strong>. Your choice is stored in this browser and applies to future activity. All app
-				features are available with error reporting off. When it is off, Bulkdoku stops sending
+				features are available with error reporting off. When it is off, bulkdoku stops sending
 				reports and discards reports waiting to be sent.
 			</p>
-			<p class="rounded-xl border border-border bg-muted/50 p-4">
-				<strong>Error reports.</strong> When a technical failure occurs, Bulkdoku sends the app build,
-				environment, report ID and time, and fixed labels describing what failed. A report can include
-				a diagnostic code, the export format for an export failure, or a few locations in Bulkdoku’s compiled
-				code for an unexpected error. Reports exclude raw error messages and stacks, page URLs, puzzle
-				contents, documents, filenames, and interaction history.
-			</p>
+			<h3 class="font-semibold text-foreground">What error reports include</h3>
+			<ul class="list-disc space-y-1 ps-5">
+				<li>The app build, environment, report ID, and report time.</li>
+				<li>The operation and step that failed, plus a diagnostic code when available.</li>
+				<li>The export format when an export fails.</li>
+				<li>Up to three locations in bulkdoku’s compiled code for an unexpected error.</li>
+			</ul>
 			<p>
-				We use these reports to improve Bulkdoku. Sentry processes them on our behalf. Bulkdoku does
+				We use these reports to improve bulkdoku. Sentry processes them on our behalf. bulkdoku does
 				not assign a persistent user ID. Sentry receives network information when your browser
 				connects and can attach temporary diagnostic identifiers to telemetry. See <a
 					class="font-semibold text-foreground underline decoration-border underline-offset-4 hover:decoration-current"

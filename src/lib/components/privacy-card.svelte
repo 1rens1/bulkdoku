@@ -27,9 +27,9 @@
 	>
 		<X />
 	</Button>
-	<h2 id="privacy-title" class="pr-8 text-lg font-semibold">Help improve Bulkdoku</h2>
+	<h2 id="privacy-title" class="pr-8 text-lg font-semibold">Help improve bulkdoku</h2>
 	<p class="mt-1 text-muted-foreground">
-		Any data you choose to share helps us fix and improve Bulkdoku. We don’t use it for anything
+		Any data you choose to share helps us fix and improve bulkdoku. We don’t use it for anything
 		else. You can change this anytime in <span class="inline-flex items-center gap-1">
 			<Info class="size-3 shrink-0" aria-hidden="true" />
 			About
@@ -41,8 +41,8 @@
 		<div>
 			<p class="font-medium">Error reports</p>
 			<p class="text-xs text-muted-foreground">
-				Sends the app build, what failed, and limited diagnostic details. No documents, filenames,
-				or raw error messages.
+				Sends the app build, what failed, and details such as a diagnostic code, export format, or
+				where the error occurred in the app.
 			</p>
 		</div>
 		<Switch bind:checked={errors} aria-label="Error reports" />
