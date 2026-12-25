@@ -3879,7 +3879,7 @@
 		</Dialog.Content>
 	</Dialog.Root>
 	<Dialog.Root bind:open={appInfoOpen}>
-		<Dialog.Content>
+		<Dialog.Content id="about-dialog">
 			<Dialog.Header>
 				<Dialog.Title>{t(m.about)}</Dialog.Title>
 				<Dialog.Description>
@@ -3981,7 +3981,7 @@
 					>
 						Privacy policy <ArrowUpRight class="size-3" aria-hidden="true" />
 					</a>
-					<PrivacyProviderIcons />
+					<PrivacyProviderIcons portalTarget="#about-dialog" />
 				</div>
 			{/snippet}
 

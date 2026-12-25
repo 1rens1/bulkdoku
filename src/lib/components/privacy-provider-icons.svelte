@@ -4,6 +4,8 @@
 	import cloudflare from '@iconify-icons/simple-icons/cloudflare';
 	import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
 
+	let { portalTarget }: { portalTarget?: string } = $props();
+
 	const providers = [
 		{ icon: sentry, label: 'Error diagnostics by Sentry' },
 		{ icon: cloudflare, label: 'Web analytics by Cloudflare' }
@@ -20,7 +22,9 @@
 			>
 				<Icon {icon} class="size-4" aria-hidden="true" />
 			</Tooltip.Trigger>
-			<Tooltip.Content sideOffset={6} class="z-60">{label}</Tooltip.Content>
+			<Tooltip.Content sideOffset={6} class="z-60" portalProps={{ to: portalTarget }}>
+				{label}
+			</Tooltip.Content>
 		</Tooltip.Root>
 	{/each}
 </div>
