@@ -4143,11 +4143,10 @@
 	{#if verboseGeneration}
 		<GenerationLog bind:minimized={generationLogMinimized} entries={generationLogEntries} />
 	{/if}
+	{#if privacyOpen}
+		<PrivacyCard choices={privacyChoices} onsave={savePrivacy} />
+	{/if}
 </div>
-
-{#if privacyOpen}
-	<PrivacyCard choices={privacyChoices} onsave={savePrivacy} />
-{/if}
 
 <style>
 	:global(.custom-dimension-input) {
