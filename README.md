@@ -150,5 +150,5 @@ labels. Unexpected production errors can also include up to three locations in
 loaded bulkdoku JavaScript assets. Use the release and compiled asset coordinates
 to match the failure to the deployed build.
 
-Before deployment, update the [privacy policy](src/routes/privacy/+page.svelte) with the
-project’s actual Sentry retention settings and a privacy contact.
+Keep the [privacy policy](src/routes/privacy/+page.svelte) in sync with Sentry’s
+error retention period and the project contact.

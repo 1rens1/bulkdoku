@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { localePath } from '#lib/i18n/routing.js';
+	import { resolve } from '$app/paths';
 	import Logotype from '#lib/components/brand/logotype.svelte';
 	import ThemeToggle from '#lib/components/theme-toggle.svelte';
 	import { ArrowRight, Bug, ChartNoAxesColumn, Info, Laptop } from '@lucide/svelte';
@@ -9,7 +9,7 @@
 	<div
 		class="mx-auto flex min-h-14 max-w-3xl items-center justify-between gap-4 px-5 sm:min-h-18 sm:px-8"
 	>
-		<a href={localePath('en')} aria-label="bulkdoku home" class="rounded-sm">
+		<a href={resolve('/[[language=locale]]', {})} aria-label="bulkdoku home" class="rounded-sm">
 			<Logotype class="h-5 sm:h-7" />
 		</a>
 		<ThemeToggle />
@@ -60,9 +60,10 @@
 				<li>Up to three locations in bulkdoku’s compiled code for an unexpected error.</li>
 			</ul>
 			<p>
-				We use these reports to improve bulkdoku. Sentry processes them on our behalf. bulkdoku does
-				not assign a persistent user ID. Sentry receives network information when your browser
-				connects and can attach temporary diagnostic identifiers to telemetry. See <a
+				We use these reports to improve bulkdoku. Sentry processes them on our behalf and retains
+				error events for up to 90 days. bulkdoku does not assign a persistent user ID. Sentry
+				receives network information when your browser connects and can attach temporary diagnostic
+				identifiers to telemetry. See <a
 					class="font-semibold text-foreground underline decoration-border underline-offset-4 hover:decoration-current"
 					href="https://sentry.io/privacy/"
 				>
@@ -93,4 +94,12 @@
 			</p>
 		</section>
 	</div>
+	<p class="mt-6 border-t border-border pt-6">
+		For privacy questions, contact <a
+			class="font-semibold underline underline-offset-4"
+			href="https://github.com/1rens1"
+		>
+			rens on GitHub
+		</a>.
+	</p>
 </main>

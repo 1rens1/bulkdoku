@@ -3,12 +3,12 @@ import { immutable } from '$app/manifest';
 import { asset } from '$app/paths';
 import { self } from '$app/service-worker';
 import { baseLocale, locales } from '#lib/i18n/generated/runtime.js';
-import { localePath } from '#lib/i18n/routing.js';
+import { localePath, privacyPolicyPath } from '#lib/i18n/routing.js';
 
 const cachePrefix = 'bulkdoku-release-';
 const cacheName = cachePrefix + version;
 const home = localePath(baseLocale);
-const documents = new Set(locales.map(localePath));
+const documents = new Set([...locales.map(localePath), privacyPolicyPath()]);
 const immutablePrefix = `${home}_app/immutable/`;
 const requiredFiles = [
 	...immutable.map(({ path }) => `${home}${path}`),

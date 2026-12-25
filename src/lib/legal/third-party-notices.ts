@@ -76,6 +76,12 @@ const entries: Notice[] = [
 		copyright: 'Copyright (c) 2024 Maxwell Barvian'
 	},
 	{
+		name: '@sentry/browser',
+		version: '11.29.0',
+		license: 'MIT',
+		copyright: 'Copyright (c) 2019 Functional Software, Inc. dba Sentry'
+	},
+	{
 		name: 'fflate',
 		version: '0.8.4',
 		license: 'MIT',
