@@ -4,8 +4,8 @@
 	import { Switch } from '#lib/components/ui/switch/index.js';
 	import { untrack } from 'svelte';
 	import X from '@lucide/svelte/icons/x';
-	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
+	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 	import Info from '@lucide/svelte/icons/info';
 	import type { PrivacyChoices } from '#lib/telemetry.js';
 
@@ -34,7 +34,7 @@
 			<Info class="size-3 shrink-0" aria-hidden="true" />
 			About
 			<ArrowRight class="size-3 shrink-0" aria-hidden="true" />
-			Privacy settings
+			Privacy
 		</span>.
 	</p>
 	<div class="mt-4 flex items-center justify-between gap-4 rounded-lg bg-muted px-3 py-3">
@@ -52,9 +52,10 @@
 			href={resolve('/privacy/')}
 			target="_blank"
 			rel="noopener"
-			class="text-xs underline underline-offset-4"
+			class="text-muted-foreground underline underline-offset-4 hover:text-foreground"
 		>
-			Privacy policy <ArrowUpRight class="inline size-3 align-middle" aria-hidden="true" />
+			Privacy policy
+			<ArrowUpRight class="inline size-3.5 align-middle" aria-hidden="true" />
 		</a>
 		<div class="flex shrink-0 gap-2">
 			<Button size="sm" variant="outline" onclick={() => onsave({ errors: false })}>

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
+	import { Switch } from '#lib/components/ui/switch/index.js';
 	import PrivacyCard from '#lib/components/privacy-card.svelte';
 	import {
 		applyPrivacyChoices,
@@ -213,6 +215,7 @@
 	let settingsReady = $state(false);
 	let debugDialogOpen = $state(false);
 	let appInfoOpen = $state(false);
+	let aboutPrivacyOpen = $state(false);
 	let thirdPartyNoticesOpen = $state(false);
 	let clearAppDataOpen = $state(false);
 	let liftPageLimit = $state(false);
@@ -3841,17 +3844,6 @@
 					{t(m.about_description)}
 				</Dialog.Description>
 			</Dialog.Header>
-			{#if telemetryAvailable}
-				<Button
-					variant="outline"
-					onclick={() => {
-						appInfoOpen = false;
-						privacyOpen = true;
-					}}
-				>
-					Privacy settings
-				</Button>
-			{/if}
 
 			<div>
 				<p class="text-muted-foreground">
@@ -3883,7 +3875,60 @@
 				</p>
 			</div>
 
-			<section class="space-y-2 border-t pt-3 text-sm">
+			<section class="text-sm">
+				<button
+					type="button"
+					class="group/privacy flex w-full cursor-pointer items-center gap-1.5 rounded-sm text-left font-medium"
+					aria-expanded={aboutPrivacyOpen}
+					aria-controls="about-privacy"
+					onclick={() => (aboutPrivacyOpen = !aboutPrivacyOpen)}
+				>
+					Privacy
+					<ChevronRight
+						class="size-4 text-muted-foreground transition-transform group-aria-expanded/privacy:rotate-90 motion-reduce:transition-none"
+						aria-hidden="true"
+					/>
+				</button>
+				<div
+					id="about-privacy"
+					inert={!aboutPrivacyOpen}
+					class={[
+						'grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none',
+						aboutPrivacyOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+					]}
+				>
+					<div class="min-h-0 overflow-hidden">
+						<div class="space-y-3 pt-2">
+							{#if telemetryAvailable}
+								<div class="flex items-center justify-between gap-4 rounded-lg bg-muted p-3">
+									<div>
+										<p id="about-error-reports" class="font-medium">Error reports</p>
+										<p id="about-error-reports-description" class="text-xs text-muted-foreground">
+											Sends the operation type and app version when something fails.
+										</p>
+									</div>
+									<Switch
+										checked={privacyChoices.errors}
+										onCheckedChange={(errors) => savePrivacy({ errors })}
+										aria-labelledby="about-error-reports"
+										aria-describedby="about-error-reports-description"
+									/>
+								</div>
+							{/if}
+							<a
+								href={resolve('/privacy/')}
+								target="_blank"
+								rel="noopener"
+								class="inline-flex items-center gap-1 text-muted-foreground underline underline-offset-4 hover:text-foreground"
+							>
+								Privacy policy <ArrowUpRight class="size-3" aria-hidden="true" />
+							</a>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<section class="space-y-2 text-sm">
 				<h3 class="font-medium">{t(m.legal_and_attribution)}</h3>
 				<p class="text-muted-foreground">{t(m.license_notice)}</p>
 				<ul class="space-y-1 text-muted-foreground">

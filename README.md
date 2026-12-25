@@ -133,7 +133,7 @@ Create a JavaScript project on Sentry and set its public DSN as `VITE_SENTRY_DSN
 in the Cloudflare Pages production build environment, then rebuild. Leave preview
 builds without a DSN. Enable Sentry’s IP address scrubbing. Error reports are on by
 default when Sentry is configured, and users can turn them off in the first-run
-notice or **About → Privacy settings**.
+notice or **About → Privacy**.
 
 For local development, set `VITE_SENTRY_DEV_DSN` in `.env.development.local` to
 the public DSN of a separate Sentry project, then restart `bun run dev`. The dev

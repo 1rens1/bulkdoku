@@ -42,7 +42,7 @@
 					<Info class="size-3.5 shrink-0" aria-hidden="true" />
 					About
 					<ArrowRight class="size-3.5 shrink-0" aria-hidden="true" />
-					Privacy settings
+					Privacy
 				</strong>. Your choice is stored in this browser and applies to future activity. All app
 				features are available with error reporting off.
 			</p>
