@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { resolve } from '$app/paths';
+	import { privacyPolicyPath } from '#lib/i18n/routing.js';
 	import { Switch } from '#lib/components/ui/switch/index.js';
 	import PrivacyCard from '#lib/components/privacy-card.svelte';
 	import PrivacyProviderIcons from '#lib/components/privacy-provider-icons.svelte';
@@ -2707,14 +2707,14 @@
 								{...props}
 								variant="ghost"
 								size="icon-sm"
-								aria-label="About bulkdoku"
+								aria-label={t(m.about_bulkdoku)}
 								onclick={() => (appInfoOpen = true)}
 							>
 								<Info class="size-4" aria-hidden="true" />
 							</Button>
 						{/snippet}
 					</Tooltip.Trigger>
-					<Tooltip.Content>About</Tooltip.Content>
+					<Tooltip.Content>{t(m.about)}</Tooltip.Content>
 				</Tooltip.Root>
 				<Tooltip.Root>
 					<Tooltip.Trigger>
@@ -3917,106 +3917,107 @@
 				</p>
 			</div>
 
-			{#snippet aboutDisclosure(
-				id: string,
-				label: string,
-				expanded: boolean,
-				toggle: () => void,
-				content: Snippet
-			)}
-				<section class="group/disclosure-item text-sm">
-					<button
-						type="button"
-						class="group/disclosure flex w-full cursor-pointer items-center gap-1.5 rounded-sm text-left font-medium"
-						aria-expanded={expanded}
-						aria-controls={id}
-						onclick={toggle}
-					>
-						{label}
-						<ChevronRight
-							class="size-4 text-muted-foreground transition-transform group-aria-expanded/disclosure:rotate-90 motion-reduce:transition-none"
-							aria-hidden="true"
-						/>
-					</button>
-					<div
-						{id}
-						inert={!expanded}
-						class={[
-							'grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none',
-							expanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
-						]}
-					>
-						<div class="min-h-0 overflow-hidden">
-							<div class="space-y-3 pt-2 group-not-last/disclosure-item:pb-4">
-								{@render content()}
+			<div class="grid gap-2">
+				{#snippet aboutDisclosure(
+					id: string,
+					label: string,
+					expanded: boolean,
+					toggle: () => void,
+					content: Snippet
+				)}
+					<section class="group/disclosure-item text-sm">
+						<button
+							type="button"
+							class="group/disclosure flex w-full cursor-pointer items-center gap-1.5 rounded-sm text-left font-medium"
+							aria-expanded={expanded}
+							aria-controls={id}
+							onclick={toggle}
+						>
+							{label}
+							<ChevronRight
+								class="size-4 text-muted-foreground transition-transform group-aria-expanded/disclosure:rotate-90 motion-reduce:transition-none"
+								aria-hidden="true"
+							/>
+						</button>
+						<div
+							{id}
+							inert={!expanded}
+							class={[
+								'grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none',
+								expanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+							]}
+						>
+							<div class="min-h-0 overflow-hidden">
+								<div class="space-y-3 pt-2 group-not-last/disclosure-item:pb-4">
+									{@render content()}
+								</div>
 							</div>
 						</div>
-					</div>
-				</section>
-			{/snippet}
+					</section>
+				{/snippet}
 
-			{#snippet privacyContent()}
-				{#if telemetryAvailable}
-					<div class="flex items-center justify-between gap-4 rounded-lg bg-muted p-3">
-						<div>
-							<p id="about-error-reports" class="font-medium">Error reports</p>
-							<p id="about-error-reports-description" class="text-xs text-muted-foreground">
-								Sends the app build, what failed, and limited diagnostic details.
-							</p>
+				{#snippet privacyContent()}
+					{#if telemetryAvailable}
+						<div class="flex items-center justify-between gap-4 rounded-lg bg-muted p-3">
+							<div>
+								<p id="about-error-reports" class="font-medium">{t(m.error_reports)}</p>
+								<p id="about-error-reports-description" class="text-xs text-muted-foreground">
+									{t(m.error_reports_description)}
+								</p>
+							</div>
+							<Switch
+								checked={privacyChoices.errors}
+								onCheckedChange={(errors) => savePrivacy({ errors })}
+								aria-labelledby="about-error-reports"
+								aria-describedby="about-error-reports-description"
+							/>
 						</div>
-						<Switch
-							checked={privacyChoices.errors}
-							onCheckedChange={(errors) => savePrivacy({ errors })}
-							aria-labelledby="about-error-reports"
-							aria-describedby="about-error-reports-description"
-						/>
-					</div>
-				{/if}
-				<div class="flex items-center justify-between gap-2">
-					<a
-						href={resolve('/privacy')}
-						target="_blank"
-						rel="noopener"
-						class="inline-flex items-center gap-1 text-muted-foreground underline underline-offset-4 hover:text-foreground"
-					>
-						Privacy policy <ArrowUpRight class="size-3" aria-hidden="true" />
-					</a>
-					<PrivacyProviderIcons portalTarget="#about-dialog" />
-				</div>
-			{/snippet}
-
-			{#snippet licensingContent()}
-				<p class="text-muted-foreground">{t(m.license_notice)}</p>
-				<ul class="space-y-1 text-muted-foreground">
-					<li>
+					{/if}
+					<div class="flex items-center justify-between gap-2">
 						<a
-							class="underline underline-offset-4 hover:text-foreground"
-							href="https://github.com/1rens1/bulkdoku/blob/main/LICENSE"
+							href={privacyPolicyPath(language.locale)}
 							target="_blank"
-							rel="noreferrer"
+							rel="noopener"
+							class="inline-flex items-center gap-1 text-muted-foreground underline underline-offset-4 hover:text-foreground"
 						>
-							{t(m.project_license)}
+							{t(m.privacy_policy)}
+							<ArrowUpRight class="size-3" aria-hidden="true" />
 						</a>
-					</li>
-					<li>
-						<a
-							href="#third-party-notices"
-							aria-busy={thirdPartyNoticesLoading}
-							class="underline underline-offset-4 hover:text-foreground"
-							onclick={(event) => {
-								event.preventDefault();
-								void openThirdPartyNotices();
-							}}
-						>
-							{t(m.third_party_notices)}
-						</a>
-					</li>
-				</ul>
-			{/snippet}
-			<div class="grid gap-2">
+						<PrivacyProviderIcons portalTarget="#about-dialog" />
+					</div>
+				{/snippet}
+
+				{#snippet licensingContent()}
+					<p class="text-muted-foreground">{t(m.license_notice)}</p>
+					<ul class="space-y-1 text-muted-foreground">
+						<li>
+							<a
+								class="underline underline-offset-4 hover:text-foreground"
+								href="https://github.com/1rens1/bulkdoku/blob/main/LICENSE"
+								target="_blank"
+								rel="noreferrer"
+							>
+								{t(m.project_license)}
+							</a>
+						</li>
+						<li>
+							<a
+								href="#third-party-notices"
+								aria-busy={thirdPartyNoticesLoading}
+								class="underline underline-offset-4 hover:text-foreground"
+								onclick={(event) => {
+									event.preventDefault();
+									void openThirdPartyNotices();
+								}}
+							>
+								{t(m.third_party_notices)}
+							</a>
+						</li>
+					</ul>
+				{/snippet}
 				{@render aboutDisclosure(
 					'about-privacy',
-					'Privacy',
+					t(m.privacy),
 					aboutPrivacyOpen,
 					() => (aboutPrivacyOpen = !aboutPrivacyOpen),
 					privacyContent

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import * as m from '#lib/i18n/generated/messages.js';
+	import { getLanguage } from '#lib/i18n/locale.svelte.js';
 	import * as Tooltip from '#lib/components/ui/tooltip/index.js';
 	import sentry from '@iconify-icons/simple-icons/sentry';
 	import cloudflare from '@iconify-icons/simple-icons/cloudflare';
@@ -6,14 +8,16 @@
 
 	let { portalTarget }: { portalTarget?: string } = $props();
 
+	const { t } = getLanguage();
 	const providers = [
-		{ icon: sentry, label: 'Error diagnostics by Sentry' },
-		{ icon: cloudflare, label: 'Web analytics by Cloudflare' }
+		{ icon: sentry, message: m.privacy_sentry_tooltip },
+		{ icon: cloudflare, message: m.privacy_cloudflare_tooltip }
 	];
 </script>
 
 <div class="flex items-center">
-	{#each providers as { icon, label } (label)}
+	{#each providers as { icon, message } (message)}
+		{@const label = t(message)}
 		<Tooltip.Root>
 			<Tooltip.Trigger
 				type="button"

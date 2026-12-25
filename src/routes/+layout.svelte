@@ -1,6 +1,6 @@
 <script lang="ts">
 	import './layout.css';
-	import { baseLocale, locales } from '#lib/i18n/generated/runtime.js';
+	import { baseLocale, isLocale, locales, type Locale } from '#lib/i18n/generated/runtime.js';
 	import * as m from '#lib/i18n/generated/messages.js';
 	import { localePath } from '#lib/i18n/routing.js';
 	import { site } from '#lib/config/site.js';
@@ -25,7 +25,15 @@
 
 	let { children }: LayoutProps = $props();
 
-	const language = provideLanguage(() => page.params.language ?? baseLocale);
+	const isPrivacyPolicy = $derived(page.route.id === '/privacy');
+	let policyLocale = $state<Locale>(baseLocale);
+	$effect(() => {
+		const requested = isPrivacyPolicy ? page.url.searchParams.get('lang') : null;
+		policyLocale = isLocale(requested) ? requested : baseLocale;
+	});
+	const language = provideLanguage(() =>
+		isPrivacyPolicy ? policyLocale : (page.params.language ?? baseLocale)
+	);
 	const { t } = language;
 	let isMac = $state(
 		typeof document !== 'undefined' && document.documentElement.dataset.platformMac === 'true'
@@ -252,8 +260,12 @@
 
 	const seo = $derived({
 		...page.data.seo,
-		title: page.data.seo?.title ?? t(m.site_title),
-		description: page.data.seo?.description ?? t(m.site_description),
+		title: isPrivacyPolicy
+			? `${t(m.privacy_policy)} · bulkdoku`
+			: (page.data.seo?.title ?? t(m.site_title)),
+		description: isPrivacyPolicy
+			? t(m.privacy_policy_description)
+			: (page.data.seo?.description ?? t(m.site_description)),
 		path: page.url.pathname
 	});
 </script>

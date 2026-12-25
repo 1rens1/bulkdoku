@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
+	import * as m from '#lib/i18n/generated/messages.js';
+	import { getLanguage } from '#lib/i18n/locale.svelte.js';
+	import { privacyPolicyPath } from '#lib/i18n/routing.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import PrivacyProviderIcons from './privacy-provider-icons.svelte';
 	import { Switch } from '#lib/components/ui/switch/index.js';
@@ -9,6 +11,9 @@
 	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 	import Info from '@lucide/svelte/icons/info';
 	import type { PrivacyChoices } from '#lib/telemetry.js';
+
+	const language = getLanguage();
+	const { t } = language;
 
 	let { choices, onsave }: { choices: PrivacyChoices; onsave: (value: PrivacyChoices) => void } =
 		$props();
@@ -23,44 +28,45 @@
 		size="icon-sm"
 		variant="ghost"
 		class="absolute top-4 right-4"
-		aria-label="Close and save privacy choices"
+		aria-label={t(m.privacy_close_save)}
 		onclick={() => onsave({ errors })}
 	>
 		<X />
 	</Button>
-	<h2 id="privacy-title" class="pr-8 text-lg font-semibold">Help improve bulkdoku</h2>
+	<h2 id="privacy-title" class="pr-8 text-lg font-semibold">{t(m.privacy_notice_title)}</h2>
 	<p class="mt-1 text-muted-foreground">
-		Any data you choose to share helps us fix and improve bulkdoku. We don’t use it for anything
-		else. You can change this anytime in <span class="inline-flex items-center gap-1">
+		{t(m.privacy_notice_description)}
+		{t(m.privacy_change_in)}
+		<span class="inline-flex items-center gap-1">
 			<Info class="size-3 shrink-0" aria-hidden="true" />
-			About
+			{t(m.about)}
 			<ArrowRight class="size-3 shrink-0" aria-hidden="true" />
-			Privacy
+			{t(m.privacy)}
 		</span>.
 	</p>
 	<div class="mt-4 flex items-center justify-between gap-4 rounded-lg bg-muted px-3 py-3">
 		<div>
-			<p class="font-medium">Error reports</p>
+			<p class="font-medium">{t(m.error_reports)}</p>
 			<p class="text-xs text-muted-foreground">
-				Sends the app build and limited details about what failed.
+				{t(m.error_reports_description)}
 			</p>
 		</div>
-		<Switch bind:checked={errors} aria-label="Error reports" />
+		<Switch bind:checked={errors} aria-label={t(m.error_reports)} />
 	</div>
 	<div class="mt-3 flex flex-wrap items-center justify-between gap-2">
 		<a
-			href={resolve('/privacy')}
+			href={privacyPolicyPath(language.locale)}
 			target="_blank"
 			rel="noopener"
 			class="text-muted-foreground underline underline-offset-4 hover:text-foreground"
 		>
-			Privacy policy
+			{t(m.privacy_policy)}
 			<ArrowUpRight class="inline size-3.5 align-middle" aria-hidden="true" />
 		</a>
 		<div class="ml-auto flex flex-wrap items-center justify-end gap-2">
 			<PrivacyProviderIcons />
 			<Button size="sm" variant="outline" onclick={() => onsave({ errors: false })}>
-				Disable all
+				{t(m.privacy_disable_all)}
 			</Button>
 			<Button size="sm" onclick={() => onsave({ errors })}>Okay</Button>
 		</div>
