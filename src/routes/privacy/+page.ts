@@ -1,4 +1,4 @@
-export const trailingSlash = 'always';
+export const trailingSlash = 'never';
 
 export function load() {
 	return {

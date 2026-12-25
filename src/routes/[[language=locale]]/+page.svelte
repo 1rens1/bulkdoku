@@ -3972,7 +3972,7 @@
 					</div>
 				{/if}
 				<a
-					href={resolve('/privacy/')}
+					href={resolve('/privacy')}
 					target="_blank"
 					rel="noopener"
 					class="inline-flex items-center gap-1 text-muted-foreground underline underline-offset-4 hover:text-foreground"

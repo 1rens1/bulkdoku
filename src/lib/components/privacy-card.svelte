@@ -48,7 +48,7 @@
 	</div>
 	<div class="mt-3 flex items-center justify-between gap-2">
 		<a
-			href={resolve('/privacy/')}
+			href={resolve('/privacy')}
 			target="_blank"
 			rel="noopener"
 			class="text-muted-foreground underline underline-offset-4 hover:text-foreground"
