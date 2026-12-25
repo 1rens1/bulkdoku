@@ -135,5 +135,16 @@ builds without a DSN. Enable Sentry’s IP address scrubbing. Error reports are 
 default when Sentry is configured, and users can turn them off in the first-run
 notice or **About → Privacy settings**.
 
+For local development, set `VITE_SENTRY_DEV_DSN` in `.env.development.local` to
+the public DSN of a separate Sentry project, then restart `bun run dev`. The dev
+server only uses the dev DSN, labels reports `development`, and saves privacy
+choices separately. Production builds only use `VITE_SENTRY_DSN`.
+
+To preview the privacy card without sending reports, leave the dev DSN empty and
+set `VITE_PRIVACY_PREVIEW=true` in `.env.development.local`. Use a private browser
+window to see the first-run card again. With the dev DSN configured and error
+reports enabled, run `setTimeout(() => { throw new Error('Sentry smoke test'); }, 0)`
+in the browser console to send a generic browser failure to the dev project.
+
 Before deployment, update the [privacy policy](static/privacy.html) with the
 project’s actual Sentry retention settings and a privacy contact.

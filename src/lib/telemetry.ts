@@ -1,10 +1,12 @@
 import { dev } from '$app/env';
 
-const dsn: string | undefined = import.meta.env.VITE_SENTRY_DSN;
+const dsn = (dev ? import.meta.env.VITE_SENTRY_DEV_DSN : import.meta.env.VITE_SENTRY_DSN)?.trim();
+const environment = dev ? 'development' : 'production';
 
 export type PrivacyChoices = { errors: boolean };
-const storageKey = 'bulkdoku:telemetry:v2';
-export const telemetryAvailable = !dev && Boolean(dsn);
+const storageKey = dev ? 'bulkdoku:telemetry:v2:development' : 'bulkdoku:telemetry:v2';
+export const telemetryAvailable =
+	Boolean(dsn) || (dev && import.meta.env.VITE_PRIVACY_PREVIEW === 'true');
 export const defaultPrivacyChoices: PrivacyChoices = { errors: true };
 let choices: PrivacyChoices = { errors: true };
 let loading: Promise<typeof import('@sentry/browser')> | undefined;
@@ -33,6 +35,7 @@ function sdk() {
 	return (loading ??= import('@sentry/browser').then((sentry) => {
 		sentry.init({
 			dsn,
+			environment,
 			release: __COMMIT_HASH__,
 			defaultIntegrations: false,
 			sendClientReports: false,
@@ -42,6 +45,7 @@ function sdk() {
 							event_id: event.event_id,
 							timestamp: event.timestamp,
 							release: event.release,
+							environment,
 							platform: 'javascript',
 							message: event.message,
 							level: 'error'
@@ -53,7 +57,7 @@ function sdk() {
 }
 
 export function reportFailure(operation: 'generation' | 'export' | 'restore' | 'save' | 'browser') {
-	if (!telemetryAvailable || !choices.errors) return;
+	if (!dsn || !choices.errors) return;
 	void sdk()
 		.then((sentry) => {
 			if (choices.errors) sentry.captureMessage(`Bulkdoku failure: ${operation}`, 'error');
