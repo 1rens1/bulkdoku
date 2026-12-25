@@ -349,7 +349,7 @@
 	"privacy_change_in": "Vous pouvez modifier votre choix à tout moment dans",
 	"privacy_close_save": "Fermer et enregistrer les choix de confidentialité",
 	"error_reports": "Rapports d’erreur",
-	"error_reports_description": "Envoie la version compilée de l’application et quelques détails sur l’erreur.",
+	"error_reports_description": "Envoie des informations sur l’application et quelques détails sur l’erreur.",
 	"privacy_disable_all": "Tout désactiver",
 	"privacy_okay": "OK",
 	"privacy_sentry_tooltip": "Diagnostic des erreurs par Sentry",

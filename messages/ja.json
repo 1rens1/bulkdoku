@@ -349,7 +349,7 @@
 	"privacy_change_in": "設定はいつでも次の場所から変更できます",
 	"privacy_close_save": "プライバシー設定を保存して閉じる",
 	"error_reports": "エラーレポート",
-	"error_reports_description": "アプリのビルド情報と、エラーに関する最小限の詳細を送信します。",
+	"error_reports_description": "アプリ情報と、エラーに関する最小限の詳細を送信します。",
 	"privacy_disable_all": "すべて無効にする",
 	"privacy_okay": "OK",
 	"privacy_sentry_tooltip": "Sentry によるエラー診断",

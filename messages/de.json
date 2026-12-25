@@ -349,7 +349,7 @@
 	"privacy_change_in": "Du kannst deine Auswahl jederzeit hier ändern",
 	"privacy_close_save": "Schließen und Datenschutzauswahl speichern",
 	"error_reports": "Fehlerberichte",
-	"error_reports_description": "Sendet den App-Build und einige Angaben zum Fehler.",
+	"error_reports_description": "Sendet App-Informationen und einige Angaben zum Fehler.",
 	"privacy_disable_all": "Alles deaktivieren",
 	"privacy_okay": "Okay",
 	"privacy_sentry_tooltip": "Fehlerdiagnose durch Sentry",
