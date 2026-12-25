@@ -82,10 +82,10 @@
 					collisionPadding={16}
 					class="z-50 grid w-72 max-w-[calc(100vw-2rem)] origin-(--bits-link-preview-content-transform-origin) gap-2 rounded-xl bg-popover p-4 text-sm text-popover-foreground shadow-lg ring-1 ring-foreground/5 duration-150 dark:ring-foreground/10 motion-safe:data-open:animate-in motion-safe:data-open:fade-in-0 motion-safe:data-open:zoom-in-95 motion-safe:data-closed:animate-out motion-safe:data-closed:fade-out-0 motion-safe:data-closed:zoom-out-95"
 				>
+					<p>{t(m.generation_workers_info)}</p>
 					<p>{t(m.generation_workers_cores, { count: limits.reportedCores?.toString() ?? '—' })}</p>
 					<p>{t(m.generation_workers_auto_info, { count: limits.auto })}</p>
 					<p>{t(m.generation_workers_manual_info, { count: limits.manual })}</p>
-					<p>{t(m.generation_workers_info)}</p>
 				</LinkPreview.Content>
 			</LinkPreview.Portal>
 		</LinkPreview.Root>
