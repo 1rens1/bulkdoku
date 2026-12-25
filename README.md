@@ -139,15 +139,13 @@ The script uses headless Chromium 159.0.8154.6, seed 321, the built-in difficult
 | Hard       |     350 |       8 |     1.186 |       295 |                  80 |
 | Expert     |     350 |       8 |     0.308 |     1,135 |                  49 |
 
-The charts show Medium puzzle generation. Bars represent one worker, and the line represents eight workers.
-
 ```mermaid
 xychart-beta
     title "Medium puzzle generation throughput"
     x-axis "Puzzles in batch" ["35", "350", "3500"]
     y-axis "Puzzles per second" 0 --> 6000
-    bar [831, 1063, 1224]
-    line [1373, 3700, 5448]
+    bar "1 worker" [831, 1063, 1224]
+    line "8 workers" [1373, 3700, 5448]
 ```
 
 ```mermaid
@@ -155,8 +153,8 @@ xychart-beta
     title "Time to first Medium generation progress"
     x-axis "Puzzles in batch" ["35", "350", "3500"]
     y-axis "Milliseconds" 0 --> 20
-    bar [10, 10, 10]
-    line [13, 11, 15]
+    bar "1 worker" [10, 10, 10]
+    line "8 workers" [13, 11, 15]
 ```
 
 Eight workers generated the 3,500-puzzle Medium batch about 4.5 times as fast. At 35 puzzles, eight workers finished 17 ms sooner, while one worker reported the first progress callback 3 ms sooner. A progress callback can report a batch of puzzles.
