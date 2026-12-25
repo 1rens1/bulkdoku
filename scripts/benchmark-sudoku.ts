@@ -53,12 +53,15 @@ async function benchmarkConfigurations(page: Page, maxWorkers: number) {
 	const metrics = [];
 	for (const difficulty of ['Beginner', 'Medium'] as const) {
 		for (const symmetry of ['none', 'rotational'] as const) {
-			const workerCounts = [...new Set([1, maxWorkers])];
+			const workerCounts = [
+				...new Set([1, 2, 4, maxWorkers].filter((count) => count <= maxWorkers))
+			];
 			const elapsedByWorkers = new Map(workerCounts.map((workers) => [workers, 0]));
 			for (let trial = 0; trial < trials; trial++) {
 				let expected: string | undefined;
-				// Alternate pool order to balance timing differences from running first.
-				const order = trial % 2 === 0 ? workerCounts : workerCounts.toReversed();
+				// Rotate the starting pool so each worker count runs in every position.
+				const start = trial % workerCounts.length;
+				const order = [...workerCounts.slice(start), ...workerCounts.slice(0, start)];
 				for (const workers of order) {
 					const result = await measureBulk(page, puzzles, workers, difficulty, symmetry);
 					expected ??= result.hash;

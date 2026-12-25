@@ -35,22 +35,18 @@ Each run also tests 350 Medium boards with consecutive seeds starting at 321. Bu
 
 ### Puzzle settings
 
-Each configuration generated 35 puzzles per batch for 100 trials. Beginner uses singles-only solving. Both difficulties were tested with and without 180° rotational clue symmetry. The browser stays open across trials, and the two worker counts alternate order. Output matched across worker counts on every trial.
+Each configuration generated 35 puzzles per batch for 100 trials. Beginner uses singles-only solving. Both difficulties were tested with and without 180° rotational clue symmetry. The browser stays open across trials, and the starting worker count rotates across trials. Output matched across worker counts on every trial.
 
 ```sh
 bun run benchmark:sudoku --configurations
 ```
 
-| Difficulty | Singles only | Symmetry   | Workers | Mean total (ms) |
-| ---------- | ------------ | ---------- | ------: | --------------: |
-| Beginner   | Yes          | None       |       1 |            8.09 |
-| Beginner   | Yes          | None       |       8 |           13.84 |
-| Beginner   | Yes          | Rotational |       1 |            7.55 |
-| Beginner   | Yes          | Rotational |       8 |           13.09 |
-| Medium     | No           | None       |       1 |           41.01 |
-| Medium     | No           | None       |       8 |           19.59 |
-| Medium     | No           | Rotational |       1 |           41.96 |
-| Medium     | No           | Rotational |       8 |           19.98 |
+| Difficulty | Singles only | Symmetry   | 1 worker (ms) | 2 workers (ms) | 4 workers (ms) | 8 workers (ms) |
+| ---------- | ------------ | ---------- | ------------: | -------------: | -------------: | -------------: |
+| Beginner   | Yes          | None       |          8.44 |           7.62 |           9.01 |          14.29 |
+| Beginner   | Yes          | Rotational |          8.37 |           7.77 |           9.61 |          14.30 |
+| Medium     | No           | None       |         42.10 |          25.46 |          18.00 |          20.55 |
+| Medium     | No           | Rotational |         43.06 |          24.96 |          17.61 |          20.18 |
 
 ## Preview rendering
 
