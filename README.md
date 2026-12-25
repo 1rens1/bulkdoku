@@ -113,6 +113,59 @@ bun run test:browser
 
 The browser suite builds the static site and checks offline use, mobile layouts, generation, saved books and exports. Run `bun run benchmark:sudoku` to compare seeded generation across worker counts.
 
+## Sudoku benchmarks
+
+These are single-run measurements from revision `d69aa4b` on Fedora 45 x86-64 (Linux 7.3.10), an Intel Core Ultra 7 258V with eight logical CPUs, Bun 1.4.5, Node.js 26.14.0, and Playwright 1.65.2. Timings vary with hardware, browser, and system load.
+
+### Puzzle generation
+
+```sh
+bun install --frozen-lockfile
+bunx playwright-core install chromium
+bun run benchmark:sudoku
+```
+
+The script uses headless Chromium 159.0.8154.6, seed 321, the built-in difficulty presets, no clue symmetry, and a limit of 6,000 attempts per puzzle. Singles-only solving is disabled for all measured difficulties. The larger pool uses up to eight workers. For each Medium batch size, the script verifies that the puzzle and solution bytes match across pool sizes.
+
+| Difficulty | Puzzles | Workers | Total (s) | Puzzles/s | First progress (ms) |
+| ---------- | ------: | ------: | --------: | --------: | ------------------: |
+| Medium     |      35 |       1 |     0.042 |       831 |                  10 |
+| Medium     |      35 |       8 |     0.025 |     1,373 |                  13 |
+| Medium     |     350 |       1 |     0.329 |     1,063 |                  10 |
+| Medium     |     350 |       8 |     0.095 |     3,700 |                  11 |
+| Medium     |   3,500 |       1 |     2.859 |     1,224 |                  10 |
+| Medium     |   3,500 |       8 |     0.642 |     5,448 |                  15 |
+| Hard       |      35 |       1 |     0.546 |        64 |                  73 |
+| Hard       |     350 |       8 |     1.186 |       295 |                  80 |
+| Expert     |     350 |       8 |     0.308 |     1,135 |                  49 |
+
+![Medium generation throughput with one and eight workers at three batch sizes](./docs/assets/benchmark-sudoku-throughput.png)
+
+![Time to the first Medium generation progress callback with one and eight workers](./docs/assets/benchmark-sudoku-first-progress.png)
+
+Eight workers generated the 3,500-puzzle Medium batch about 4.5 times as fast. At 35 puzzles, eight workers finished 17 ms sooner, while one worker reported the first progress callback 3 ms sooner. A progress callback can report a batch of puzzles.
+
+In a separate 350-board Medium measurement using consecutive seeds starting at 321, building solved boards took 8.6 ms, full puzzle generation took 267.7 ms, and rechecking uniqueness took 2.6 ms. All 350 puzzles passed the uniqueness check. Starting a worker and completing its first empty request took 6.5 ms. The next 100 empty requests averaged 0.016 ms per round trip.
+
+### Preview rendering
+
+```sh
+bunx playwright-core install chromium firefox
+bun run build
+bun scripts/benchmark-preview.ts
+```
+
+The script generates a one-page Beginner book on Letter paper, then simulates keyboard zoom and pan in headless Chromium 159.0.8154.6 and Firefox 159.0. The desktop viewport is 1,366 × 900 CSS pixels at device scale factor 1. The narrow viewport is 390 × 844 CSS pixels at device scale factor 2. The table reports the 95th percentile of frame intervals over 72 zoom frames and 48 pan frames.
+
+| Browser  | Viewport width (CSS px) | Preview descendants | Zoom p95 (ms) | Pan p95 (ms) |
+| -------- | ----------------------: | ------------------: | ------------: | -----------: |
+| Chromium |                   1,366 |                 123 |          16.9 |         17.0 |
+| Chromium |                     390 |                 123 |          17.3 |         17.0 |
+| Firefox  |                   1,366 |                 123 |          18.0 |         19.0 |
+| Firefox  |                     390 |                 123 |          18.0 |         19.0 |
+
+All four configurations passed the zoom, pan, and fit-after-resize checks. Initial zoom reached 3.09× the fitted width, maximum zoom reached 10.00×, and measured pan displacement was about 98.8 CSS pixels.
+
 ## Build and deploy
 
 Run `bun run build` and serve the **build/** directory. Use `bun run preview` for a local production preview.
