@@ -4,7 +4,7 @@
 
 Results are arithmetic means from 100 sequential runs of the generation benchmark on revision `d69aa4b`, using headless Chromium 159.0.8154.6. Each run starts a fresh browser. Timings vary with browser, hardware, and system load.
 
-The script uses seed 321, the built-in difficulty presets, no clue symmetry, and a limit of 6,000 attempts per puzzle. Singles-only solving is disabled for all measured difficulties. For each Medium batch size, the script verifies that puzzle and solution bytes match across worker counts.
+The script uses seed 321, the built-in difficulty presets, no clue symmetry, and a limit of 6,000 attempts per puzzle. Singles-only solving is disabled for all measured difficulties. For each Medium batch size, the script verifies that puzzle and solution bytes match across worker counts. The 2- and 4-worker results come from a separate 100-run pass with the same Medium workloads.
 
 ```sh
 bun install --frozen-lockfile
@@ -22,10 +22,16 @@ Throughput is averaged per run. Total and first progress measure wall-clock time
 | Difficulty | Puzzles | Workers | Mean total (s) | Total SD (s) | Mean puzzles/s | Mean first progress (ms) |
 | ---------- | ------: | ------: | -------------: | -----------: | -------------: | -----------------------: |
 | Medium     |      35 |       1 |          0.038 |        0.002 |            931 |                      8.2 |
+| Medium     |      35 |       2 |          0.041 |        0.007 |            879 |                     12.7 |
+| Medium     |      35 |       4 |          0.036 |        0.006 |          1,009 |                     16.9 |
 | Medium     |      35 |       8 |          0.023 |        0.003 |          1,518 |                     11.9 |
 | Medium     |     350 |       1 |          0.283 |        0.010 |          1,239 |                      7.6 |
+| Medium     |     350 |       2 |          0.270 |        0.019 |          1,303 |                     13.8 |
+| Medium     |     350 |       4 |          0.166 |        0.016 |          2,132 |                     14.9 |
 | Medium     |     350 |       8 |          0.069 |        0.003 |          5,063 |                     11.0 |
 | Medium     |   3,500 |       1 |          2.617 |        0.051 |          1,338 |                      8.4 |
+| Medium     |   3,500 |       2 |          2.386 |        0.124 |          1,471 |                     11.6 |
+| Medium     |   3,500 |       4 |          1.407 |        0.087 |          2,497 |                     16.3 |
 | Medium     |   3,500 |       8 |          0.543 |        0.017 |          6,445 |                     11.4 |
 | Hard       |      35 |       1 |          0.512 |        0.012 |             68 |                     67.7 |
 | Hard       |     350 |       8 |          1.069 |        0.046 |            328 |                     81.7 |

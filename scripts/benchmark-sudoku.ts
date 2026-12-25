@@ -178,7 +178,7 @@ try {
 			...([35, 350, 3500] as const).map((count) => ({
 				difficulty: 'Medium' as const,
 				count,
-				workerCounts: [1, workers]
+				workerCounts: [...new Set([1, 2, 4, workers].filter((count) => count <= workers))]
 			})),
 			{ difficulty: 'Hard', count: 35, workerCounts: [1] },
 			{ difficulty: 'Hard', count: 350, workerCounts: [workers] },
