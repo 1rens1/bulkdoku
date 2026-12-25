@@ -123,12 +123,12 @@ Over 100 runs, generating 3,500 Medium puzzles took **2.617 s with one worker** 
 ---
 config:
   themeCSS: |
-    .bar-plot-0 rect { transform-box: fill-box; transform: translateX(100%); }
-    .bar-plot-1 rect { transform-box: fill-box; transform: translateX(-100%); }
+    .bar-plot-0 rect { transform-box: fill-box; transform: translateX(85%); }
+    .bar-plot-1 rect { transform-box: fill-box; transform: translateX(-85%); }
     .bar-plot-0 rect:not(:nth-of-type(5n + 1)),
     .bar-plot-1 rect:not(:nth-of-type(5n + 3)) { visibility: hidden; }
   xyChart:
-    width: 960
+    width: 840
     xAxis:
       labelFontSize: 14
 ---
@@ -144,12 +144,12 @@ xychart-beta
 ---
 config:
   themeCSS: |
-    .bar-plot-0 rect { transform-box: fill-box; transform: translateX(100%); }
-    .bar-plot-1 rect { transform-box: fill-box; transform: translateX(-100%); }
+    .bar-plot-0 rect { transform-box: fill-box; transform: translateX(85%); }
+    .bar-plot-1 rect { transform-box: fill-box; transform: translateX(-85%); }
     .bar-plot-0 rect:not(:nth-of-type(5n + 1)),
     .bar-plot-1 rect:not(:nth-of-type(5n + 3)) { visibility: hidden; }
   xyChart:
-    width: 960
+    width: 840
     xAxis:
       labelFontSize: 14
 ---
