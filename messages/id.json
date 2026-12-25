@@ -34,7 +34,7 @@
 	"advanced_settings": "Lanjutan",
 	"puzzle_seed": "Seed",
 	"puzzle_seed_random": "Acak",
-	"puzzle_seed_invalid": "Masukkan bilangan bulat dari 0 hingga 4294967295.",
+	"randomize_puzzle_seed": "Acak seed",
 	"paper_size": "Ukuran kertas",
 	"search_paper_sizes_placeholder": "Cari ukuran kertas…",
 	"search_paper_sizes": "Cari ukuran kertas",

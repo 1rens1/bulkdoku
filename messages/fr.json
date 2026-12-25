@@ -34,7 +34,7 @@
 	"advanced_settings": "Avancé",
 	"puzzle_seed": "Graine",
 	"puzzle_seed_random": "Aléatoire",
-	"puzzle_seed_invalid": "Saisissez un nombre entier entre 0 et 4294967295.",
+	"randomize_puzzle_seed": "Choisir une graine aléatoire",
 	"paper_size": "Format du papier",
 	"search_paper_sizes_placeholder": "Rechercher des formats…",
 	"search_paper_sizes": "Rechercher des formats de papier",

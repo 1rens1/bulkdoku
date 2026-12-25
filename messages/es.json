@@ -34,7 +34,7 @@
 	"advanced_settings": "Avanzado",
 	"puzzle_seed": "Semilla",
 	"puzzle_seed_random": "Aleatoria",
-	"puzzle_seed_invalid": "Introduce un número entero entre 0 y 4294967295.",
+	"randomize_puzzle_seed": "Elegir una semilla aleatoria",
 	"paper_size": "Tamaño de papel",
 	"search_paper_sizes_placeholder": "Buscar tamaños de papel…",
 	"search_paper_sizes": "Buscar tamaños de papel",

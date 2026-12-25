@@ -34,7 +34,7 @@
 	"advanced_settings": "Advanced",
 	"puzzle_seed": "Seed",
 	"puzzle_seed_random": "Random",
-	"puzzle_seed_invalid": "Enter a whole number from 0 to 4294967295.",
+	"randomize_puzzle_seed": "Randomize seed",
 	"paper_size": "Paper size",
 	"search_paper_sizes_placeholder": "Search paper sizes…",
 	"search_paper_sizes": "Search paper sizes",

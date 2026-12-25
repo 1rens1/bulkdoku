@@ -134,6 +134,7 @@
 	import * as Drawer from '#lib/components/ui/drawer/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
+	import * as InputGroup from '#lib/components/ui/input-group/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import * as Popover from '#lib/components/ui/popover/index.js';
 	import { Progress } from '#lib/components/ui/progress/index.js';
@@ -159,6 +160,7 @@
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import Dice5 from '@lucide/svelte/icons/dice-5';
 	import Copy from '@lucide/svelte/icons/copy';
 	import ImportIcon from '@lucide/svelte/icons/download';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
@@ -513,9 +515,10 @@
 	);
 	let seedInput = $state('');
 	const seedText = $derived(seedInput.trim());
-	const seed = $derived(seedText === '' ? undefined : Number(seedText));
-	const seedInvalid = $derived(
-		seed !== undefined && (!/^\d+$/.test(seedText) || seed > 0xffffffff)
+	const seed = $derived(
+		/^-?(?:\d+\.?\d*|\.\d+)$/.test(seedText)
+			? Math.min(0xffffffff, Math.max(0, Math.round(Number(seedText))))
+			: undefined
 	);
 	const puzzleCount = $derived(settings.pageCount * draftPlan.puzzleCount);
 	const canReusePuzzles = $derived(
@@ -1277,7 +1280,7 @@
 			return;
 		}
 		if (hasPrimaryModifier && event.key === 'Enter' && !event.altKey && !event.shiftKey) {
-			if (!settingsReady || isGenerating || seedInvalid || Boolean(draftPlan.problem)) return;
+			if (!settingsReady || isGenerating || Boolean(draftPlan.problem)) return;
 			event.preventDefault();
 			void generate();
 			return;
@@ -1631,7 +1634,7 @@
 	}
 
 	async function generate() {
-		if (isGenerating || draftPlan.problem || seedInvalid) return;
+		if (isGenerating || draftPlan.problem) return;
 		if (customPaperSizeDialogOpen && !customPaperSizeDraftValid) {
 			toast.error(t(m.enter_a_valid_custom_width_and_height_before));
 			return;
@@ -3298,41 +3301,48 @@
 							onChange={setPageSettings}
 							onGuidesChange={(value: boolean) => (guides = value)}
 							onUnitChange={setCustomUnit}
-						/>
-						<Accordion.Root type="single" class="mt-4">
-							<Accordion.Item value="advanced" class="rounded-md border border-border">
-								<Accordion.Trigger aria-invalid={seedInvalid}>
-									{t(m.advanced_settings)}
-								</Accordion.Trigger>
-								<Accordion.Content>
-									<Field.Field class="gap-2">
-										<Field.Label for="puzzle-seed">{t(m.puzzle_seed)}</Field.Label>
-										<div>
-											<Input
-												id="puzzle-seed"
-												type="text"
-												inputmode="numeric"
-												bind:value={seedInput}
-												placeholder={t(m.puzzle_seed_random)}
-												disabled={isGenerating}
-												aria-invalid={seedInvalid}
-												aria-describedby={seedInvalid ? 'puzzle-seed-error' : undefined}
-												class="h-11.5 not-md:h-12"
-											/>
-											{#if seedInvalid}
-												<p
-													id="puzzle-seed-error"
-													class="mt-1 text-sm text-destructive"
-													role="alert"
-												>
-													{t(m.puzzle_seed_invalid)}
-												</p>
-											{/if}
-										</div>
-									</Field.Field>
-								</Accordion.Content>
-							</Accordion.Item>
-						</Accordion.Root>
+						>
+							{#snippet advancedSettings()}
+								<Field.Field class="gap-2">
+									<Field.Label for="puzzle-seed">{t(m.puzzle_seed)}</Field.Label>
+									<InputGroup.Root class="h-11.5 rounded-md not-md:h-12">
+										<InputGroup.Input
+											id="puzzle-seed"
+											type="text"
+											inputmode="numeric"
+											bind:value={seedInput}
+											onchange={(event) => {
+												const normalized = seed === undefined ? '' : String(seed);
+												seedInput = normalized;
+												event.currentTarget.value = normalized;
+											}}
+											placeholder={t(m.puzzle_seed_random)}
+											disabled={isGenerating}
+											class="tabular-nums"
+										/>
+										<InputGroup.Addon align="inline-end">
+											<Tooltip.Root>
+												<Tooltip.Trigger>
+													{#snippet child({ props })}
+														<InputGroup.Button
+															{...props}
+															size="icon-sm"
+															aria-label={t(m.randomize_puzzle_seed)}
+															disabled={isGenerating}
+															onclick={() =>
+																(seedInput = String(crypto.getRandomValues(new Uint32Array(1))[0]))}
+														>
+															<Dice5 class="size-4" aria-hidden="true" />
+														</InputGroup.Button>
+													{/snippet}
+												</Tooltip.Trigger>
+												<Tooltip.Content>{t(m.randomize_puzzle_seed)}</Tooltip.Content>
+											</Tooltip.Root>
+										</InputGroup.Addon>
+									</InputGroup.Root>
+								</Field.Field>
+							{/snippet}
+						</PageLayoutSettings>
 					{:else}
 						<div
 							class="mt-5 grid gap-5 not-md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] not-md:gap-x-4 not-md:gap-y-4.5 max-[480px]:grid-cols-[max-content_minmax(0,1fr)]"
@@ -3482,20 +3492,15 @@
 							'w-full not-md:h-13.5 not-md:text-[15px]',
 							{
 								'pointer-events-none opacity-50':
-									!settingsReady || isGenerating || seedInvalid || Boolean(draftPlan.problem)
+									!settingsReady || isGenerating || Boolean(draftPlan.problem)
 							}
 						]}
-						aria-disabled={!settingsReady ||
-							isGenerating ||
-							seedInvalid ||
-							Boolean(draftPlan.problem)}
-						tabindex={!settingsReady || isGenerating || seedInvalid || Boolean(draftPlan.problem)
-							? -1
-							: undefined}
+						aria-disabled={!settingsReady || isGenerating || Boolean(draftPlan.problem)}
+						tabindex={!settingsReady || isGenerating || Boolean(draftPlan.problem) ? -1 : undefined}
 						onclick={() => {
 							if (settingsReady && !isGenerating && !draftPlan.problem) void generate();
 						}}
-						disabled={!settingsReady || isGenerating || seedInvalid || Boolean(draftPlan.problem)}
+						disabled={!settingsReady || isGenerating || Boolean(draftPlan.problem)}
 					>
 						{isGenerating ? t(m.generating) : t(m.generate)}
 					</Button>
