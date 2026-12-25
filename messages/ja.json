@@ -354,21 +354,5 @@
 	"privacy_disable_all": "すべて無効にする",
 	"privacy_okay": "OK",
 	"privacy_sentry_tooltip": "Sentry によるエラー診断",
-	"privacy_cloudflare_tooltip": "Cloudflare によるウェブ解析",
-	"privacy_policy_description": "bulkdoku におけるローカルデータ、エラーレポート、ウェブ解析の取り扱いについて。",
-	"privacy_local_title": "パズルと設定",
-	"privacy_local_description": "bulkdoku はブラウザー内でパズルを生成し、エクスポートを準備します。文書、インポートしたファイル、保存したプロファイルは、該当する場合に端末内に保存されます。",
-	"privacy_reporting": "エラーレポートの送信",
-	"privacy_reporting_choices": "エラーレポートを利用できる場合、送信は初期設定で有効です。初回利用時の案内から無効にできます。設定はこのブラウザーに保存されます。無効にしてもすべての機能を利用できます。無効にすると、新しいレポートの送信を停止し、送信待ちのレポートを破棄します。",
-	"privacy_report_contents": "エラーレポートに含まれる情報",
-	"privacy_report_build": "アプリのビルド情報、実行環境、レポート ID、報告時刻。",
-	"privacy_report_failure": "失敗した処理と手順、および利用できる場合は診断コード。",
-	"privacy_report_export": "エクスポートに失敗した場合は、その形式。",
-	"privacy_report_locations": "予期しないエラーの場合は、bulkdoku のコンパイル済みコード内の位置を最大 3 件。",
-	"privacy_sentry_description": "エラーレポートは bulkdoku の改善に使用し、Sentry が当方に代わって処理します。bulkdoku は永続的なユーザー ID を割り当てません。ブラウザーが接続すると Sentry はネットワーク情報を受け取り、テレメトリに一時的な診断用識別子を付けることがあります。",
-	"privacy_sentry_policy": "Sentry のプライバシーポリシー",
-	"privacy_analytics": "ウェブ解析",
-	"privacy_analytics_description": "Cloudflare Web Analytics はサイトへのアクセスとページのパフォーマンスを計測します。アプリ内の機能の利用状況は記録しません。",
-	"privacy_cloudflare_details": "Cloudflare Web Analytics のプライバシー情報",
-	"privacy_cloudflare_policy": "Cloudflare のプライバシーポリシー"
+	"privacy_cloudflare_tooltip": "Cloudflare によるウェブ解析"
 }

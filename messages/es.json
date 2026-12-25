@@ -354,21 +354,5 @@
 	"privacy_disable_all": "Desactivar todo",
 	"privacy_okay": "Aceptar",
 	"privacy_sentry_tooltip": "Diagnóstico de errores con Sentry",
-	"privacy_cloudflare_tooltip": "Analítica web con Cloudflare",
-	"privacy_policy_description": "Cómo gestiona bulkdoku los datos locales, los informes de errores y la analítica web.",
-	"privacy_local_title": "Tus sudokus y ajustes",
-	"privacy_local_description": "bulkdoku genera sudokus y prepara las exportaciones en tu navegador. Tus documentos, archivos importados y perfiles guardados se almacenan localmente cuando corresponde.",
-	"privacy_reporting": "Envío de informes de errores",
-	"privacy_reporting_choices": "Cuando está disponible, el envío de informes de errores está activado por defecto. Puedes desactivarlo en el aviso inicial. Tu elección se guarda en este navegador. Todas las funciones siguen disponibles. Al desactivarlo, dejan de enviarse informes nuevos y se descartan los pendientes.",
-	"privacy_report_contents": "Qué incluyen los informes de errores",
-	"privacy_report_build": "La versión de compilación, el entorno, el identificador del informe y la hora del informe.",
-	"privacy_report_failure": "La operación y el paso que fallaron, además de un código de diagnóstico si está disponible.",
-	"privacy_report_export": "El formato de exportación si falla una exportación.",
-	"privacy_report_locations": "Hasta tres ubicaciones en el código compilado de bulkdoku cuando ocurre un error inesperado.",
-	"privacy_sentry_description": "Usamos estos informes para mejorar bulkdoku. Sentry los procesa por nosotros. bulkdoku no asigna un identificador de usuario persistente. Sentry recibe información de red cuando tu navegador se conecta y puede añadir identificadores de diagnóstico temporales a la telemetría.",
-	"privacy_sentry_policy": "Política de privacidad de Sentry",
-	"privacy_analytics": "Analítica web",
-	"privacy_analytics_description": "Cloudflare Web Analytics mide las visitas al sitio y el rendimiento de las páginas. No registra el uso de las funciones de la aplicación.",
-	"privacy_cloudflare_details": "Información de privacidad de Cloudflare Web Analytics",
-	"privacy_cloudflare_policy": "Política de privacidad de Cloudflare"
+	"privacy_cloudflare_tooltip": "Analítica web con Cloudflare"
 }

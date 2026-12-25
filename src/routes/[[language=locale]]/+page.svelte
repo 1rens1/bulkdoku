@@ -3975,7 +3975,7 @@
 					{/if}
 					<div class="flex items-center justify-between gap-2">
 						<a
-							href={privacyPolicyPath(language.locale)}
+							href={privacyPolicyPath()}
 							target="_blank"
 							rel="noopener"
 							class="inline-flex items-center gap-1 text-muted-foreground underline underline-offset-4 hover:text-foreground"

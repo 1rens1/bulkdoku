@@ -354,21 +354,5 @@
 	"privacy_disable_all": "Tout désactiver",
 	"privacy_okay": "OK",
 	"privacy_sentry_tooltip": "Diagnostic des erreurs par Sentry",
-	"privacy_cloudflare_tooltip": "Analyse web par Cloudflare",
-	"privacy_policy_description": "Comment bulkdoku traite les données locales, les rapports d’erreur et les données d’analyse web.",
-	"privacy_local_title": "Vos grilles et vos réglages",
-	"privacy_local_description": "bulkdoku génère les grilles et prépare les exports dans votre navigateur. Vos documents, fichiers importés et profils enregistrés sont stockés localement, le cas échéant.",
-	"privacy_reporting": "Envoi de rapports d’erreur",
-	"privacy_reporting_choices": "Lorsqu’il est disponible, l’envoi de rapports d’erreur est activé par défaut. Vous pouvez le désactiver dans l’avis affiché au premier lancement. Votre choix est enregistré dans ce navigateur. Toutes les fonctionnalités restent accessibles. La désactivation interrompt l’envoi de nouveaux rapports et supprime ceux en attente.",
-	"privacy_report_contents": "Contenu des rapports d’erreur",
-	"privacy_report_build": "La version compilée de l’application, l’environnement, l’identifiant du rapport et son horodatage.",
-	"privacy_report_failure": "L’opération et l’étape qui ont échoué, ainsi qu’un code de diagnostic s’il est disponible.",
-	"privacy_report_export": "Le format d’export en cas d’échec de l’export.",
-	"privacy_report_locations": "Jusqu’à trois emplacements dans le code compilé de bulkdoku en cas d’erreur inattendue.",
-	"privacy_sentry_description": "Nous utilisons ces rapports pour améliorer bulkdoku. Sentry les traite pour notre compte. bulkdoku n’attribue aucun identifiant utilisateur permanent. Sentry reçoit des informations réseau lorsque votre navigateur se connecte et peut ajouter des identifiants de diagnostic temporaires aux données de télémétrie.",
-	"privacy_sentry_policy": "Politique de confidentialité de Sentry",
-	"privacy_analytics": "Analyse web",
-	"privacy_analytics_description": "Cloudflare Web Analytics mesure les visites et les performances des pages. Ce service n’enregistre pas l’utilisation des fonctionnalités de l’application.",
-	"privacy_cloudflare_details": "Informations de confidentialité de Cloudflare Web Analytics",
-	"privacy_cloudflare_policy": "Politique de confidentialité de Cloudflare"
+	"privacy_cloudflare_tooltip": "Analyse web par Cloudflare"
 }

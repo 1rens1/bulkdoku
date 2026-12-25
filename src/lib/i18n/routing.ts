@@ -7,7 +7,6 @@ export function localePath(locale: Locale) {
 		: `${resolve('/[[language=locale]]', { language: locale })}/`;
 }
 
-export function privacyPolicyPath(locale: Locale) {
-	const path = resolve('/privacy');
-	return locale === baseLocale ? path : `${path}?lang=${encodeURIComponent(locale)}`;
+export function privacyPolicyPath() {
+	return resolve('/privacy');
 }

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import './layout.css';
-	import { baseLocale, isLocale, locales, type Locale } from '#lib/i18n/generated/runtime.js';
+	import { baseLocale, locales } from '#lib/i18n/generated/runtime.js';
 	import * as m from '#lib/i18n/generated/messages.js';
 	import { localePath } from '#lib/i18n/routing.js';
 	import { site } from '#lib/config/site.js';
@@ -26,13 +26,8 @@
 	let { children }: LayoutProps = $props();
 
 	const isPrivacyPolicy = $derived(page.route.id === '/privacy');
-	let policyLocale = $state<Locale>(baseLocale);
-	$effect(() => {
-		const requested = isPrivacyPolicy ? page.url.searchParams.get('lang') : null;
-		policyLocale = isLocale(requested) ? requested : baseLocale;
-	});
 	const language = provideLanguage(() =>
-		isPrivacyPolicy ? policyLocale : (page.params.language ?? baseLocale)
+		isPrivacyPolicy ? baseLocale : (page.params.language ?? baseLocale)
 	);
 	const { t } = language;
 	let isMac = $state(
@@ -264,7 +259,7 @@
 			? `${t(m.privacy_policy)} · bulkdoku`
 			: (page.data.seo?.title ?? t(m.site_title)),
 		description: isPrivacyPolicy
-			? t(m.privacy_policy_description)
+			? 'How bulkdoku handles local data, error reports, and website analytics.'
 			: (page.data.seo?.description ?? t(m.site_description)),
 		path: page.url.pathname
 	});
@@ -272,9 +267,11 @@
 
 <svelte:head>
 	<meta name="bulkdoku-release" content={version} />
-	{#each locales as locale (locale)}
-		<link rel="alternate" hreflang={locale} href={new URL(localePath(locale), site.url).href} />
-	{/each}
+	{#if !isPrivacyPolicy}
+		{#each locales as locale (locale)}
+			<link rel="alternate" hreflang={locale} href={new URL(localePath(locale), site.url).href} />
+		{/each}
+	{/if}
 </svelte:head>
 
 <ModeWatcher lightClassNames={['light']} />

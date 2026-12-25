@@ -354,21 +354,5 @@
 	"privacy_disable_all": "Disable all",
 	"privacy_okay": "Okay",
 	"privacy_sentry_tooltip": "Error diagnostics by Sentry",
-	"privacy_cloudflare_tooltip": "Web analytics by Cloudflare",
-	"privacy_policy_description": "How bulkdoku handles local data, error reports, and website analytics.",
-	"privacy_local_title": "Your puzzles and settings",
-	"privacy_local_description": "bulkdoku generates puzzles and prepares exports in your browser. Your documents, imported files, and saved profiles are stored locally when applicable.",
-	"privacy_reporting": "Error reporting",
-	"privacy_reporting_choices": "When available, error reporting is on by default. You can turn it off in the first-run notice. Your choice is stored in this browser. All features remain available with reporting off. Turning it off stops new reports and discards reports waiting to be sent.",
-	"privacy_report_contents": "What error reports include",
-	"privacy_report_build": "The app build, environment, report ID, and report time.",
-	"privacy_report_failure": "The operation and step that failed, plus a diagnostic code when available.",
-	"privacy_report_export": "The export format when an export fails.",
-	"privacy_report_locations": "Up to three locations in bulkdoku’s compiled code for an unexpected error.",
-	"privacy_sentry_description": "We use these reports to improve bulkdoku. Sentry processes them on our behalf. bulkdoku does not assign a persistent user ID. Sentry receives network information when your browser connects and can attach temporary diagnostic identifiers to telemetry.",
-	"privacy_sentry_policy": "Sentry’s privacy policy",
-	"privacy_analytics": "Website analytics",
-	"privacy_analytics_description": "Cloudflare Web Analytics measures site visits and page performance. It does not record feature usage inside the app.",
-	"privacy_cloudflare_details": "Cloudflare’s Web Analytics privacy details",
-	"privacy_cloudflare_policy": "Cloudflare’s privacy policy"
+	"privacy_cloudflare_tooltip": "Web analytics by Cloudflare"
 }

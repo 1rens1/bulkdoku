@@ -61,7 +61,7 @@
 	</div>
 	<div class="mt-3 flex flex-wrap items-center justify-between gap-2">
 		<a
-			href={privacyPolicyPath(language.locale)}
+			href={privacyPolicyPath()}
 			target="_blank"
 			rel="noopener"
 			class="text-muted-foreground underline underline-offset-4 hover:text-foreground"
