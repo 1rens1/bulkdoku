@@ -117,7 +117,7 @@ The browser suite builds the static site and checks offline use, mobile layouts,
 
 Over 100 runs, generating 3,500 Medium puzzles took **2.617 s with one worker** and **0.543 s with eight workers** on average. Eight workers completed the batch **4.8× faster**.
 
-<!-- Mermaid uses separate slots for the bars and labels. The transforms pull each bar toward its batch label. -->
+<!-- Mermaid uses separate slots for the bars and labels. The CSS hides placeholder bars and pulls each measured bar toward its batch label. -->
 
 ```mermaid
 ---
@@ -125,6 +125,8 @@ config:
   themeCSS: |
     .bar-plot-0 rect { transform-box: fill-box; transform: translateX(100%); }
     .bar-plot-1 rect { transform-box: fill-box; transform: translateX(-100%); }
+    .bar-plot-0 rect:not(:nth-of-type(5n + 1)),
+    .bar-plot-1 rect:not(:nth-of-type(5n + 3)) { visibility: hidden; }
   xyChart:
     width: 960
     xAxis:
@@ -144,6 +146,8 @@ config:
   themeCSS: |
     .bar-plot-0 rect { transform-box: fill-box; transform: translateX(100%); }
     .bar-plot-1 rect { transform-box: fill-box; transform: translateX(-100%); }
+    .bar-plot-0 rect:not(:nth-of-type(5n + 1)),
+    .bar-plot-1 rect:not(:nth-of-type(5n + 3)) { visibility: hidden; }
   xyChart:
     width: 960
     xAxis:
