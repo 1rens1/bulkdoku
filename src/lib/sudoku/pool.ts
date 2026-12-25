@@ -1,3 +1,4 @@
+import { DiagnosticError } from '../diagnostic-error';
 import { exhausted, generateAttempt, validPuzzle, validateOptions } from './generator';
 import { jobSeed } from './rng';
 import {
@@ -70,6 +71,10 @@ function requestBatch(
 				typeof response.message === 'string' &&
 				typeof response.exhausted === 'boolean'
 			) {
+				if (response.code === 'wasm_init_failed') {
+					finish(new DiagnosticError(response.code, response.message));
+					return;
+				}
 				finish(
 					response.exhausted
 						? new GenerationExhaustedError(response.message)

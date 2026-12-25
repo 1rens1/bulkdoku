@@ -62,6 +62,18 @@ function mockWorkers(behavior: Behavior) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('bulk generation', () => {
+	it('preserves engine initialization diagnostics from workers', async () => {
+		mockWorkers((worker, { runId }) =>
+			worker.send({
+				type: 'error',
+				runId,
+				message: 'Blocked',
+				exhausted: false,
+				code: 'wasm_init_failed'
+			})
+		);
+		await expect(generateBulk(options)).rejects.toMatchObject({ code: 'wasm_init_failed' });
+	});
 	it('preserves seeded output across worker counts and scheduling and ignores stale results', async () => {
 		mockWorkers((worker, request) => {
 			const delay = request.jobs[0].index % 3 === 0 ? 8 : 0;

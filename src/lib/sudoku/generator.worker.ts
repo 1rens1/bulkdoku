@@ -1,3 +1,4 @@
+import { DiagnosticError } from '../diagnostic-error';
 import { generatePuzzle } from './generator';
 import { GenerationExhaustedError } from './types';
 import type { WorkerRequest, WorkerResponse } from './worker-protocol';
@@ -18,7 +19,11 @@ self.addEventListener('message', (event: MessageEvent<WorkerRequest>) => {
 			type: 'error',
 			runId,
 			message: error instanceof Error ? error.message : 'Puzzle generation failed',
-			exhausted: error instanceof GenerationExhaustedError
+			exhausted: error instanceof GenerationExhaustedError,
+			code:
+				error instanceof DiagnosticError && error.code === 'wasm_init_failed'
+					? error.code
+					: undefined
 		};
 		self.postMessage(response);
 	}
