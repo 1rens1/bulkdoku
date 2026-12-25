@@ -111,74 +111,53 @@ bunx playwright-core install chromium
 bun run test:browser
 ```
 
-The browser suite builds the static site and checks offline use, mobile layouts, generation, saved books and exports. Run `bun run benchmark:sudoku` to compare seeded generation across worker counts.
+The browser suite builds the static site and checks offline use, mobile layouts, generation, saved books and exports.
 
 ## Sudoku benchmarks
 
-These are single-run measurements from revision `d69aa4b` on Fedora 45 x86-64 (Linux 7.3.10), an Intel Core Ultra 7 258V with eight logical CPUs, Bun 1.4.5, Node.js 26.14.0, and Playwright 1.65.2. Timings vary with hardware, browser, and system load.
+Over 100 runs, generating 3,500 Medium puzzles took **2.617 s with one worker** and **0.543 s with eight workers** on average. Eight workers completed the batch **4.8× faster**.
 
-### Puzzle generation
-
-```sh
-bun install --frozen-lockfile
-bunx playwright-core install chromium
-bun run benchmark:sudoku
-```
-
-The script uses headless Chromium 159.0.8154.6, seed 321, the built-in difficulty presets, no clue symmetry, and a limit of 6,000 attempts per puzzle. Singles-only solving is disabled for all measured difficulties. The larger pool uses up to eight workers. For each Medium batch size, the script verifies that the puzzle and solution bytes match across pool sizes.
-
-| Difficulty | Puzzles | Workers | Total (s) | Puzzles/s | First progress (ms) |
-| ---------- | ------: | ------: | --------: | --------: | ------------------: |
-| Medium     |      35 |       1 |     0.042 |       831 |                  10 |
-| Medium     |      35 |       8 |     0.025 |     1,373 |                  13 |
-| Medium     |     350 |       1 |     0.329 |     1,063 |                  10 |
-| Medium     |     350 |       8 |     0.095 |     3,700 |                  11 |
-| Medium     |   3,500 |       1 |     2.859 |     1,224 |                  10 |
-| Medium     |   3,500 |       8 |     0.642 |     5,448 |                  15 |
-| Hard       |      35 |       1 |     0.546 |        64 |                  73 |
-| Hard       |     350 |       8 |     1.186 |       295 |                  80 |
-| Expert     |     350 |       8 |     0.308 |     1,135 |                  49 |
+<!-- Mermaid uses separate slots for the bars and labels. The transforms pull each bar toward its batch label. -->
 
 ```mermaid
+---
+config:
+  themeCSS: |
+    .bar-plot-0 rect { transform-box: fill-box; transform: translateX(100%); }
+    .bar-plot-1 rect { transform-box: fill-box; transform: translateX(-100%); }
+  xyChart:
+    width: 960
+    xAxis:
+      labelFontSize: 14
+---
 xychart-beta
     title "Medium puzzle generation throughput"
-    x-axis "Puzzles in batch" ["35", "350", "3500"]
-    y-axis "Puzzles per second" 0 --> 6000
-    bar "1 worker" [831, 1063, 1224]
-    line "8 workers" [1373, 3700, 5448]
+    x-axis "Puzzles in batch" ["⁣", "35", "⁣⁣", "⁣⁣⁣", "⁣⁣⁣⁣", "⁣⁣⁣⁣⁣", "350", "⁣⁣⁣⁣⁣⁣", "⁣⁣⁣⁣⁣⁣⁣", "⁣⁣⁣⁣⁣⁣⁣⁣", "⁣⁣⁣⁣⁣⁣⁣⁣⁣", "3,500", "⁣⁣⁣⁣⁣⁣⁣⁣⁣⁣"]
+    y-axis "Mean puzzles per second" 0 --> 7000
+    bar "1 worker" [931, 0, 0, 0, 0, 1239, 0, 0, 0, 0, 1338, 0, 0]
+    bar "8 workers" [0, 0, 1518, 0, 0, 0, 0, 5063, 0, 0, 0, 0, 6445]
 ```
 
 ```mermaid
+---
+config:
+  themeCSS: |
+    .bar-plot-0 rect { transform-box: fill-box; transform: translateX(100%); }
+    .bar-plot-1 rect { transform-box: fill-box; transform: translateX(-100%); }
+  xyChart:
+    width: 960
+    xAxis:
+      labelFontSize: 14
+---
 xychart-beta
     title "Time to first Medium generation progress"
-    x-axis "Puzzles in batch" ["35", "350", "3500"]
-    y-axis "Milliseconds" 0 --> 20
-    bar "1 worker" [10, 10, 10]
-    line "8 workers" [13, 11, 15]
+    x-axis "Puzzles in batch" ["⁣", "35", "⁣⁣", "⁣⁣⁣", "⁣⁣⁣⁣", "⁣⁣⁣⁣⁣", "350", "⁣⁣⁣⁣⁣⁣", "⁣⁣⁣⁣⁣⁣⁣", "⁣⁣⁣⁣⁣⁣⁣⁣", "⁣⁣⁣⁣⁣⁣⁣⁣⁣", "3,500", "⁣⁣⁣⁣⁣⁣⁣⁣⁣⁣"]
+    y-axis "Mean milliseconds" 0 --> 15
+    bar "1 worker" [8.2, 0, 0, 0, 0, 7.6, 0, 0, 0, 0, 8.4, 0, 0]
+    bar "8 workers" [0, 0, 11.9, 0, 0, 0, 0, 11.0, 0, 0, 0, 0, 11.4]
 ```
 
-Eight workers generated the 3,500-puzzle Medium batch about 4.5 times as fast. At 35 puzzles, eight workers finished 17 ms sooner, while one worker reported the first progress callback 3 ms sooner. A progress callback can report a batch of puzzles.
-
-In a separate 350-board Medium measurement using consecutive seeds starting at 321, building solved boards took 8.6 ms, full puzzle generation took 267.7 ms, and rechecking uniqueness took 2.6 ms. All 350 puzzles passed the uniqueness check. Starting a worker and completing its first empty request took 6.5 ms. The next 100 empty requests averaged 0.016 ms per round trip.
-
-### Preview rendering
-
-```sh
-bunx playwright-core install chromium firefox
-bun run build
-bun scripts/benchmark-preview.ts
-```
-
-The script generates a one-page Beginner book on Letter paper, then simulates keyboard zoom and pan in headless Chromium 159.0.8154.6 and Firefox 159.0. The desktop viewport is 1,366 × 900 CSS pixels at device scale factor 1. The narrow viewport is 390 × 844 CSS pixels at device scale factor 2. The table reports the 95th percentile of frame intervals over 72 zoom frames and 48 pan frames.
-
-| Browser  | Viewport width (CSS px) | Preview descendants | Zoom p95 (ms) | Pan p95 (ms) |
-| -------- | ----------------------: | ------------------: | ------------: | -----------: |
-| Chromium |                   1,366 |                 123 |          16.9 |         17.0 |
-| Chromium |                     390 |                 123 |          17.3 |         17.0 |
-| Firefox  |                   1,366 |                 123 |          18.0 |         19.0 |
-| Firefox  |                     390 |                 123 |          18.0 |         19.0 |
-
-All four configurations passed the zoom, pan, and fit-after-resize checks. Initial zoom reached 3.09× the fitted width, maximum zoom reached 10.00×, and measured pan displacement was about 98.8 CSS pixels.
+See [benchmark details](./docs/benchmarks.md) for the full averages, settings, and reproduction commands.
 
 ## Build and deploy
 
