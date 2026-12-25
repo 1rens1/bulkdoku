@@ -261,7 +261,7 @@
 
 	let clearAppDataOpen = $state(false);
 	let workerCount = $state(0);
-	let workerLimits = $state(getWorkerLimits(2));
+	let workerLimits = $state(getWorkerLimits(0));
 	let liftPageLimit = $state(false);
 	let verboseGeneration = $state(false);
 	let generationLogMinimized = $state(false);
