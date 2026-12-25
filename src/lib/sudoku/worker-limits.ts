@@ -5,6 +5,6 @@ export function getWorkerLimits(reportedCores = globalThis.navigator?.hardwareCo
 	return {
 		reportedCores: reportedCores || undefined,
 		auto: Math.min(12, Math.max(1, cores - 1)),
-		manual: Math.min(MAX_WORKER_COUNT, cores)
+		manual: MAX_WORKER_COUNT
 	};
 }

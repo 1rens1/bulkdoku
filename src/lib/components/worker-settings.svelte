@@ -52,7 +52,7 @@
 				: value;
 		draft = null;
 		onChange(next);
-		input.value = next === 0 ? autoLabel : String(next);
+		input.value = next === 0 ? '' : String(next);
 	}
 </script>
 
@@ -65,8 +65,7 @@
 					<Button
 						{...props}
 						variant="ghost"
-						size="sm"
-						class="h-7 px-2"
+						size="icon-sm"
 						aria-label={t(m.generation_workers_info_label)}
 						aria-describedby={infoOpen ? 'worker-settings-info' : undefined}
 						onclick={() => (infoOpen = true)}
@@ -80,7 +79,8 @@
 					id="worker-settings-info"
 					align="end"
 					sideOffset={4}
-					class="z-50 grid w-72 max-w-[calc(100vw-2rem)] gap-2 rounded-xl bg-popover p-4 text-sm text-popover-foreground shadow-lg ring-1 ring-foreground/5 dark:ring-foreground/10"
+					collisionPadding={16}
+					class="z-50 grid w-72 max-w-[calc(100vw-2rem)] origin-(--bits-link-preview-content-transform-origin) gap-2 rounded-xl bg-popover p-4 text-sm text-popover-foreground shadow-lg ring-1 ring-foreground/5 duration-150 dark:ring-foreground/10 motion-safe:data-open:animate-in motion-safe:data-open:fade-in-0 motion-safe:data-open:zoom-in-95 motion-safe:data-closed:animate-out motion-safe:data-closed:fade-out-0 motion-safe:data-closed:zoom-out-95"
 				>
 					<p>{t(m.generation_workers_cores, { count: limits.reportedCores?.toString() ?? '—' })}</p>
 					<p>{t(m.generation_workers_auto_info, { count: limits.auto })}</p>
@@ -98,7 +98,7 @@
 		bind:open
 		allowDeselect={false}
 		value={String(value)}
-		inputValue={draft ?? (value === 0 ? autoLabel : String(value))}
+		inputValue={draft ?? (value === 0 ? '' : String(value))}
 		onValueChange={(selected) => {
 			draft = null;
 			onChange(Number(selected));
@@ -108,6 +108,7 @@
 			<Combobox.Input
 				id="generation-workers"
 				inputmode="numeric"
+				placeholder={autoLabel}
 				autocomplete="off"
 				aria-describedby={aboveAuto ? 'generation-workers-warning' : undefined}
 				onfocus={(event) => event.currentTarget.select()}
@@ -125,18 +126,26 @@
 				onblur={(event) => commitInput(event.currentTarget)}
 			>
 				{#snippet child({ props })}
-					<InputGroup.Input {...props} type="text" class="min-w-0 tabular-nums" />
+					<InputGroup.Input
+						{...props}
+						value={draft ?? (value === 0 ? '' : String(value))}
+						type="text"
+						class="min-w-0 tabular-nums"
+					/>
 				{/snippet}
 			</Combobox.Input>
-			<InputGroup.Addon align="inline-end">
-				<Combobox.Trigger>
-					{#snippet child({ props })}
-						<InputGroup.Button {...props} size="icon-sm" aria-label={t(m.generation_workers)}>
-							<ChevronDown class="size-4 opacity-50" aria-hidden="true" />
-						</InputGroup.Button>
-					{/snippet}
-				</Combobox.Trigger>
-			</InputGroup.Addon>
+			<Combobox.Trigger>
+				{#snippet child({ props })}
+					<InputGroup.Button
+						{...props}
+						size="icon-sm"
+						class="h-auto w-11 self-stretch rounded-none rounded-r-md"
+						aria-label={t(m.generation_workers)}
+					>
+						<ChevronDown class="size-4" aria-hidden="true" />
+					</InputGroup.Button>
+				{/snippet}
+			</Combobox.Trigger>
 		</InputGroup.Root>
 		<Combobox.Portal>
 			<Combobox.Content

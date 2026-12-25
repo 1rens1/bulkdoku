@@ -38,7 +38,7 @@
 	"generation_workers_cores": "Processeurs logiques indiqués par le navigateur : {count}",
 	"generation_workers_auto_info": "Auto : jusqu’à {count} workers. Un processeur logique reste libre si possible, avec une limite de 12 workers.",
 	"generation_workers_manual_info": "Manuel : 1 à {count} workers.",
-	"generation_workers_info": "Les workers génèrent les sudokus en parallèle. Les petits lots utilisent au plus un worker par sudoku.",
+	"generation_workers_info": "Les workers génèrent les sudokus en parallèle. En utiliser davantage peut accélérer les gros lots et laisser moins de ressources CPU aux autres applications.",
 	"generation_workers_warning": "Cette valeur dépasse la limite automatique de Bulkdoku pour ce navigateur ({count}). Des workers supplémentaires peuvent réduire les ressources CPU disponibles pour les autres applications, rendre le navigateur moins réactif et ne pas accélérer la génération.",
 	"puzzle_seed": "Graine",
 	"puzzle_seed_random": "Aléatoire",

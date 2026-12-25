@@ -38,7 +38,7 @@
 	"generation_workers_cores": "CPU lógicas indicadas por el navegador: {count}",
 	"generation_workers_auto_info": "Automático: hasta {count} trabajadores. Deja una CPU lógica libre cuando es posible, con un máximo de 12 trabajadores.",
 	"generation_workers_manual_info": "Manual: 1–{count} trabajadores.",
-	"generation_workers_info": "Los trabajadores generan sudokus en paralelo. Los lotes pequeños usan como máximo un trabajador por sudoku.",
+	"generation_workers_info": "Los trabajadores generan sudokus en paralelo. Usar más puede acelerar lotes grandes y dejar menos CPU para otras aplicaciones.",
 	"generation_workers_warning": "Este valor supera el límite automático de Bulkdoku para este navegador ({count}). Más trabajadores pueden dejar menos CPU disponible para otras aplicaciones, hacer que el navegador responda peor y no siempre aceleran la generación.",
 	"puzzle_seed": "Semilla",
 	"puzzle_seed_random": "Aleatoria",

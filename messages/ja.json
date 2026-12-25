@@ -38,7 +38,7 @@
 	"generation_workers_cores": "ブラウザーが報告した論理 CPU 数：{count}",
 	"generation_workers_auto_info": "自動：最大 {count} ワーカー。可能な場合は論理 CPU を 1 つ残し、ワーカー数は最大 12 です。",
 	"generation_workers_manual_info": "手動：1～{count} ワーカー。",
-	"generation_workers_info": "ワーカーは数独を並列で生成します。少数の問題を生成する場合、ワーカー数は問題数を超えません。",
+	"generation_workers_info": "ワーカーは数独を並列で生成します。増やすと大量の問題を速く生成できる場合がありますが、他のアプリが使える CPU リソースは減ります。",
 	"generation_workers_warning": "このブラウザーでの Bulkdoku の自動設定上限（{count}）を超えています。ワーカーを増やすと、他のアプリが使える CPU リソースが減り、ブラウザーの応答性が低下することがあります。生成が速くなるとは限りません。",
 	"puzzle_seed": "シード",
 	"puzzle_seed_random": "ランダム",

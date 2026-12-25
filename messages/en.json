@@ -38,7 +38,7 @@
 	"generation_workers_cores": "Browser-reported logical CPUs: {count}",
 	"generation_workers_auto_info": "Auto: up to {count} workers. Uses one fewer worker than the reported CPU count when possible, with a limit of 12.",
 	"generation_workers_manual_info": "Manual: 1–{count} workers.",
-	"generation_workers_info": "Workers generate puzzles in parallel. Small batches use at most one worker per puzzle.",
+	"generation_workers_info": "Workers make puzzles in parallel. More workers may finish large batches faster and leave less CPU for other apps.",
 	"generation_workers_warning": "This exceeds Bulkdoku’s automatic limit of {count} for this browser. More workers can leave less CPU for other apps, make the browser less responsive, and may not speed up generation.",
 	"puzzle_seed": "Seed",
 	"puzzle_seed_random": "Random",
