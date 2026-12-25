@@ -219,6 +219,25 @@
 	let aboutPrivacyOpen = $state(false);
 	let aboutLicensingOpen = $state(false);
 	let thirdPartyNoticesOpen = $state(false);
+	type ThirdPartyNotices = typeof import('#lib/legal/third-party-notices.js').thirdPartyNotices;
+	let thirdPartyNotices = $state.raw<ThirdPartyNotices>();
+	let thirdPartyNoticesLoading = $state(false);
+
+	async function openThirdPartyNotices() {
+		if (thirdPartyNoticesLoading) return;
+		if (!thirdPartyNotices) {
+			thirdPartyNoticesLoading = true;
+			try {
+				({ thirdPartyNotices } = await import('#lib/legal/third-party-notices.js'));
+			} catch {
+				// The dialog links to the upstream notices if the local chunk fails to load.
+			} finally {
+				thirdPartyNoticesLoading = false;
+			}
+		}
+		if (appInfoOpen) thirdPartyNoticesOpen = true;
+	}
+
 	let clearAppDataOpen = $state(false);
 	let liftPageLimit = $state(false);
 	let verboseGeneration = $state(false);
@@ -3965,10 +3984,11 @@
 					<li>
 						<a
 							href="#third-party-notices"
+							aria-busy={thirdPartyNoticesLoading}
 							class="underline underline-offset-4 hover:text-foreground"
 							onclick={(event) => {
 								event.preventDefault();
-								thirdPartyNoticesOpen = true;
+								void openThirdPartyNotices();
 							}}
 						>
 							{t(m.third_party_notices)}
@@ -4039,9 +4059,7 @@
 			<Dialog.Header>
 				<Dialog.Title>{t(m.third_party_notices)}</Dialog.Title>
 			</Dialog.Header>
-			{#await import('#lib/legal/third-party-notices.js')}
-				<p role="status">{t(m.third_party_notices)}</p>
-			{:then { thirdPartyNotices }}
+			{#if thirdPartyNotices}
 				<Accordion.Root type="multiple" class="max-h-[min(65dvh,34rem)] overflow-y-auto">
 					{#each thirdPartyNotices as notice (notice.name)}
 						<Accordion.Item value={notice.name}>
@@ -4067,7 +4085,7 @@
 						</Accordion.Item>
 					{/each}
 				</Accordion.Root>
-			{:catch}
+			{:else}
 				<a
 					href="https://github.com/1rens1/bulkdoku/tree/main/src/lib/legal"
 					target="_blank"
@@ -4075,7 +4093,7 @@
 				>
 					{t(m.third_party_notices)}
 				</a>
-			{/await}
+			{/if}
 		</Dialog.Content>
 	</Dialog.Root>
 	<Dialog.Root bind:open={clearAppDataOpen}>
