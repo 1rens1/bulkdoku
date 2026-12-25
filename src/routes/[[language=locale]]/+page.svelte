@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { Switch } from '#lib/components/ui/switch/index.js';
 	import PrivacyCard from '#lib/components/privacy-card.svelte';
+	import PrivacyProviderIcons from '#lib/components/privacy-provider-icons.svelte';
 	import {
 		applyPrivacyChoices,
 		defaultPrivacyChoices,
@@ -3971,14 +3972,17 @@
 						/>
 					</div>
 				{/if}
-				<a
-					href={resolve('/privacy')}
-					target="_blank"
-					rel="noopener"
-					class="inline-flex items-center gap-1 text-muted-foreground underline underline-offset-4 hover:text-foreground"
-				>
-					Privacy policy <ArrowUpRight class="size-3" aria-hidden="true" />
-				</a>
+				<div class="flex items-center justify-between gap-2">
+					<a
+						href={resolve('/privacy')}
+						target="_blank"
+						rel="noopener"
+						class="inline-flex items-center gap-1 text-muted-foreground underline underline-offset-4 hover:text-foreground"
+					>
+						Privacy policy <ArrowUpRight class="size-3" aria-hidden="true" />
+					</a>
+					<PrivacyProviderIcons />
+				</div>
 			{/snippet}
 
 			{#snippet licensingContent()}
