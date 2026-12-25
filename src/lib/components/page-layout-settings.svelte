@@ -5,7 +5,7 @@
 	import * as m from '#lib/i18n/generated/messages.js';
 	import type { Message } from '#lib/i18n/locale.svelte.js';
 	import { getLanguage, languages } from '#lib/i18n/locale.svelte.js';
-	import { onMount } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { slide } from 'svelte/transition';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
@@ -80,7 +80,8 @@
 		disabled,
 		onChange,
 		onGuidesChange,
-		onUnitChange
+		onUnitChange,
+		advancedSettings
 	}: {
 		layout: PageSettings;
 		plan: PagePlan;
@@ -90,6 +91,7 @@
 		onChange: (layout: PageSettings) => void;
 		onGuidesChange: (guides: boolean) => void;
 		onUnitChange: (unit: MeasurementUnit) => void;
+		advancedSettings: Snippet;
 	} = $props();
 
 	const coverId = $props.id();
@@ -1076,6 +1078,18 @@
 						/>
 					</div>
 				</div>
+			</Accordion.Content>
+		</Accordion.Item>
+		<Accordion.Item value="advanced" class="not-last:border-0 data-open:bg-transparent">
+			<Accordion.Trigger class={headerClass} data-setting-trigger="advanced">
+				<ChevronRight
+					class="size-4 shrink-0 text-muted-foreground group-aria-expanded/accordion-trigger:rotate-90 motion-safe:transition-transform"
+					aria-hidden="true"
+				/>
+				{t(m.advanced_settings)}
+			</Accordion.Trigger>
+			<Accordion.Content class="px-0 pt-3 pb-2">
+				{@render advancedSettings()}
 			</Accordion.Content>
 		</Accordion.Item>
 	</Accordion.Root>
