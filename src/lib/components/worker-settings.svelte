@@ -147,30 +147,28 @@
 				{/snippet}
 			</Combobox.Trigger>
 		</InputGroup.Root>
-		<Combobox.Portal>
-			<Combobox.Content
-				sideOffset={4}
-				customAnchor="#generation-workers-field"
-				class="z-50 max-h-60 w-(--bits-combobox-anchor-width) min-w-36 overflow-y-auto rounded-lg bg-popover p-1 text-popover-foreground shadow-lg ring-1 ring-foreground/5 dark:ring-foreground/10"
-			>
-				{#each suggestions as item (item.value)}
-					<Combobox.Item
-						value={item.value}
-						label={item.label}
-						class="flex cursor-pointer items-center justify-between gap-2 rounded-md px-3 py-2 text-sm outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground"
-					>
-						{#snippet children({ selected })}
-							{item.label}
-							{#if selected}<Check class="size-4" aria-hidden="true" />{/if}
-						{/snippet}
-					</Combobox.Item>
-				{:else}
-					<p class="px-3 py-2 text-sm text-muted-foreground">
-						{t(m.generation_workers_manual_info, { count: limits.manual })}
-					</p>
-				{/each}
-			</Combobox.Content>
-		</Combobox.Portal>
+		{#if suggestions.length}
+			<Combobox.Portal>
+				<Combobox.Content
+					sideOffset={4}
+					customAnchor="#generation-workers-field"
+					class="z-50 max-h-60 w-(--bits-combobox-anchor-width) min-w-36 overflow-y-auto rounded-lg bg-popover p-1 text-popover-foreground shadow-lg ring-1 ring-foreground/5 dark:ring-foreground/10"
+				>
+					{#each suggestions as item (item.value)}
+						<Combobox.Item
+							value={item.value}
+							label={item.label}
+							class="flex cursor-pointer items-center justify-between gap-2 rounded-md px-3 py-2 text-sm outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground"
+						>
+							{#snippet children({ selected })}
+								{item.label}
+								{#if selected}<Check class="size-4" aria-hidden="true" />{/if}
+							{/snippet}
+						</Combobox.Item>
+					{/each}
+				</Combobox.Content>
+			</Combobox.Portal>
+		{/if}
 	</Combobox.Root>
 	<div aria-live="polite" class="-mt-2">
 		{#if aboveAuto}
