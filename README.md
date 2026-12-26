@@ -115,9 +115,9 @@ The browser suite builds the static site and checks offline use, mobile layouts,
 
 ## Build and deploy
 
-Run `bun run build` and serve the **build/** directory. Use `bun run preview` for a local production preview.
+Run `PUBLIC_SITE_URL=https://your-domain.example bun run build` and serve the **build/** directory. Use `bun run preview` for a local production preview.
 
-For Cloudflare Pages, use `main` as the production branch, `bun run build` as the build command and `build` as the output directory. The site is fully static. If you change domains, update the site URL in `src/lib/config/site.ts` and the sitemap link in `static/robots.txt`.
+For Cloudflare Pages, use `main` as the production branch, `bun run build` as the build command and `build` as the output directory. The site is fully static. Set `PUBLIC_SITE_URL` in the build environment to your canonical origin (`https://bulkdoku.pages.dev` for the official deployment). Forks should set their own origin. Local development defaults to `http://localhost:5173`.
 
 ## License
 
