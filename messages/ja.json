@@ -259,7 +259,7 @@
 	"could_not_prepare_the_selected_pages": "選択したページを準備できませんでした。",
 	"could_not_load_your_last_document": "前回のドキュメントを読み込めませんでした。",
 	"could_not_save_your_last_document": "前回のドキュメントを保存できませんでした。",
-	"site_title": "bulkdoku — Sudoku一括生成ツール",
+	"site_title": "Sudoku一括生成ツール",
 	"site_description": "印刷用数独パズルをブラウザー上で高速かつ自由に一括生成。",
 	"link_margins": "余白を連動",
 	"edit_each_side": "辺ごとに編集",

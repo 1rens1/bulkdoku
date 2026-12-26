@@ -259,7 +259,7 @@
 	"could_not_prepare_the_selected_pages": "Die ausgewählten Seiten konnten nicht vorbereitet werden.",
 	"could_not_load_your_last_document": "Das zuletzt verwendete Dokument konnte nicht geladen werden.",
 	"could_not_save_your_last_document": "Das zuletzt verwendete Dokument konnte nicht gespeichert werden.",
-	"site_title": "bulkdoku — Sudoku-Massengenerator",
+	"site_title": "Sudoku-Massengenerator",
 	"site_description": "Blitzschneller, anpassbarer Generator für druckbare Sudokus, der vollständig im Browser läuft.",
 	"link_margins": "Ränder verknüpfen",
 	"edit_each_side": "Jede Seite einzeln bearbeiten",
