@@ -3,7 +3,7 @@
 	import { baseLocale, locales } from '#lib/i18n/generated/runtime.js';
 	import * as m from '#lib/i18n/generated/messages.js';
 	import { localePath } from '#lib/i18n/routing.js';
-	import { site } from '#lib/config/site.js';
+	import { site, siteOrigin } from '#lib/config/site.js';
 	import { provideLanguage } from '#lib/i18n/locale.svelte.js';
 	import { ModeWatcher } from 'mode-watcher';
 	import { version } from '$app/env';
@@ -253,6 +253,7 @@
 		document.documentElement.lang = language.locale;
 	});
 
+	const origin = $derived(siteOrigin(page.url.origin));
 	const seo = $derived({
 		...page.data.seo,
 		title: isPrivacyPolicy
@@ -269,13 +270,13 @@
 	<meta name="bulkdoku-release" content={version} />
 	{#if !isPrivacyPolicy}
 		{#each locales as locale (locale)}
-			<link rel="alternate" hreflang={locale} href={new URL(localePath(locale), site.url).href} />
+			<link rel="alternate" hreflang={locale} href={new URL(localePath(locale), origin).href} />
 		{/each}
 	{/if}
 </svelte:head>
 
 <ModeWatcher lightClassNames={['light']} />
-<Seo {...seo} jsonLd={webApplicationJsonLd(seo.description)} />
+<Seo {...seo} {origin} jsonLd={webApplicationJsonLd(origin, seo.description)} />
 
 <Tooltip.Provider>
 	{@render children()}

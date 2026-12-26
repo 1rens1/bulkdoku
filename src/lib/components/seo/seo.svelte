@@ -2,6 +2,7 @@
 	import { site } from '#lib/config/site.js';
 
 	let {
+		origin,
 		title = site.title,
 		description = site.description,
 		path = '/',
@@ -10,6 +11,7 @@
 		noindex = false,
 		jsonLd
 	}: {
+		origin: string;
 		title?: string;
 		description?: string;
 		/** Root-relative path used for the canonical URL. */
@@ -22,8 +24,8 @@
 		jsonLd?: Record<string, unknown>;
 	} = $props();
 
-	const canonical = $derived(new URL(path, site.url).href);
-	const imageUrl = $derived(new URL(image, site.url).href);
+	const canonical = $derived(new URL(path, origin).href);
+	const imageUrl = $derived(new URL(image, origin).href);
 	const imageAlt = $derived(`${site.name} logo and tagline`);
 	const structuredData = $derived(
 		jsonLd

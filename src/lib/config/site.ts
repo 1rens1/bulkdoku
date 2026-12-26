@@ -1,9 +1,9 @@
 import { dev } from '$app/env';
 import { PUBLIC_SITE_URL } from '$app/env/public';
 
-function siteOrigin() {
+export function siteOrigin(requestOrigin: string) {
 	const value = PUBLIC_SITE_URL?.trim();
-	if (!value && (dev || import.meta.env.MODE === 'test')) return 'http://localhost:5173';
+	if (!value && dev) return requestOrigin;
 
 	const url = URL.parse(value ?? '');
 	if (
@@ -22,7 +22,6 @@ export const site = {
 	title: 'bulkdoku — bulk Sudoku generator',
 	description:
 		'Blazingly fast, customizable, browser-only bulk generator for printable Sudoku puzzles.',
-	url: siteOrigin(),
 	locale: 'en_US',
 	ogImage: '/og-image.png'
 } as const;

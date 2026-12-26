@@ -10,15 +10,16 @@ export type SeoData = {
 };
 
 export function webApplicationJsonLd(
+	origin: string,
 	description: string = site.description
 ): Record<string, unknown> {
 	return {
 		'@context': 'https://schema.org',
 		'@type': 'WebApplication',
 		name: site.name,
-		url: new URL('/', site.url).href,
+		url: new URL('/', origin).href,
 		description,
-		image: new URL(site.ogImage, site.url).href,
+		image: new URL(site.ogImage, origin).href,
 		applicationCategory: 'GameApplication',
 		operatingSystem: 'Any',
 		browserRequirements: 'Requires JavaScript',
