@@ -99,7 +99,7 @@
 			class="font-semibold underline underline-offset-4"
 			href="https://github.com/1rens1"
 		>
-			rens on GitHub
+			@1rens1 on GitHub
 		</a>.
 	</p>
 </main>
