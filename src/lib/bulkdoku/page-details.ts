@@ -99,11 +99,13 @@ export function planPageDetails(
 			innerWidth,
 			String(pageCount).length *
 				Math.max(...Array.from('0123456789', (digit) => measure(digit, numberScale))) +
-				measure('/', numberScale) +
-				Array.from(String(pageCount), (digit) => measure(digit, numberScale)).reduce(
-					(sum, width) => sum + width,
-					0
-				)
+				(style.pageNumberFormat === 'number'
+					? 0
+					: measure('/', numberScale) +
+						Array.from(String(pageCount), (digit) => measure(digit, numberScale)).reduce(
+							(sum, width) => sum + width,
+							0
+						))
 		)
 	};
 	const rowGap = 1.5;

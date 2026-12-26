@@ -250,7 +250,7 @@ export function drawPage(drawing: Drawing, painter: PagePainter): void {
 			const x = contentLeft + row.x;
 			const color = row.color ?? colors.digits;
 			if (row.kind === 'folio') {
-				const value = folio + '/' + count;
+				const value = style.pageNumberFormat === 'number' ? String(folio) : folio + '/' + count;
 				const runs = Array.from(value, (character) => plan.detailArtwork?.runs[character]);
 				const outlined = runs.every((run) => run !== undefined);
 				const advance = outlined
