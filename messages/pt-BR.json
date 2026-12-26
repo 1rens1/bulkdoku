@@ -355,7 +355,7 @@
 	"privacy_change_in": "Você pode mudar sua escolha a qualquer momento em",
 	"error_reports": "Relatórios de erro",
 	"error_reports_description": "Envia informações do app e alguns detalhes sobre a falha.",
-	"privacy_okay": "OK",
+	"privacy_okay": "Salvar preferências",
 	"privacy_sentry_tooltip": "Diagnóstico de erros pelo Sentry",
 	"privacy_cloudflare_tooltip": "Análise da web pela Cloudflare"
 }
