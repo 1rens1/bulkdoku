@@ -111,7 +111,35 @@ bunx playwright-core install chromium
 bun run test:browser
 ```
 
-The browser suite builds the static site and checks offline use, mobile layouts, generation, saved books and exports. Run `bun run benchmark:sudoku` to compare seeded generation across worker counts.
+The browser suite builds the static site and checks offline use, mobile layouts, generation, saved books and exports.
+
+## Sudoku benchmarks
+
+Over 100 runs, generating 3,500 Medium puzzles took **2.617 s with one worker** and **0.543 s with eight workers** on average. Eight workers completed the batch **4.8× faster**.
+
+Each line represents a batch size. The 2- and 4-worker measurements came from a separate run series using the same workloads.
+
+```mermaid
+xychart-beta
+    title "Medium puzzle generation throughput"
+    x-axis "Workers" ["1", "2", "4", "8"]
+    y-axis "Mean puzzles per second" 0 --> 7000
+    line "35 puzzles" [931, 879, 1009, 1518]
+    line "350 puzzles" [1239, 1303, 2132, 5063]
+    line "3,500 puzzles" [1338, 1471, 2497, 6445]
+```
+
+```mermaid
+xychart-beta
+    title "Time to first Medium generation progress"
+    x-axis "Workers" ["1", "2", "4", "8"]
+    y-axis "Mean milliseconds" 0 --> 20
+    line "35 puzzles" [8.2, 12.7, 16.9, 11.9]
+    line "350 puzzles" [7.6, 13.8, 14.9, 11.0]
+    line "3,500 puzzles" [8.4, 11.6, 16.3, 11.4]
+```
+
+See [benchmark details](./docs/benchmarks.md) for the full averages, settings, and reproduction commands.
 
 ## Build and deploy
 
