@@ -809,146 +809,47 @@
 				{t(m.page_details)}
 			</Accordion.Trigger>
 			<Accordion.Content class="grid gap-3 px-0 pt-3 pb-2">
-				<PageSelect
-					label={t(m.print_language)}
-					value={layout.printLanguage ?? 'app'}
-					triggerLabel={(layout.printLanguage ?? 'app') === 'app'
-						? `${t(m.same_as_app)} (${languages[language.locale]})`
-						: undefined}
-					options={[
-						{ value: 'app', label: t(m.same_as_app), icon: flags[language.locale] },
-						{ value: 'en', label: 'English', icon: unitedStates },
-						{ value: 'id', label: 'Bahasa Indonesia', icon: indonesia },
-						{ value: 'es', label: 'Español', icon: spain },
-						{ value: 'pt-BR', label: 'Português (Brasil)', icon: brazil },
-						{ value: 'fr', label: 'Français', icon: france },
-						{ value: 'de', label: 'Deutsch', icon: germany },
-						{ value: 'ja', label: '日本語', icon: japan }
-					]}
-					{disabled}
-					onChange={(printLanguage: string) => {
-						if (['app', 'en', 'id', 'es', 'pt-BR', 'fr', 'de', 'ja'].includes(printLanguage))
-							update({ printLanguage: printLanguage as PageSettings['printLanguage'] });
-					}}
-				/>
-				<PageSelect
-					label={t(m.font)}
-					value={layout.detailFont ?? 'digits'}
-					options={[
-						{
-							value: 'digits',
-							label: t(m.use_sudoku_font),
-							fontFamily: detailDigitChoice?.fontFamily,
-							styleLabel: Boolean(detailDigitChoice),
-							weight: layout.font === 'sans' ? (layout.fontWeight ?? DEFAULT_DIGIT_WEIGHT) : 400
-						},
-						...fontChoices.map(({ value, label, fontFamily }) => ({
-							value,
-							label,
-							fontFamily,
-							styleLabel: true,
-							weight: value === 'sans' ? (layout.detailFontWeight ?? DEFAULT_DETAIL_WEIGHT) : 400
-						}))
-					]}
-					{disabled}
-					onChange={(detailFont: string) => {
-						if (
-							detailFont === 'digits' ||
-							detailFont === 'sans' ||
-							detailFont === 'serif' ||
-							detailFont === 'mono' ||
-							detailFont === 'comic'
-						)
-							update({ detailFont });
-					}}
-				/>
-				{#if (layout.detailFont ?? 'digits') === 'sans'}
-					<div class="origin-top" transition:transitionMarginInputs>
-						<PageSelect
-							label={t(m.font_weight)}
-							value={String(layout.detailFontWeight ?? DEFAULT_DETAIL_WEIGHT)}
-							options={weightOptions}
-							{disabled}
-							onChange={(weight) =>
-								update({ detailFontWeight: Number(weight) as PageSettings['fontWeight'] })}
-						/>
-					</div>
-				{/if}
-				<PageSelect
-					label={t(m.shared_position_layout)}
-					value={layout.detailArrangement ?? 'inline'}
-					options={[
-						{ value: 'inline', label: t(m.details_inline) },
-						{ value: 'stacked', label: t(m.details_stacked) }
-					]}
-					{disabled}
-					onChange={(detailArrangement: string) => {
-						if (detailArrangement === 'inline' || detailArrangement === 'stacked')
-							update({ detailArrangement });
-					}}
-				/>
-				{#if layout.showTitle || layout.showDifficulty || layout.showDate || layout.pageNumbers}
-					<div class="grid min-w-0 grid-cols-2 gap-3">
-						<PageNumberField
-							label={t(m.header_gap)}
-							{unit}
-							value={layout.headerGapMm}
-							fallback={plan.defaultDetailGap}
-							max={120}
-							onChange={(headerGapMm: number | undefined) => update({ headerGapMm })}
-						/>
-						<PageNumberField
-							label={t(m.footer_gap)}
-							{unit}
-							value={layout.footerGapMm}
-							fallback={plan.defaultDetailGap}
-							max={120}
-							onChange={(footerGapMm: number | undefined) => update({ footerGapMm })}
-						/>
-					</div>
-				{/if}
 				<div class={switchRow}>
-					<Field.Label for={coverId + '-puzzle-numbers'}>{t(m.puzzle_numbers)}</Field.Label>
+					<Field.Label for={coverId + '-show-title'}>{t(m.page_title)}</Field.Label>
 					<div class="flex items-center gap-2">
-						{#if layout.puzzleNumbers}<NumberAppearanceControl
-								label={t(m.puzzle_numbers)}
-								style={layout.puzzleNumberStyle}
-								digitColor={resolveColor(layout.colors, 'digits')}
-								onChange={(puzzleNumberStyle: NumberAppearance) => update({ puzzleNumberStyle })}
-							/>{/if}
-						<Switch
-							id={coverId + '-puzzle-numbers'}
-							checked={layout.puzzleNumbers}
-							onCheckedChange={(puzzleNumbers: boolean) => update({ puzzleNumbers })}
-						/>
-					</div>
-				</div>
-				<div class={switchRow}>
-					<Field.Label for={coverId + '-page-numbers'}>{t(m.page_numbers)}</Field.Label>
-					<div class="flex items-center gap-2">
-						{#if layout.pageNumbers}<NumberAppearanceControl
-								label={t(m.page_numbers)}
-								style={layout.pageNumberStyle}
-								digitColor={resolveColor(layout.colors, 'digits')}
-								onChange={(pageNumberStyle: NumberAppearance) => update({ pageNumberStyle })}
-							>
-								<PageSelect
-									label={t(m.page_number_format)}
-									value={layout.pageNumberFormat ?? 'fraction'}
-									options={[
-										{ value: 'number', label: '1' },
-										{ value: 'fraction', label: '1/10' }
-									]}
-									onChange={(value: string) =>
-										update({
-											pageNumberFormat: value === 'number' ? 'number' : undefined
-										})}
+						{#if layout.showTitle}
+							<PageDetailConfig label={t(m.page_title)}>
+								<Input
+									aria-label={t(m.page_title)}
+									maxlength={60}
+									value={layout.pageTitle}
+									oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
+										update({ pageTitle: event.currentTarget.value })}
 								/>
-							</NumberAppearanceControl>{/if}
+								<PageSelect
+									label={t(m.position)}
+									value={layout.titleAppearance.position + '-' + layout.titleAppearance.align}
+									options={detailPositions}
+									onChange={(value: string) => setDetailPosition('titleAppearance', value)}
+								/>
+								<label class="grid gap-1 text-sm">
+									{t(m.detail_font_size)}<Input
+										type="number"
+										min={4}
+										max={36}
+										step={0.5}
+										value={layout.titleAppearance.fontSize}
+										oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
+											update({
+												titleAppearance: {
+													...layout.titleAppearance,
+													fontSize: clampDetailSize(event.currentTarget.value)
+												}
+											})}
+									/>
+								</label>
+								{@render detailColor('titleAppearance', layout.titleAppearance.color)}
+							</PageDetailConfig>
+						{/if}
 						<Switch
-							id={coverId + '-page-numbers'}
-							checked={layout.pageNumbers}
-							onCheckedChange={(pageNumbers: boolean) => update({ pageNumbers })}
+							id={coverId + '-show-title'}
+							checked={layout.showTitle}
+							onCheckedChange={(showTitle: boolean) => update({ showTitle })}
 						/>
 					</div>
 				</div>
@@ -1048,49 +949,150 @@
 				</div>
 
 				<div class={switchRow}>
-					<Field.Label for={coverId + '-show-title'}>{t(m.page_title)}</Field.Label>
+					<Field.Label for={coverId + '-page-numbers'}>{t(m.page_numbers)}</Field.Label>
 					<div class="flex items-center gap-2">
-						{#if layout.showTitle}
-							<PageDetailConfig label={t(m.page_title)}>
-								<Input
-									aria-label={t(m.page_title)}
-									maxlength={60}
-									value={layout.pageTitle}
-									oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
-										update({ pageTitle: event.currentTarget.value })}
-								/>
+						{#if layout.pageNumbers}<NumberAppearanceControl
+								label={t(m.page_numbers)}
+								style={layout.pageNumberStyle}
+								digitColor={resolveColor(layout.colors, 'digits')}
+								onChange={(pageNumberStyle: NumberAppearance) => update({ pageNumberStyle })}
+							>
 								<PageSelect
-									label={t(m.position)}
-									value={layout.titleAppearance.position + '-' + layout.titleAppearance.align}
-									options={detailPositions}
-									onChange={(value: string) => setDetailPosition('titleAppearance', value)}
+									label={t(m.page_number_format)}
+									value={layout.pageNumberFormat ?? 'fraction'}
+									options={[
+										{ value: 'number', label: '1' },
+										{ value: 'fraction', label: '1/10' }
+									]}
+									onChange={(value: string) =>
+										update({
+											pageNumberFormat: value === 'number' ? 'number' : undefined
+										})}
 								/>
-								<label class="grid gap-1 text-sm">
-									{t(m.detail_font_size)}<Input
-										type="number"
-										min={4}
-										max={36}
-										step={0.5}
-										value={layout.titleAppearance.fontSize}
-										oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
-											update({
-												titleAppearance: {
-													...layout.titleAppearance,
-													fontSize: clampDetailSize(event.currentTarget.value)
-												}
-											})}
-									/>
-								</label>
-								{@render detailColor('titleAppearance', layout.titleAppearance.color)}
-							</PageDetailConfig>
-						{/if}
+							</NumberAppearanceControl>{/if}
 						<Switch
-							id={coverId + '-show-title'}
-							checked={layout.showTitle}
-							onCheckedChange={(showTitle: boolean) => update({ showTitle })}
+							id={coverId + '-page-numbers'}
+							checked={layout.pageNumbers}
+							onCheckedChange={(pageNumbers: boolean) => update({ pageNumbers })}
 						/>
 					</div>
 				</div>
+
+				<div class={switchRow}>
+					<Field.Label for={coverId + '-puzzle-numbers'}>{t(m.puzzle_numbers)}</Field.Label>
+					<div class="flex items-center gap-2">
+						{#if layout.puzzleNumbers}<NumberAppearanceControl
+								label={t(m.puzzle_numbers)}
+								style={layout.puzzleNumberStyle}
+								digitColor={resolveColor(layout.colors, 'digits')}
+								onChange={(puzzleNumberStyle: NumberAppearance) => update({ puzzleNumberStyle })}
+							/>{/if}
+						<Switch
+							id={coverId + '-puzzle-numbers'}
+							checked={layout.puzzleNumbers}
+							onCheckedChange={(puzzleNumbers: boolean) => update({ puzzleNumbers })}
+						/>
+					</div>
+				</div>
+
+				<PageSelect
+					label={t(m.print_language)}
+					value={layout.printLanguage ?? 'app'}
+					triggerLabel={(layout.printLanguage ?? 'app') === 'app'
+						? `${t(m.same_as_app)} (${languages[language.locale]})`
+						: undefined}
+					options={[
+						{ value: 'app', label: t(m.same_as_app), icon: flags[language.locale] },
+						{ value: 'en', label: 'English', icon: unitedStates },
+						{ value: 'id', label: 'Bahasa Indonesia', icon: indonesia },
+						{ value: 'es', label: 'Español', icon: spain },
+						{ value: 'pt-BR', label: 'Português (Brasil)', icon: brazil },
+						{ value: 'fr', label: 'Français', icon: france },
+						{ value: 'de', label: 'Deutsch', icon: germany },
+						{ value: 'ja', label: '日本語', icon: japan }
+					]}
+					{disabled}
+					onChange={(printLanguage: string) => {
+						if (['app', 'en', 'id', 'es', 'pt-BR', 'fr', 'de', 'ja'].includes(printLanguage))
+							update({ printLanguage: printLanguage as PageSettings['printLanguage'] });
+					}}
+				/>
+				<PageSelect
+					label={t(m.font)}
+					value={layout.detailFont ?? 'digits'}
+					options={[
+						{
+							value: 'digits',
+							label: t(m.use_sudoku_font),
+							fontFamily: detailDigitChoice?.fontFamily,
+							styleLabel: Boolean(detailDigitChoice),
+							weight: layout.font === 'sans' ? (layout.fontWeight ?? DEFAULT_DIGIT_WEIGHT) : 400
+						},
+						...fontChoices.map(({ value, label, fontFamily }) => ({
+							value,
+							label,
+							fontFamily,
+							styleLabel: true,
+							weight: value === 'sans' ? (layout.detailFontWeight ?? DEFAULT_DETAIL_WEIGHT) : 400
+						}))
+					]}
+					{disabled}
+					onChange={(detailFont: string) => {
+						if (
+							detailFont === 'digits' ||
+							detailFont === 'sans' ||
+							detailFont === 'serif' ||
+							detailFont === 'mono' ||
+							detailFont === 'comic'
+						)
+							update({ detailFont });
+					}}
+				/>
+				{#if (layout.detailFont ?? 'digits') === 'sans'}
+					<div class="origin-top" transition:transitionMarginInputs>
+						<PageSelect
+							label={t(m.font_weight)}
+							value={String(layout.detailFontWeight ?? DEFAULT_DETAIL_WEIGHT)}
+							options={weightOptions}
+							{disabled}
+							onChange={(weight) =>
+								update({ detailFontWeight: Number(weight) as PageSettings['fontWeight'] })}
+						/>
+					</div>
+				{/if}
+				<PageSelect
+					label={t(m.shared_position_layout)}
+					value={layout.detailArrangement ?? 'inline'}
+					options={[
+						{ value: 'inline', label: t(m.details_inline) },
+						{ value: 'stacked', label: t(m.details_stacked) }
+					]}
+					{disabled}
+					onChange={(detailArrangement: string) => {
+						if (detailArrangement === 'inline' || detailArrangement === 'stacked')
+							update({ detailArrangement });
+					}}
+				/>
+				{#if layout.showTitle || layout.showDifficulty || layout.showDate || layout.pageNumbers}
+					<div class="grid min-w-0 grid-cols-2 gap-3">
+						<PageNumberField
+							label={t(m.header_gap)}
+							{unit}
+							value={layout.headerGapMm}
+							fallback={plan.defaultDetailGap}
+							max={120}
+							onChange={(headerGapMm: number | undefined) => update({ headerGapMm })}
+						/>
+						<PageNumberField
+							label={t(m.footer_gap)}
+							{unit}
+							value={layout.footerGapMm}
+							fallback={plan.defaultDetailGap}
+							max={120}
+							onChange={(footerGapMm: number | undefined) => update({ footerGapMm })}
+						/>
+					</div>
+				{/if}
 			</Accordion.Content>
 		</Accordion.Item>
 		<Accordion.Item value="advanced" class="not-last:border-0 data-open:bg-transparent">
