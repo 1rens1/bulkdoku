@@ -259,6 +259,7 @@ export function normalizePageSettings(value: unknown): PageSettings | undefined 
 			DEFAULT_PAGE_SETTINGS.titleAppearance
 		),
 		puzzleNumberStyle: normalizeNumberAppearance(saved.puzzleNumberStyle),
+		pageNumberFormat: saved.pageNumberFormat === 'number' ? 'number' : undefined,
 		pageNumberStyle: normalizeNumberAppearance(saved.pageNumberStyle),
 		output: saved.output === 'booklet' ? 'booklet' : 'pages',
 		cover: saved.cover === true,

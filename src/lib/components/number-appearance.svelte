@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import * as m from '#lib/i18n/generated/messages.js';
 	import { getLanguage } from '#lib/i18n/locale.svelte.js';
 	import { DEFAULT_NUMBER_APPEARANCE } from '#lib/bulkdoku/page-settings.js';
@@ -12,11 +13,13 @@
 		label,
 		style = DEFAULT_NUMBER_APPEARANCE,
 		digitColor,
-		onChange
+		onChange,
+		children
 	}: {
 		label: string;
 		style?: NumberAppearance;
 		digitColor: string;
+		children?: Snippet;
 		onChange: (style: NumberAppearance) => void;
 	} = $props();
 	const positionLabels = {
@@ -45,6 +48,7 @@
 			if (position) onChange({ ...style, edge: position.edge, align: position.align });
 		}}
 	/>
+	{@render children?.()}
 	<PageDetailColor
 		label={t(m.color)}
 		color={style.color}

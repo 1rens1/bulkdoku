@@ -91,6 +91,7 @@ export interface PageSettings {
 	dateAppearance: PageDetailAppearance;
 	titleAppearance: PageDetailAppearance;
 	puzzleNumberStyle?: NumberAppearance;
+	pageNumberFormat?: 'number' | 'fraction';
 	pageNumberStyle?: NumberAppearance;
 	output: 'pages' | 'booklet';
 	cover: boolean;

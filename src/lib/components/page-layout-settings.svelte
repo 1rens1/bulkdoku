@@ -931,7 +931,20 @@
 								style={layout.pageNumberStyle}
 								digitColor={resolveColor(layout.colors, 'digits')}
 								onChange={(pageNumberStyle: NumberAppearance) => update({ pageNumberStyle })}
-							/>{/if}
+							>
+								<PageSelect
+									label={t(m.page_number_format)}
+									value={layout.pageNumberFormat ?? 'fraction'}
+									options={[
+										{ value: 'number', label: '1' },
+										{ value: 'fraction', label: '1/10' }
+									]}
+									onChange={(value: string) =>
+										update({
+											pageNumberFormat: value === 'number' ? 'number' : undefined
+										})}
+								/>
+							</NumberAppearanceControl>{/if}
 						<Switch
 							id={coverId + '-page-numbers'}
 							checked={layout.pageNumbers}
