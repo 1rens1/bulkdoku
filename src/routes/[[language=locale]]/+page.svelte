@@ -233,6 +233,7 @@
 		Expert: m.xy_wing_and_swordfish
 	};
 	let settingsReady = $state(false);
+	const startupFadeDuration = $derived(prefersReducedMotion.current ? 0 : 200);
 	let debugDialogOpen = $state(false);
 	let appInfoOpen = $state(false);
 	let aboutPrivacyOpen = $state(false);
@@ -3516,7 +3517,7 @@
 				{#if !settingsReady}
 					<div
 						class="absolute inset-0 grid place-items-center"
-						transition:fade={{ duration: prefersReducedMotion.current ? 0 : 200 }}
+						transition:fade={{ duration: startupFadeDuration }}
 					>
 						<LoadingScreen />
 					</div>
@@ -3528,7 +3529,7 @@
 							{ 'cursor-grabbing!': isPanning }
 						]}
 						style:cursor={isPanning ? 'grabbing' : wheelZoomTarget > 100 ? 'grab' : 'zoom-in'}
-						transition:fade={{ duration: prefersReducedMotion.current ? 0 : 200 }}
+						transition:fade={{ duration: startupFadeDuration }}
 						data-preview-viewport
 						tabindex="0"
 						role="application"
@@ -4211,8 +4212,13 @@
 	{#if verboseGeneration}
 		<GenerationLog bind:minimized={generationLogMinimized} entries={generationLogEntries} />
 	{/if}
-	{#if privacyOpen}
-		<PrivacyCard choices={privacyChoices} onchange={savePrivacy} onclose={dismissPrivacy} />
+	{#if settingsReady && privacyOpen}
+		<PrivacyCard
+			choices={privacyChoices}
+			fadeDuration={startupFadeDuration}
+			onchange={savePrivacy}
+			onclose={dismissPrivacy}
+		/>
 	{/if}
 </div>
 
