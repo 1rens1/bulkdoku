@@ -88,7 +88,6 @@
 					<p>{t(m.generation_workers_info)}</p>
 					<p>{t(m.generation_workers_cores, { count: limits.reportedCores?.toString() ?? '—' })}</p>
 					<p>{t(m.generation_workers_auto_info, { count: limits.auto })}</p>
-					<p>{t(m.generation_workers_manual_info, { count: limits.manual })}</p>
 				</LinkPreview.Content>
 			</LinkPreview.Portal>
 		</LinkPreview.Root>
