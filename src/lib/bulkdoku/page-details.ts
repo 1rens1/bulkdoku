@@ -116,7 +116,9 @@ export function planPageDetails(
 			for (const [index, item] of matching.entries()) {
 				if (index > 0) {
 					const size = Math.min(matching[index - 1].size, item.size);
-					const value = ' · ';
+					// Keep separators compact. Helvetica's space glyph is unusually wide
+					// relative to the dot, which made inline headers look disconnected.
+					const value = '\u00a0·\u00a0';
 					runs.push({
 						kind: 'separator',
 						position,
