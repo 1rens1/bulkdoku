@@ -1,4 +1,9 @@
-import { DEFAULT_DETAIL_GAP_MM, DEFAULT_NUMBER_APPEARANCE, MM_PER_POINT } from './page-settings';
+import {
+	DEFAULT_DETAIL_GAP_MM,
+	DEFAULT_NUMBER_APPEARANCE,
+	DEFAULT_PAGE_SETTINGS,
+	MM_PER_POINT
+} from './page-settings';
 import type { DetailArtwork } from './glyphs';
 import type { NumberAppearance, PageSettings } from './types';
 
@@ -60,19 +65,19 @@ export function planPageDetails(
 		{
 			kind: 'title' as const,
 			value: style.showTitle ? style.pageTitle.trim() : '',
-			appearance: style.titleAppearance
+			appearance: style.titleAppearance ?? DEFAULT_PAGE_SETTINGS.titleAppearance
 		},
 		{
 			kind: 'difficulty' as const,
 			value: style.showDifficulty ? difficulty : '',
-			appearance: style.difficultyAppearance
+			appearance: style.difficultyAppearance ?? DEFAULT_PAGE_SETTINGS.difficultyAppearance
 		},
 		{
 			kind: 'date' as const,
 			value: style.showDate
 				? (artwork?.date ?? (style.dateFormat === 'YYYY-MM-DD' ? '0000-00-00' : '00/00/0000'))
 				: '',
-			appearance: style.dateAppearance
+			appearance: style.dateAppearance ?? DEFAULT_PAGE_SETTINGS.dateAppearance
 		}
 	]
 		.filter(({ value }) => value)
@@ -116,9 +121,7 @@ export function planPageDetails(
 			for (const [index, item] of matching.entries()) {
 				if (index > 0) {
 					const size = Math.min(matching[index - 1].size, item.size);
-					// Keep separators compact. Helvetica's space glyph is unusually wide
-					// relative to the dot, which made inline headers look disconnected.
-					const value = '\u00a0·\u00a0';
+					const value = ' · ';
 					runs.push({
 						kind: 'separator',
 						position,
@@ -166,6 +169,8 @@ export function planPageDetails(
 					return group.runs.map((item) => {
 						const placed = {
 							...item,
+							align:
+								item.kind === 'folio' && group.runs.length > 1 ? ('left' as const) : item.align,
 							x,
 							y: y + size * (item.kind === 'folio' ? lineHeight / 2 : 0.95)
 						};
