@@ -355,7 +355,7 @@
 	"privacy_change_in": "Anda dapat mengubah pilihan ini kapan saja di",
 	"error_reports": "Laporan eror",
 	"error_reports_description": "Mengirim informasi aplikasi dan detail terbatas tentang kegagalan.",
-	"privacy_okay": "Oke",
+	"privacy_okay": "Simpan preferensi",
 	"privacy_sentry_tooltip": "Diagnostik eror oleh Sentry",
 	"privacy_cloudflare_tooltip": "Analitik web oleh Cloudflare"
 }
