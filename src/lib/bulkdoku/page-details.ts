@@ -95,7 +95,16 @@ export function planPageDetails(
 		align: numberStyle.align,
 		size: numberScale,
 		color: numberStyle.color,
-		width: Math.min(innerWidth, (String(pageCount).length * 2 + 1) * 0.68 * numberScale)
+		width: Math.min(
+			innerWidth,
+			String(pageCount).length *
+				Math.max(...Array.from('0123456789', (digit) => measure(digit, numberScale))) +
+				measure('/', numberScale) +
+				Array.from(String(pageCount), (digit) => measure(digit, numberScale)).reduce(
+					(sum, width) => sum + width,
+					0
+				)
+		)
 	};
 	const rowGap = 1.5;
 	const layoutEdge = (position: 'top' | 'bottom', gap: number, edge: number) => {
@@ -172,7 +181,7 @@ export function planPageDetails(
 							align:
 								item.kind === 'folio' && group.runs.length > 1 ? ('left' as const) : item.align,
 							x,
-							y: y + size * (item.kind === 'folio' ? lineHeight / 2 : 0.95)
+							y: y + size * 0.95
 						};
 						x += item.width;
 						return placed;

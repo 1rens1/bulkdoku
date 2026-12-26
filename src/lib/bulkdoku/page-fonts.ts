@@ -197,20 +197,20 @@ export async function prepareDetailArtwork(
 		style.showDifficulty ? difficulty : '',
 		style.showDate ? date : ''
 	].filter(Boolean);
-	const needsNumbers = style.puzzleNumbers || style.pageNumbers;
+	const needsNumbers = style.puzzleNumbers;
 	const spec = detailFontSpec(style);
-	if (!values.length && (!needsNumbers || spec.matchesDigits)) return;
+	if (!values.length && !style.pageNumbers && (!needsNumbers || spec.matchesDigits)) return;
 	const font = await loadFont(spec.family);
 	const face =
 		spec.family === 'sans' && spec.weight !== 400 ? font.getVariation({ wght: spec.weight }) : font;
-	const runs = values.length
-		? Object.fromEntries(
-				[...new Set([...values, ' · '])].flatMap((value) => {
-					const run = shapeText(face, value);
-					return run ? [[value, run] as const] : [];
-				})
-			)
-		: {};
+	const runs = Object.fromEntries(
+		[...new Set([...values, ' · ', ...(style.pageNumbers ? '0123456789/' : '')])].flatMap(
+			(value) => {
+				const run = shapeText(face, value);
+				return run ? [[value, run] as const] : [];
+			}
+		)
+	);
 	let digits: DigitFont | undefined;
 	if (needsNumbers && !spec.matchesDigits) {
 		if (spec.family === 'sans' && spec.weight === DEFAULT_DIGIT_WEIGHT) {
