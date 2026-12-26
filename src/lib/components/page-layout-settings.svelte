@@ -145,6 +145,8 @@
 	]);
 	const headerClass =
 		'h-10 items-center justify-start gap-2 rounded-md bg-muted/25 px-2.5 py-0 font-semibold hover:bg-muted/65 hover:no-underline aria-expanded:bg-muted/60 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 [&_[data-slot=accordion-trigger-icon]]:hidden';
+	const sectionClass =
+		'not-last:border-0 data-open:bg-transparent md:data-open:[&>[data-accordion-header]]:sticky md:[&>[data-accordion-header]]:top-0 md:[&>[data-accordion-header]]:z-10 md:[&>[data-accordion-header]]:bg-background';
 	let accordion = $state<HTMLElement | null>(null);
 	let scrollFrame = 0;
 	const accordionDuration = 260;
@@ -186,18 +188,16 @@
 		const trigger = accordion.querySelector<HTMLElement>(
 			`[data-setting-trigger="${opened ?? closed}"]`
 		);
-		if (!trigger) return;
+		const item = trigger?.closest('[data-slot=accordion-item]');
+		if (!trigger || !item) return;
 		if (!opened) {
-			const panel = trigger
-				.closest('[data-slot=accordion-item]')
-				?.querySelector<HTMLElement>('[data-slot=accordion-content]');
+			const panel = item.querySelector<HTMLElement>('[data-slot=accordion-content]');
 			if (panel && !prefersReducedMotion.current) easeCollapse(panel, scrollView);
 			return;
 		}
 
-		trigger
-			.closest('[data-slot=accordion-item]')
-			?.querySelector<HTMLElement>('[data-slot=accordion-content]')
+		item
+			.querySelector<HTMLElement>('[data-slot=accordion-content]')
 			?.style.removeProperty('--settings-collapse-easing');
 		const start = scrollView.scrollTop;
 		let startedAt: number | undefined;
@@ -205,12 +205,12 @@
 		let lastPosition = start;
 
 		function scroll(now: number) {
-			if (!trigger?.isConnected || !scrollView || scrollView.scrollTop !== lastPosition) return;
+			if (!item?.isConnected || !scrollView || scrollView.scrollTop !== lastPosition) return;
 
 			const position = scrollView.scrollTop;
 			const top =
 				position +
-				trigger.getBoundingClientRect().top -
+				item.getBoundingClientRect().top -
 				scrollView.getBoundingClientRect().top -
 				scrollView.clientTop;
 			const limit = scrollView.scrollHeight - scrollView.clientHeight;
@@ -550,7 +550,7 @@
 		style="--settings-accordion-duration: {accordionDuration}ms"
 		class="gap-3 overflow-visible rounded-none border-0 [&_[data-slot=accordion-content]]:px-0 motion-safe:[&_[data-slot=accordion-content]]:[animation-duration:var(--settings-accordion-duration)] motion-safe:[&_[data-slot=accordion-content]]:[animation-timing-function:var(--settings-collapse-easing,cubic-bezier(0.33333,0,0.66667,1))] motion-reduce:[&_[data-slot=accordion-content]]:animate-none"
 	>
-		<Accordion.Item value="spacing" class="not-last:border-0 data-open:bg-transparent">
+		<Accordion.Item value="spacing" class={sectionClass}>
 			<Accordion.Trigger class={headerClass} data-setting-trigger="spacing">
 				<ChevronRight
 					class="size-4 shrink-0 text-muted-foreground group-aria-expanded/accordion-trigger:rotate-90 motion-safe:transition-transform"
@@ -654,7 +654,7 @@
 				<p class="pb-3 text-xs text-destructive" role="status">{fitError}</p>
 			{/if}
 		</Accordion.Item>
-		<Accordion.Item value="puzzle-style" class="not-last:border-0 data-open:bg-transparent">
+		<Accordion.Item value="puzzle-style" class={sectionClass}>
 			<Accordion.Trigger class={headerClass} data-setting-trigger="puzzle-style">
 				<ChevronRight
 					class="size-4 shrink-0 text-muted-foreground group-aria-expanded/accordion-trigger:rotate-90 motion-safe:transition-transform"
@@ -800,7 +800,7 @@
 				</div>
 			</Accordion.Content>
 		</Accordion.Item>
-		<Accordion.Item value="page-details" class="not-last:border-0 data-open:bg-transparent">
+		<Accordion.Item value="page-details" class={sectionClass}>
 			<Accordion.Trigger class={headerClass} data-setting-trigger="page-details">
 				<ChevronRight
 					class="size-4 shrink-0 text-muted-foreground group-aria-expanded/accordion-trigger:rotate-90 motion-safe:transition-transform"
@@ -1095,7 +1095,7 @@
 				{/if}
 			</Accordion.Content>
 		</Accordion.Item>
-		<Accordion.Item value="advanced" class="not-last:border-0 data-open:bg-transparent">
+		<Accordion.Item value="advanced" class={sectionClass}>
 			<Accordion.Trigger class={headerClass} data-setting-trigger="advanced">
 				<ChevronRight
 					class="size-4 shrink-0 text-muted-foreground group-aria-expanded/accordion-trigger:rotate-90 motion-safe:transition-transform"

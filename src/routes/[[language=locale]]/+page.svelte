@@ -2838,9 +2838,9 @@
 			<div class="flex min-h-0 flex-1 flex-col">
 				<div
 					data-settings-scroll
-					class="min-h-0 flex-1 overflow-y-auto px-6 pt-6 pb-6 [overflow-anchor:none] not-md:px-4 not-md:pt-0 not-md:pb-3"
+					class="min-h-0 flex-1 overflow-y-auto px-6 pb-6 [overflow-anchor:none] not-md:px-4 not-md:pb-3"
 				>
-					<div class="flex min-w-0 items-center justify-between gap-1">
+					<div class="flex min-w-0 items-center justify-between gap-1 md:pt-6">
 						<h1 class="m-0 flex min-w-0 flex-1 items-center text-lg font-bold">
 							{#if !presetsReady}
 								<div class="grid h-10 w-28 items-center" role="status">
