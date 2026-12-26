@@ -16,9 +16,9 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./readme-device-mockup-dark.png" />
-    <source media="(prefers-color-scheme: light)" srcset="./readme-device-mockup-light.png" />
-    <img src="./readme-device-mockup-light.png" alt="bulkdoku desktop app beside an iPhone 18 Pro with a 9:41 status bar, shown in the matching color scheme" width="900" />
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme-device-mockup-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/readme-device-mockup-light.png" />
+    <img src="./docs/assets/readme-device-mockup-light.png" alt="bulkdoku desktop app beside an iPhone 18 Pro with a 9:41 status bar, shown in the matching color scheme" width="900" />
   </picture>
 </p>
 
@@ -48,6 +48,9 @@ Clue removal begins from the solved grid and a shuffled list of cells. With rota
 
 For ordinary non-singles puzzles without rotational symmetry, the generator first tries removing batches of up to eight clues. If the batch result is unique, each intermediate board is unique too: restoring any subset of the removed clues only adds constraints. If a batch fails, its clues are restored and considered individually. This reduces repeated solution-count searches while preserving the uniqueness guarantee.
 
+<details>
+<summary>View the puzzle generation flowchart</summary>
+
 ```mermaid
 flowchart TD
     A[Seed a puzzle job] --> B[Shuffle empty-cell search order]
@@ -73,6 +76,8 @@ flowchart TD
     P -->|Not reached, clues remain| H
     P -->|Removal limit reached| R[Try another seeded grid]
 ```
+
+</details>
 
 ### Rate logical difficulty
 
@@ -118,6 +123,12 @@ The browser suite builds the static site and checks offline use, mobile layouts,
 Run `bun run build` and serve the **build/** directory. Use `bun run preview` for a local production preview.
 
 For Cloudflare Pages, use `main` as the production branch, `bun run build` as the build command and `build` as the output directory. The site is fully static. If you change domains, update the site URL in `src/lib/config/site.ts` and the sitemap link in `static/robots.txt`.
+
+## Contribute
+
+Report reproducible bugs in [GitHub Issues](https://github.com/1rens1/bulkdoku/issues). Share suggestions, ideas, and feature requests in [GitHub Discussions](https://github.com/1rens1/bulkdoku/discussions).
+
+Pull requests are welcome for fixes, translations, documentation, and features. Discuss substantial features before opening a PR. See [CONTRIBUTING.md](./CONTRIBUTING.md) for setup, checks, and pull request guidance.
 
 ## License
 
