@@ -117,56 +117,26 @@ The browser suite builds the static site and checks offline use, mobile layouts,
 
 Over 100 runs, generating 3,500 Medium puzzles took **2.617 s with one worker** and **0.543 s with eight workers** on average. Eight workers completed the batch **4.8× faster**.
 
-<!-- Mermaid uses separate slots for the bars and labels. The CSS hides spacer bars and places each series beside its batch label. -->
+Each line represents a batch size. The 2- and 4-worker measurements came from a separate run series using the same workloads.
 
 ```mermaid
----
-config:
-  themeCSS: |
-    .plot rect:not(:nth-of-type(5n + 2)) { visibility: hidden; }
-    .plot rect { transform-box: fill-box; }
-    .bar-plot-0 rect { transform: translateX(-157.5%); }
-    .bar-plot-1 rect { transform: translateX(-52.5%); }
-    .bar-plot-2 rect { transform: translateX(52.5%); }
-    .bar-plot-3 rect { transform: translateX(157.5%); }
-  xyChart:
-    width: 840
-    xAxis:
-      labelFontSize: 14
----
 xychart-beta
     title "Medium puzzle generation throughput"
-    x-axis "Puzzles in batch" ["⁣", "35", "⁣⁣", "⁣⁣⁣", "⁣⁣⁣⁣", "⁣⁣⁣⁣⁣", "350", "⁣⁣⁣⁣⁣⁣", "⁣⁣⁣⁣⁣⁣⁣", "⁣⁣⁣⁣⁣⁣⁣⁣", "⁣⁣⁣⁣⁣⁣⁣⁣⁣", "3,500", "⁣⁣⁣⁣⁣⁣⁣⁣⁣⁣"]
+    x-axis "Workers" ["1", "2", "4", "8"]
     y-axis "Mean puzzles per second" 0 --> 7000
-    bar "1 worker" [0, 931, 0, 0, 0, 0, 1239, 0, 0, 0, 0, 1338, 0]
-    bar "2 workers" [0, 879, 0, 0, 0, 0, 1303, 0, 0, 0, 0, 1471, 0]
-    bar "4 workers" [0, 1009, 0, 0, 0, 0, 2132, 0, 0, 0, 0, 2497, 0]
-    bar "8 workers" [0, 1518, 0, 0, 0, 0, 5063, 0, 0, 0, 0, 6445, 0]
+    line "35 puzzles" [931, 879, 1009, 1518]
+    line "350 puzzles" [1239, 1303, 2132, 5063]
+    line "3,500 puzzles" [1338, 1471, 2497, 6445]
 ```
 
 ```mermaid
----
-config:
-  themeCSS: |
-    .plot rect:not(:nth-of-type(5n + 2)) { visibility: hidden; }
-    .plot rect { transform-box: fill-box; }
-    .bar-plot-0 rect { transform: translateX(-157.5%); }
-    .bar-plot-1 rect { transform: translateX(-52.5%); }
-    .bar-plot-2 rect { transform: translateX(52.5%); }
-    .bar-plot-3 rect { transform: translateX(157.5%); }
-  xyChart:
-    width: 840
-    xAxis:
-      labelFontSize: 14
----
 xychart-beta
     title "Time to first Medium generation progress"
-    x-axis "Puzzles in batch" ["⁣", "35", "⁣⁣", "⁣⁣⁣", "⁣⁣⁣⁣", "⁣⁣⁣⁣⁣", "350", "⁣⁣⁣⁣⁣⁣", "⁣⁣⁣⁣⁣⁣⁣", "⁣⁣⁣⁣⁣⁣⁣⁣", "⁣⁣⁣⁣⁣⁣⁣⁣⁣", "3,500", "⁣⁣⁣⁣⁣⁣⁣⁣⁣⁣"]
+    x-axis "Workers" ["1", "2", "4", "8"]
     y-axis "Mean milliseconds" 0 --> 20
-    bar "1 worker" [0, 8.2, 0, 0, 0, 0, 7.6, 0, 0, 0, 0, 8.4, 0]
-    bar "2 workers" [0, 12.7, 0, 0, 0, 0, 13.8, 0, 0, 0, 0, 11.6, 0]
-    bar "4 workers" [0, 16.9, 0, 0, 0, 0, 14.9, 0, 0, 0, 0, 16.3, 0]
-    bar "8 workers" [0, 11.9, 0, 0, 0, 0, 11.0, 0, 0, 0, 0, 11.4, 0]
+    line "35 puzzles" [8.2, 12.7, 16.9, 11.9]
+    line "350 puzzles" [7.6, 13.8, 14.9, 11.0]
+    line "3,500 puzzles" [8.4, 11.6, 16.3, 11.4]
 ```
 
 See [benchmark details](./docs/benchmarks.md) for the full averages, settings, and reproduction commands.
