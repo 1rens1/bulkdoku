@@ -82,6 +82,138 @@ pub fn solvedBoard(cells: *g.Grid, random: *Random) void {
     _ = fill(cells, &masks, &order, random);
 }
 
+const walk_restore_width: usize = 4;
+const walk_restore_limit: usize = 24;
+
+fn useLogicalWalk(options: Options) bool {
+    // For Beginner, Easy, and Medium the logical rater is cheaper than repeated
+    // backtracking uniqueness checks. Hard and Expert keep batched removal because
+    // triples, fish, and XY-Wing checks cost more per removal than the counter.
+    return switch (options.difficulty) {
+        .beginner => true,
+        .easy, .medium => !options.singles,
+        else => false,
+    };
+}
+
+fn addUnresolved(
+    puzzle: *g.Grid,
+    solution: *const g.Grid,
+    groups: []const u8,
+    rotational: bool,
+    clues: usize,
+    rater: *rating.Rater,
+) usize {
+    var best: ?u8 = null;
+    var best_score: u32 = 0;
+    for (groups) |cell| {
+        if (puzzle[cell] != 0) continue;
+        const other: u8 = if (rotational) 80 - cell else cell;
+        const added: usize = if (other == cell) 1 else 2;
+        if (clues + added > size) continue;
+        const score = @popCount(rater.masks[cell]) +
+            if (other != cell) @popCount(rater.masks[other]) else 0;
+        if (best == null or score > best_score) {
+            best = cell;
+            best_score = score;
+        }
+    }
+    const cell = best orelse return clues;
+    const other: u8 = if (rotational) 80 - cell else cell;
+    puzzle[cell] = solution[cell];
+    puzzle[other] = solution[other];
+    return clues + if (other == cell) @as(usize, 1) else 2;
+}
+
+fn walkClues(
+    puzzle: *g.Grid,
+    solution: *const g.Grid,
+    options: Options,
+    random: *Random,
+    rater: *rating.Rater,
+) usize {
+    var order = indices;
+    const groups = order[0..if (options.rotational) 41 else size];
+    random.shuffle(groups);
+
+    // Seed near min clues, add unresolved clues until the logical rater finishes
+    // (which proves uniqueness without backtracking), then remove clues back into
+    // [min, max], restoring any removal that stalls the solver.
+    puzzle.* = @splat(0);
+    var clues: usize = 0;
+    for (groups) |cell| {
+        if (clues >= options.min) break;
+        const other: u8 = if (options.rotational) 80 - cell else cell;
+        const added: usize = if (other == cell) 1 else 2;
+        if (clues + added > options.max) continue;
+        puzzle[cell] = solution[cell];
+        puzzle[other] = solution[other];
+        clues += added;
+    }
+
+    const restore_target = @min(options.max, options.min + walk_restore_width);
+    var index: usize = 0;
+    var removing = false;
+    var moves: usize = 0;
+
+    while (true) {
+        if (removing) {
+            while (index < groups.len and puzzle[groups[index]] == 0) index += 1;
+            if (index == groups.len or clues <= options.min) {
+                if (moves >= walk_restore_limit) return 0;
+                moves += 1;
+                random.shuffle(groups);
+                for (groups) |cell| {
+                    if (clues >= restore_target) break;
+                    if (puzzle[cell] != 0) continue;
+                    const other: u8 = if (options.rotational) 80 - cell else cell;
+                    const added: usize = if (other == cell) 1 else 2;
+                    if (clues + added > options.max) continue;
+                    puzzle[cell] = solution[cell];
+                    puzzle[other] = solution[other];
+                    clues += added;
+                }
+                random.shuffle(groups);
+                index = 0;
+                continue;
+            }
+            const cell = groups[index];
+            const other: u8 = if (options.rotational) 80 - cell else cell;
+            const removed: usize = if (other == cell) 1 else 2;
+            if (clues < options.min + removed) {
+                index += 1;
+                continue;
+            }
+            puzzle[cell] = 0;
+            puzzle[other] = 0;
+            clues -= removed;
+        }
+
+        const level = rater.rate(puzzle, options.difficulty);
+        if (level == options.difficulty and clues >= options.min and clues <= options.max) {
+            return clues;
+        }
+        if (!removing) {
+            if (level == .ungraded) {
+                const next = addUnresolved(puzzle, solution, groups, options.rotational, clues, rater);
+                if (next == clues) return 0;
+                clues = next;
+            } else {
+                removing = true;
+            }
+        } else {
+            if (level == .ungraded) {
+                const cell = groups[index];
+                const other: u8 = if (options.rotational) 80 - cell else cell;
+                puzzle[cell] = solution[cell];
+                puzzle[other] = solution[other];
+                clues += if (other == cell) @as(usize, 1) else 2;
+            }
+            index += 1;
+        }
+    }
+}
+
 pub fn removeClues(
     puzzle: *g.Grid,
     solution: *const g.Grid,
@@ -89,6 +221,9 @@ pub fn removeClues(
     random: *Random,
     rater: *rating.Rater,
 ) usize {
+    if (useLogicalWalk(options)) {
+        return walkClues(puzzle, solution, options, random, rater);
+    }
     puzzle.* = solution.*;
     const target = options.min + random.next(options.max - options.min + 1);
     var order = indices;

@@ -251,4 +251,34 @@ describe('Sudoku engine', () => {
 			}
 		}
 	});
+
+	it('preserves uniqueness, tier, symmetry, and clue bounds for logical-walk difficulties', () => {
+		for (const difficulty of ['Beginner', 'Easy', 'Medium'] as const) {
+			for (const symmetry of ['none', 'rotational'] as const) {
+				for (let seed = 0; seed < 12; seed++) {
+					const options = {
+						...base,
+						...DIFFICULTIES[difficulty],
+						difficulty,
+						symmetry,
+						requireSinglesSolvable: difficulty === 'Beginner',
+						maxAttemptsPerPuzzle: 6000
+					};
+					const result = generatePuzzle(options, jobSeed(777, seed));
+					expect(result.clueCount).toBeGreaterThanOrEqual(options.minClues);
+					expect(result.clueCount).toBeLessThanOrEqual(options.maxClues);
+					expect(result.puzzle.filter(Boolean)).toHaveLength(result.clueCount);
+					if (symmetry === 'rotational') {
+						expect(
+							result.puzzle.every(
+								(value, cell) => Boolean(value) === Boolean(result.puzzle[80 - cell])
+							)
+						).toBe(true);
+					}
+					expect(rateDifficulty(result.puzzle)).toBe(difficulty);
+					expect(referenceSolutions(result.puzzle)).toEqual([Array.from(result.solution)]);
+				}
+			}
+		}
+	});
 });
