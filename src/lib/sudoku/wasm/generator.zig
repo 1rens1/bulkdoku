@@ -136,15 +136,23 @@ fn walkClues(
     const groups = order[0..if (options.rotational) 41 else size];
     random.shuffle(groups);
 
-    // Seed near min clues, add unresolved clues until the logical rater finishes
-    // (which proves uniqueness without backtracking), then remove clues back into
-    // [min, max], restoring any removal that stalls the solver.
+    // Beginner keeps a seeded target across its clue range. For harder tiers,
+    // starting at the lower bound leaves room for adding clues the rater needs.
+    const target = if (options.difficulty == .beginner)
+        options.min + random.next(options.max - options.min + 1)
+    else
+        options.min;
     puzzle.* = @splat(0);
     var clues: usize = 0;
+    if (options.difficulty == .beginner and options.rotational and target % 2 == 1) {
+        puzzle[40] = solution[40];
+        clues = 1;
+    }
     for (groups) |cell| {
-        if (clues >= options.min) break;
+        if (clues >= target) break;
         const other: u8 = if (options.rotational) 80 - cell else cell;
         const added: usize = if (other == cell) 1 else 2;
+        if (options.difficulty == .beginner and options.rotational and other == cell) continue;
         if (clues + added > options.max) continue;
         puzzle[cell] = solution[cell];
         puzzle[other] = solution[other];
@@ -155,6 +163,7 @@ fn walkClues(
     var index: usize = 0;
     var removing = false;
     var moves: usize = 0;
+    var removed_any = true;
 
     while (true) {
         if (removing) {
@@ -162,6 +171,7 @@ fn walkClues(
             if (index == groups.len or clues <= options.min) {
                 if (moves >= walk_restore_limit) return 0;
                 moves += 1;
+                const before_restore = clues;
                 random.shuffle(groups);
                 for (groups) |cell| {
                     if (clues >= restore_target) break;
@@ -173,6 +183,9 @@ fn walkClues(
                     puzzle[other] = solution[other];
                     clues += added;
                 }
+                // Every eligible removal already failed on this board.
+                if (clues == before_restore and !removed_any) return 0;
+                removed_any = false;
                 random.shuffle(groups);
                 index = 0;
                 continue;
@@ -208,6 +221,8 @@ fn walkClues(
                 puzzle[cell] = solution[cell];
                 puzzle[other] = solution[other];
                 clues += if (other == cell) @as(usize, 1) else 2;
+            } else {
+                removed_any = true;
             }
             index += 1;
         }
