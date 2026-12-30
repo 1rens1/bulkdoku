@@ -94,6 +94,7 @@
 	</p>
 </main>
 
+<!-- eslint-disable svelte/no-navigation-without-resolve -- External URLs supplied by caller -->
 {#snippet textLink(href: string, label: string)}
 	<a
 		class="font-semibold text-foreground underline decoration-border underline-offset-4 hover:decoration-current"
@@ -102,3 +103,4 @@
 		{label}
 	</a>
 {/snippet}
+<!-- eslint-enable svelte/no-navigation-without-resolve -->
