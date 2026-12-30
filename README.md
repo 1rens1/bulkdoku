@@ -76,7 +76,7 @@ The rater starts with naked singles and repeatedly applies the next available te
 | Hard       | Triples and X-Wing          | 24–32 |
 | Expert     | XY-Wing and Swordfish       | 22–30 |
 
-Beginner puzzles must solve using naked singles. Easy adds hidden singles, Medium adds locked candidates and pairs, Hard adds triples and X-Wing, and Expert adds XY-Wing and Swordfish. The displayed clue ranges are inclusive. Beginner starts at a seeded target within its range and may add clues to make the puzzle solvable.
+The clue ranges are inclusive. Beginner starts at a seeded target within its range and may add clues to make the puzzle solvable.
 
 The generator uses established search and Sudoku-solving techniques. Its implementation is project code. Mulberry32 is the named component with a published author, [Tommy Ettinger](https://gist.github.com/tommyettinger/46a874533244883189143505d203312c).
 

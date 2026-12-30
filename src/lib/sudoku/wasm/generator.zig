@@ -86,9 +86,7 @@ const walk_restore_width: usize = 4;
 const walk_restore_limit: usize = 24;
 
 fn useLogicalWalk(options: Options) bool {
-    // For Beginner, Easy, and Medium the logical rater is cheaper than repeated
-    // backtracking uniqueness checks. Hard and Expert keep batched removal because
-    // triples, fish, and XY-Wing checks cost more per removal than the counter.
+    // Hard and Expert rating costs more per removal than counting solutions.
     return switch (options.difficulty) {
         .beginner => true,
         .easy, .medium => !options.singles,
@@ -136,8 +134,6 @@ fn walkClues(
     const groups = order[0..if (options.rotational) 41 else size];
     random.shuffle(groups);
 
-    // Beginner keeps a seeded target across its clue range. For harder tiers,
-    // starting at the lower bound leaves room for adding clues the rater needs.
     const target = if (options.difficulty == .beginner)
         options.min + random.next(options.max - options.min + 1)
     else
@@ -183,7 +179,6 @@ fn walkClues(
                     puzzle[other] = solution[other];
                     clues += added;
                 }
-                // Every eligible removal already failed on this board.
                 if (clues == before_restore and !removed_any) return 0;
                 removed_any = false;
                 random.shuffle(groups);
