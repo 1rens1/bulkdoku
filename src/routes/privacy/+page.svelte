@@ -63,12 +63,10 @@
 				We use these reports to improve bulkdoku. Sentry processes them on our behalf and retains
 				error events for up to 90 days. bulkdoku does not assign a persistent user ID. Sentry
 				receives network information when your browser connects and can attach temporary diagnostic
-				identifiers to telemetry. See <a
-					class="font-semibold text-foreground underline decoration-border underline-offset-4 hover:decoration-current"
-					href="https://sentry.io/privacy/"
-				>
-					Sentry’s privacy policy
-				</a>.
+				identifiers to telemetry. See {@render textLink(
+					'https://sentry.io/privacy/',
+					'Sentry’s privacy policy'
+				)}.
 			</p>
 		</section>
 		<section class="grid gap-3 border-t border-border py-6">
@@ -78,28 +76,29 @@
 			</h2>
 			<p>
 				Cloudflare Web Analytics measures site visits and page performance. It does not record
-				feature usage inside the app. See <a
-					class="font-semibold text-foreground underline decoration-border underline-offset-4 hover:decoration-current"
-					href="https://developers.cloudflare.com/web-analytics/get-started/rum-beacon/"
-				>
-					Cloudflare’s Web Analytics privacy details
-				</a>
+				feature usage inside the app. See {@render textLink(
+					'https://developers.cloudflare.com/web-analytics/get-started/rum-beacon/',
+					'Cloudflare’s Web Analytics privacy details'
+				)}
 				and
-				<a
-					class="font-semibold text-foreground underline decoration-border underline-offset-4 hover:decoration-current"
-					href="https://www.cloudflare.com/privacypolicy/"
-				>
-					Cloudflare’s privacy policy
-				</a>.
+				{@render textLink(
+					'https://www.cloudflare.com/privacypolicy/',
+					'Cloudflare’s privacy policy'
+				)}.
 			</p>
 		</section>
 	</div>
 	<p class="mt-6 border-t border-border pt-6">
-		For privacy questions, contact <a
-			class="font-semibold underline underline-offset-4"
-			href="https://github.com/1rens1"
-		>
-			@1rens1 on GitHub
-		</a>.
+		<span class="text-muted-foreground">Contact: </span>
+		{@render textLink('https://github.com/1rens1', '@1rens1 on GitHub')}.
 	</p>
 </main>
+
+{#snippet textLink(href: string, label: string)}
+	<a
+		class="font-semibold text-foreground underline decoration-border underline-offset-4 hover:decoration-current"
+		{href}
+	>
+		{label}
+	</a>
+{/snippet}
