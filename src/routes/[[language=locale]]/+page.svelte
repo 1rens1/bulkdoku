@@ -3763,7 +3763,7 @@
 												class="md:max-lg:w-7"
 												aria-label={t(m.zoom_out)}
 												onclick={() => zoomByWheelStep(-1)}
-												disabled={zoom <= 100}
+												disabled={wheelZoomTarget <= 100}
 											>
 												<Minus size={16} />
 											</Button>
@@ -3783,7 +3783,7 @@
 													? t(m.fit_width_to_preview)
 													: t(m.fit_page_to_preview)}
 												onclick={() => animateToZoom(100)}
-												disabled={zoom <= 100}
+												disabled={wheelZoomTarget <= 100}
 											>
 												<ZoomOut size={16} />
 											</Button>
@@ -3803,7 +3803,7 @@
 												class="md:max-lg:w-7"
 												aria-label={t(m.zoom_in)}
 												onclick={() => zoomByWheelStep(1)}
-												disabled={zoom >= 1000}
+												disabled={wheelZoomTarget >= 1000}
 											>
 												<Plus size={16} />
 											</Button>

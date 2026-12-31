@@ -663,6 +663,26 @@ if (import.meta.main) {
 				);
 			}
 		}
+		const zoomControls = await toolbar.evaluate(async (island) => {
+			const plus = island.querySelector<HTMLButtonElement>('[aria-label="Zoom in"]')!;
+			const minus = island.querySelector<HTMLButtonElement>('[aria-label="Zoom out"]')!;
+			const fit = island.querySelector<HTMLButtonElement>('[aria-label="Fit page to preview"]')!;
+			const requestFrame = window.requestAnimationFrame;
+			const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+			// Keep the viewport at its initial scale while the toolbar updates.
+			window.requestAnimationFrame = () => 0;
+			try {
+				for (let step = 0; step < 20; step++) plus.click();
+				await flush();
+				const atMaximum = plus.disabled && !minus.disabled && !fit.disabled;
+				fit.click();
+				await flush();
+				return { atMaximum, atFit: !plus.disabled && minus.disabled && fit.disabled };
+			} finally {
+				window.requestAnimationFrame = requestFrame;
+			}
+		});
+		assert.deepEqual(zoomControls, { atMaximum: true, atFit: true });
 		await toolbar.getByRole('button', { name: 'Next sheet side' }).click();
 		await toolbar.getByRole('button', { name: 'Download options' }).click();
 		await page.getByRole('menuitemradio', { name: 'Current sheet side (2)', exact: true }).click();
