@@ -205,6 +205,64 @@ describe('Sudoku engine', () => {
 		}
 	});
 
+	it.each([
+		['Beginner', 40],
+		['Easy', 34],
+		['Medium', 30]
+	] as const)('generates repeatable %s puzzles at exact clue counts', (difficulty, even) => {
+		for (const symmetry of ['none', 'rotational'] as const) {
+			for (const clueCount of [even, even + 1]) {
+				const options = {
+					...base,
+					difficulty,
+					symmetry,
+					minClues: clueCount,
+					maxClues: clueCount,
+					maxAttemptsPerPuzzle: 6000
+				};
+				const result = generatePuzzle(options, 34);
+				expect(generatePuzzle(options, 34)).toEqual(result);
+				expect(result.puzzle.filter(Boolean)).toHaveLength(clueCount);
+				expect(rateDifficulty(result.puzzle)).toBe(difficulty);
+				expect(referenceSolutions(result.puzzle)).toEqual([Array.from(result.solution)]);
+				if (symmetry === 'rotational') {
+					expect(Boolean(result.puzzle[40])).toBe(clueCount % 2 === 1);
+					expect(
+						result.puzzle.every(
+							(value, cell) => Boolean(value) === Boolean(result.puzzle[80 - cell])
+						)
+					).toBe(true);
+				}
+			}
+		}
+	});
+
+	it('preserves the seeded Medium puzzle when narrow-range attempts are split', () => {
+		const options = {
+			...base,
+			difficulty: 'Medium',
+			minClues: 24,
+			maxClues: 26,
+			maxAttemptsPerPuzzle: 6000
+		} as const;
+		const start = 321;
+		const whole = generatePuzzle(options, start);
+		expect(whole.clueCount).toBeGreaterThanOrEqual(24);
+		expect(whole.clueCount).toBeLessThanOrEqual(26);
+		expect(rateDifficulty(whole.puzzle)).toBe('Medium');
+		expect(referenceSolutions(whole.puzzle)).toEqual([Array.from(whole.solution)]);
+		let result = generateAttempt(options, start);
+		expect(typeof result).toBe('number');
+		for (
+			let attempt = 1;
+			typeof result === 'number' && attempt < options.maxAttemptsPerPuzzle;
+			attempt++
+		) {
+			result = generateAttempt(options, result);
+		}
+		expect(result).toEqual(whole);
+	});
+
 	it('preserves the seeded Hard board when attempts are split for local cancellation', () => {
 		const options = {
 			...base,
@@ -248,6 +306,36 @@ describe('Sudoku engine', () => {
 				);
 				expect(rateDifficulty(result.puzzle)).toBe(difficulty);
 				expect(referenceSolutions(result.puzzle)).toEqual([Array.from(result.solution)]);
+			}
+		}
+	});
+
+	it('preserves uniqueness, tier, symmetry, and clue bounds for logical-walk difficulties', () => {
+		for (const difficulty of ['Beginner', 'Easy', 'Medium'] as const) {
+			for (const symmetry of ['none', 'rotational'] as const) {
+				for (let seed = 0; seed < 12; seed++) {
+					const options = {
+						...base,
+						...DIFFICULTIES[difficulty],
+						difficulty,
+						symmetry,
+						requireSinglesSolvable: difficulty === 'Beginner',
+						maxAttemptsPerPuzzle: 6000
+					};
+					const result = generatePuzzle(options, jobSeed(777, seed));
+					expect(result.clueCount).toBeGreaterThanOrEqual(options.minClues);
+					expect(result.clueCount).toBeLessThanOrEqual(options.maxClues);
+					expect(result.puzzle.filter(Boolean)).toHaveLength(result.clueCount);
+					if (symmetry === 'rotational') {
+						expect(
+							result.puzzle.every(
+								(value, cell) => Boolean(value) === Boolean(result.puzzle[80 - cell])
+							)
+						).toBe(true);
+					}
+					expect(rateDifficulty(result.puzzle)).toBe(difficulty);
+					expect(referenceSolutions(result.puzzle)).toEqual([Array.from(result.solution)]);
+				}
 			}
 		}
 	});
