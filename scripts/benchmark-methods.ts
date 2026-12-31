@@ -224,7 +224,6 @@ try {
 					boards.set(solution, i * 162 + 81);
 				}
 				const elapsed = performance.now() - begin;
-				const original = boards.slice();
 				console.log(
 					JSON.stringify({
 						trial,
@@ -234,6 +233,19 @@ try {
 						distinct: validate()
 					})
 				);
+				// Production uses a logical walk. The counter variants still reproduce
+				// the original removal algorithm, including when run individually.
+				const counterVariants = ['unavoidable', 'exact', 'sat'];
+				let original: Uint8Array | undefined;
+				if (
+					selected.some((name) => counterVariants.includes(name)) &&
+					!selected.includes('original')
+				) {
+					e.init(methods.indexOf('original'), count, seed, 0);
+					e.cpu(count);
+					validate();
+					original = boards.slice();
+				}
 				for (const [kind, method] of methods.entries()) {
 					if (selected.length && !selected.includes(method)) continue;
 					let expected: Uint8Array | undefined;
@@ -262,8 +274,9 @@ try {
 						if (expected && boards.some((v, i) => v !== expected![i]))
 							throw Error(method + ' GPU/CPU mismatch');
 						expected = boards.slice();
-						if ([0, 3, 4, 5].includes(kind) && boards.some((v, i) => v !== original[i]))
-							throw Error(method + ' production mismatch');
+						if (method === 'original' && !gpu) original = expected;
+						if (counterVariants.includes(method) && boards.some((v, i) => v !== original![i]))
+							throw Error(method + ' original counter mismatch');
 						console.log(
 							JSON.stringify({
 								trial,
