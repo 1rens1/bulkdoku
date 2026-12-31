@@ -439,6 +439,7 @@ it('keeps the original page breaks for saved books with fixed-width page numbers
 		...DEFAULT_SETTINGS,
 		layout: {
 			...DEFAULT_PAGE_SETTINGS,
+			pageNumberFormat: undefined,
 			density: 'auto' as const,
 			showTitle: true,
 			pageTitle: 'Worksheet',
