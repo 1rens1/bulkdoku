@@ -68,6 +68,7 @@ export default defineConfig(({ command }) => ({
 	define: {
 		__APP_VERSION__: JSON.stringify(packageJson.version),
 		__BUILD_DATE__: JSON.stringify(buildDate),
+		__DEPLOYMENT_BRANCH__: JSON.stringify(process.env.CF_PAGES_BRANCH || ''),
 		__COMMIT_HASH__: JSON.stringify(commitHash),
 		__COMMIT_URL__: JSON.stringify(commitUrl)
 	},

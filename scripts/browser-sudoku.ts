@@ -299,8 +299,15 @@ async function checkPrivacy(browser: Browser, url: string) {
 		const sent = first.waitForRequest('https://telemetry.invalid/**');
 		await trigger(first);
 		const report = await sent;
-		assert.match(report.postData() ?? '', /window_error/);
-		assert.doesNotMatch(report.postData() ?? '', /private text/);
+		const envelope = report.postData() ?? '';
+		const event = JSON.parse(envelope.split('\n')[2]) as {
+			environment: string;
+			tags: { branch?: string; step: string };
+		};
+		assert.equal(event.tags.step, 'window_error');
+		assert.equal(event.environment, process.env.VITE_SENTRY_ENVIRONMENT?.trim() || 'production');
+		assert.equal(event.tags.branch, process.env.CF_PAGES_BRANCH || undefined);
+		assert.doesNotMatch(envelope, /private text/);
 		assert.equal(report.headers().referer, undefined);
 	} finally {
 		await context.close();

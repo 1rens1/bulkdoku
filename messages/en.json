@@ -356,6 +356,7 @@
 	"privacy_change_in": "You can change this anytime in",
 	"error_reports": "Error reports",
 	"error_reports_description": "Sends app info and limited details about what failed.",
+	"error_reports_unavailable": "Error reporting is disabled in this build.",
 	"privacy_okay": "Save preferences",
 	"privacy_sentry_tooltip": "Error diagnostics by Sentry",
 	"privacy_cloudflare_tooltip": "Web analytics by Cloudflare"

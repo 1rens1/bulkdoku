@@ -356,6 +356,7 @@
 	"privacy_change_in": "Du kannst deine Auswahl jederzeit hier ändern",
 	"error_reports": "Fehlerberichte",
 	"error_reports_description": "Sendet App-Informationen und einige Angaben zum Fehler.",
+	"error_reports_unavailable": "Fehlerberichte sind in dieser Version deaktiviert.",
 	"privacy_okay": "Einstellungen speichern",
 	"privacy_sentry_tooltip": "Fehlerdiagnose durch Sentry",
 	"privacy_cloudflare_tooltip": "Webanalyse durch Cloudflare"

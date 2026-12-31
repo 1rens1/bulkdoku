@@ -356,6 +356,7 @@
 	"privacy_change_in": "設定はいつでも次の場所から変更できます",
 	"error_reports": "エラーレポート",
 	"error_reports_description": "アプリ情報と、エラーに関する最小限の詳細を送信します。",
+	"error_reports_unavailable": "このビルドではエラー報告が無効になっています。",
 	"privacy_okay": "設定を保存",
 	"privacy_sentry_tooltip": "Sentry によるエラー診断",
 	"privacy_cloudflare_tooltip": "Cloudflare によるウェブ解析"

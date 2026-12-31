@@ -21,7 +21,7 @@
 		Privacy policy
 	</h1>
 	<p class="mb-8 text-sm text-muted-foreground">
-		Last updated <time datetime="2026-12-25">December 25, 2026</time>
+		Last updated <time datetime="2027-01-01">January 1, 2027</time>
 	</p>
 	<div class="leading-relaxed text-pretty text-muted-foreground">
 		<section class="grid gap-3 border-t border-border py-6">
@@ -54,7 +54,9 @@
 			</p>
 			<h3 class="font-semibold text-balance text-foreground">What error reports include</h3>
 			<ul class="list-disc space-y-1 ps-5">
-				<li>The app build, environment, report ID, and report time.</li>
+				<li>
+					The app build, environment, deployment branch when available, report ID, and report time.
+				</li>
 				<li>The operation and step that failed, plus a diagnostic code when available.</li>
 				<li>The export format when an export fails.</li>
 				<li>Up to three locations in bulkdoku’s compiled code for an unexpected error.</li>

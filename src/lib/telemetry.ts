@@ -4,7 +4,9 @@ import { DiagnosticError } from './diagnostic-error';
 import { GenerationExhaustedError, WorkerFailureError } from './sudoku/types';
 
 const dsn = (dev ? import.meta.env.VITE_SENTRY_DEV_DSN : import.meta.env.VITE_SENTRY_DSN)?.trim();
-const environment = dev ? 'development' : 'production';
+const environment = dev
+	? 'development'
+	: import.meta.env.VITE_SENTRY_ENVIRONMENT?.trim() || 'production';
 
 export type PrivacyChoices = { errors: boolean };
 export const privacyStorageKey = dev
@@ -175,7 +177,13 @@ export function reportFailure(step: FailureStep, error: unknown, format?: Export
 			const fingerprint = [operation, step, reason];
 			if (location)
 				fingerprint.push(`${location.filename}:${location.lineno}:${location.colno ?? 0}`);
-			const tags = { operation, step, reason, ...(format ? { format } : {}) };
+			const tags = {
+				operation,
+				step,
+				reason,
+				...(format ? { format } : {}),
+				...(__DEPLOYMENT_BRANCH__ ? { branch: __DEPLOYMENT_BRANCH__ } : {})
+			};
 			const key = JSON.stringify([fingerprint, format]);
 			if (reported.has(key)) return;
 

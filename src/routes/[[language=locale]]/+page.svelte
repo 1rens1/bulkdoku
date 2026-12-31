@@ -4079,22 +4079,21 @@
 				{/snippet}
 
 				{#snippet privacyContent()}
-					{#if telemetryAvailable}
-						<div class="flex items-center justify-between gap-4 rounded-lg bg-muted p-3">
-							<div>
-								<p id="about-error-reports" class="font-medium">{t(m.error_reports)}</p>
-								<p id="about-error-reports-description" class="text-xs text-muted-foreground">
-									{t(m.error_reports_description)}
-								</p>
-							</div>
-							<Switch
-								checked={privacyChoices.errors}
-								onCheckedChange={(errors) => savePrivacy({ errors })}
-								aria-labelledby="about-error-reports"
-								aria-describedby="about-error-reports-description"
-							/>
+					<div class="flex items-center justify-between gap-4 rounded-lg bg-muted p-3">
+						<div>
+							<p id="about-error-reports" class="font-medium">{t(m.error_reports)}</p>
+							<p id="about-error-reports-description" class="text-xs text-muted-foreground">
+								{t(telemetryAvailable ? m.error_reports_description : m.error_reports_unavailable)}
+							</p>
 						</div>
-					{/if}
+						<Switch
+							checked={telemetryAvailable && privacyChoices.errors}
+							disabled={!telemetryAvailable}
+							onCheckedChange={(errors) => savePrivacy({ errors })}
+							aria-labelledby="about-error-reports"
+							aria-describedby="about-error-reports-description"
+						/>
+					</div>
 					<div class="flex items-center justify-between gap-2">
 						<a
 							href={privacyPolicyPath()}
