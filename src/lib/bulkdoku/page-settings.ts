@@ -42,6 +42,7 @@ export const DEFAULT_PAGE_SETTINGS: PageSettings = {
 	cellGuides: 'lines',
 	puzzleNumbers: false,
 	pageNumbers: true,
+	pageNumberFormat: 'number',
 	showDifficulty: false,
 	showDate: false,
 	showTitle: false,
