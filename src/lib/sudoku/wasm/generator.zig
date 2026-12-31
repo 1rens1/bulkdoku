@@ -15,7 +15,7 @@ pub const Options = struct {
 pub const Random = struct {
     state: u32,
 
-    fn next(self: *Random, max: usize) usize {
+    pub fn next(self: *Random, max: usize) usize {
         // Mulberry32. The high word of the product is floor(random * max).
         self.state +%= 0x6d2b79f5;
         var value = (self.state ^ (self.state >> 15)) *% (self.state | 1);
@@ -24,7 +24,7 @@ pub const Random = struct {
         return @intCast((@as(u64, value) * max) >> 32);
     }
 
-    fn shuffle(self: *Random, cells: []u8) void {
+    pub fn shuffle(self: *Random, cells: []u8) void {
         var remaining = cells.len;
         while (remaining > 1) {
             const index = self.next(remaining);
