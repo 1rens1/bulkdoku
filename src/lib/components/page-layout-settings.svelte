@@ -7,7 +7,6 @@
 	import { getLanguage, languages } from '#lib/i18n/locale.svelte.js';
 	import { onMount, type Snippet } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
-	import { slide } from 'svelte/transition';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import brazil from '@iconify-icons/circle-flags/br';
 	import germany from '@iconify-icons/circle-flags/de';
@@ -59,6 +58,7 @@
 	import PuzzleColor from './puzzle-color.svelte';
 	import PageDetailConfig from './page-detail-config.svelte';
 	import PageDetailColor from './page-detail-color.svelte';
+	import SettingsReveal from './settings-reveal.svelte';
 
 	const language = getLanguage();
 	const { t } = language;
@@ -387,21 +387,6 @@
 			loadingFonts = false;
 		}
 	}
-
-	function transitionMarginInputs(node: HTMLElement) {
-		const duration = prefersReducedMotion.current ? 0 : 220;
-		if (duration === 0) return { duration };
-
-		const { css, ...config } = slide(node, { duration });
-		return {
-			...config,
-			css: (t: number, u: number) => `
-				${css?.(t, u)};
-				opacity: ${t};
-				scale: ${1 - 0.07 * u};
-			`
-		};
-	}
 </script>
 
 {#snippet detailColor(key: DetailAppearanceKey, color: string | undefined)}
@@ -418,15 +403,15 @@
 {/snippet}
 
 <fieldset {disabled} class="@container mt-5 min-w-0">
-	<div class="mb-5 grid min-w-0 gap-4">
-		<div class="grid min-w-0 gap-3">
+	<div class="mb-5 grid min-w-0">
+		<div class="mb-4 grid min-w-0">
 			<PageSelect
 				label={t(m.puzzle_layout)}
 				value={layout.density ?? 'custom'}
 				options={layouts}
 				onChange={chooseLayout}
 			/>
-			{#if layout.density}
+			<SettingsReveal show={Boolean(layout.density)} class="pt-3">
 				<p class="text-xs text-muted-foreground" aria-live="polite">
 					{t(
 						plan.puzzleCount === 1
@@ -435,7 +420,8 @@
 						{ columns: plan.columns, rows: plan.rows, count: plan.puzzleCount }
 					)}
 				</p>
-			{:else}
+			</SettingsReveal>
+			<SettingsReveal show={!layout.density} class="pt-3">
 				<PageNumberField
 					label={t(m.puzzles_per_page)}
 					required
@@ -504,7 +490,7 @@
 						</Popover.Root>
 					{/snippet}
 				</PageNumberField>
-			{/if}
+			</SettingsReveal>
 		</div>
 		<PageSelect
 			label={t(m.output)}
@@ -517,7 +503,7 @@
 				if (output === 'pages' || output === 'booklet') update({ output });
 			}}
 		/>
-		{#if plan.booklet}
+		<SettingsReveal show={plan.booklet} class="pt-4">
 			<div class={switchRow}>
 				<Field.Label for={coverId}>{t(m.include_cover)}</Field.Label>
 				<Switch
@@ -526,7 +512,7 @@
 					onCheckedChange={(cover: boolean) => update({ cover })}
 				/>
 			</div>
-			{#if layout.cover}
+			<SettingsReveal show={layout.cover} class="pt-4">
 				<Field.Field class="gap-1.5">
 					<Field.Label for={coverId + '-title'}>{t(m.cover_title)}</Field.Label>
 					<Input
@@ -537,20 +523,22 @@
 							update({ coverTitle: event.currentTarget.value })}
 					/>
 				</Field.Field>
-			{/if}
-			<PageNumberField
-				label={t(m.binding_inset)}
-				{unit}
-				max={20}
-				required
-				fallback={4}
-				value={layout.bindingMm}
-				onChange={(bindingMm: number | undefined) => update({ bindingMm: bindingMm ?? 4 })}
-			/>
-			<p class="text-xs text-muted-foreground">
-				{t(m.use_double_sided_printing_in_the_print_dialog)}
-			</p>
-		{/if}
+			</SettingsReveal>
+			<div class="grid gap-4 pt-4">
+				<PageNumberField
+					label={t(m.binding_inset)}
+					{unit}
+					max={20}
+					required
+					fallback={4}
+					value={layout.bindingMm}
+					onChange={(bindingMm: number | undefined) => update({ bindingMm: bindingMm ?? 4 })}
+				/>
+				<p class="text-xs text-muted-foreground">
+					{t(m.use_double_sided_printing_in_the_print_dialog)}
+				</p>
+			</div>
+		</SettingsReveal>
 	</div>
 	<Accordion.Root
 		type="multiple"
@@ -595,37 +583,31 @@
 								{@render marginToggle()}
 							</div>
 						</div>
-						{#if layout.edgeMargins}
-							<div
-								transition:transitionMarginInputs
-								class="order-last grid origin-top grid-cols-2 gap-3"
-							>
-								{#each edges as edge (edge)}
-									<PageNumberField
-										label={t(margins[edge])}
-										{unit}
-										max={120}
-										required
-										value={layout.edgeMargins[edge]}
-										fallback={plan.edges[edge]}
-										onChange={(value: number | undefined) =>
-											update({ edgeMargins: { ...plan.edges, [edge]: value ?? plan.edges[edge] } })}
-									/>
-								{/each}
-							</div>
-						{:else}
-							<div transition:transitionMarginInputs class="origin-top">
+						<SettingsReveal show={!layout.edgeMargins}>
+							<PageNumberField
+								label={t(m.margins)}
+								hideLabel
+								{unit}
+								max={120}
+								value={layout.marginMm}
+								fallback={plan.edges.top}
+								onChange={(marginMm: number | undefined) => update({ marginMm })}
+							/>
+						</SettingsReveal>
+						<SettingsReveal show={Boolean(layout.edgeMargins)} class="grid grid-cols-2 gap-3">
+							{#each edges as edge (edge)}
 								<PageNumberField
-									label={t(m.margins)}
-									hideLabel
+									label={t(margins[edge])}
 									{unit}
 									max={120}
-									value={layout.marginMm}
-									fallback={plan.edges.top}
-									onChange={(marginMm: number | undefined) => update({ marginMm })}
+									required
+									value={layout.edgeMargins?.[edge] ?? plan.edges[edge]}
+									fallback={plan.edges[edge]}
+									onChange={(value: number | undefined) =>
+										update({ edgeMargins: { ...plan.edges, [edge]: value ?? plan.edges[edge] } })}
 								/>
-							</div>
-						{/if}
+							{/each}
+						</SettingsReveal>
 					</div>
 					<PageNumberField
 						label={t(m.horizontal_gap)}
@@ -700,7 +682,9 @@
 								update({ clueStyle });
 						}}
 					/>
-					{#if (layout.clueStyle ?? 'numbers') === 'numbers'}
+				</div>
+				<SettingsReveal show={(layout.clueStyle ?? 'numbers') === 'numbers'} class="pt-3">
+					<div class="grid min-w-0 @min-[30rem]:grid-cols-2 @min-[30rem]:gap-x-3">
 						<PageSelect
 							label={t(m.font)}
 							value={layout.font}
@@ -721,56 +705,57 @@
 									update({ font });
 							}}
 						/>
-						{#if layout.font === 'sans'}
-							<div class="origin-top" transition:transitionMarginInputs>
-								<PageSelect
-									label={t(m.font_weight)}
-									{disabled}
-									value={String(layout.fontWeight ?? DEFAULT_DIGIT_WEIGHT)}
-									options={weightOptions}
-									onChange={(weight) =>
-										update({ fontWeight: Number(weight) as PageSettings['fontWeight'] })}
-								/>
-							</div>
-						{/if}
-						{#if installedFaces.length}
+						<SettingsReveal show={layout.font === 'sans'} class="pt-3 @min-[30rem]:pt-0">
 							<PageSelect
-								label={t(m.installed_fonts)}
-								value=""
-								disabled={loadingFonts || disabled}
-								options={installedFaces.map((font) => ({
-									value: font.postscriptName,
-									label: font.fullName
-								}))}
-								onChange={selectInstalledFont}
+								label={t(m.font_weight)}
+								{disabled}
+								value={String(layout.fontWeight ?? DEFAULT_DIGIT_WEIGHT)}
+								options={weightOptions}
+								onChange={(weight) =>
+									update({ fontWeight: Number(weight) as PageSettings['fontWeight'] })}
 							/>
-						{:else if canQueryFonts}
-							<Button
-								variant="ghost"
-								size="sm"
-								class="w-fit"
-								onclick={showInstalledFonts}
-								disabled={loadingFonts}
-							>
-								{t(m.use_installed_fonts)}
-							</Button>
-						{/if}
-						{#if fontFeedback}<p class="text-xs text-muted-foreground" role="status">
-								{t(fontFeedback)}
-							</p>{/if}
-					{/if}
-					{#if layout.clueStyle !== 'empty'}
-						<PageNumberField
-							label={t(m.clue_size)}
-							unit="%"
-							value={layout.clueScalePercent ?? 100}
-							fallback={100}
-							min={MIN_CLUE_SCALE_PERCENT}
-							max={MAX_CLUE_SCALE_PERCENT}
-							required
-							onChange={(clueScalePercent: number | undefined) => update({ clueScalePercent })}
+						</SettingsReveal>
+					</div>
+					<SettingsReveal show={installedFaces.length > 0} class="pt-3">
+						<PageSelect
+							label={t(m.installed_fonts)}
+							value=""
+							disabled={loadingFonts || disabled}
+							options={installedFaces.map((font) => ({
+								value: font.postscriptName,
+								label: font.fullName
+							}))}
+							onChange={selectInstalledFont}
 						/>
-					{/if}
+					</SettingsReveal>
+					<SettingsReveal show={canQueryFonts && installedFaces.length === 0} class="pt-3">
+						<Button
+							variant="ghost"
+							size="sm"
+							class="w-fit"
+							onclick={showInstalledFonts}
+							disabled={loadingFonts}
+						>
+							{t(m.use_installed_fonts)}
+						</Button>
+					</SettingsReveal>
+					{#if fontFeedback}<p class="pt-3 text-xs text-muted-foreground" role="status">
+							{t(fontFeedback)}
+						</p>{/if}
+				</SettingsReveal>
+				<SettingsReveal show={layout.clueStyle !== 'empty'} class="pt-3">
+					<PageNumberField
+						label={t(m.clue_size)}
+						unit="%"
+						value={layout.clueScalePercent ?? 100}
+						fallback={100}
+						min={MIN_CLUE_SCALE_PERCENT}
+						max={MAX_CLUE_SCALE_PERCENT}
+						required
+						onChange={(clueScalePercent: number | undefined) => update({ clueScalePercent })}
+					/>
+				</SettingsReveal>
+				<div class="grid min-w-0 gap-3 pt-3 @min-[30rem]:grid-cols-2">
 					{#each COLOR_ROLES as role (role)}
 						<PuzzleColor
 							{role}
@@ -796,7 +781,7 @@
 						automatic
 						onChange={(borderPt: number | undefined) => update({ borderPt })}
 					/>
-					{#if layout.boardStyle !== 'minimal'}
+					<SettingsReveal show={layout.boardStyle !== 'minimal'}>
 						<PageSelect
 							label={t(m.cell_guides)}
 							value={layout.cellGuides}
@@ -806,7 +791,7 @@
 									update({ cellGuides });
 							}}
 						/>
-					{/if}
+					</SettingsReveal>
 				</div>
 			</Accordion.Content>
 		</Accordion.Item>
@@ -821,8 +806,8 @@
 			<Accordion.Content class="grid gap-3 px-0 pt-3 pb-2">
 				<div class={switchRow}>
 					<Field.Label for={coverId + '-show-title'}>{t(m.page_title)}</Field.Label>
-					<div class="flex items-center gap-2">
-						{#if layout.showTitle}
+					<div class="flex shrink-0 items-center">
+						<SettingsReveal show={layout.showTitle} inline class="pr-2">
 							<PageDetailConfig label={t(m.page_title)}>
 								<Input
 									aria-label={t(m.page_title)}
@@ -855,7 +840,7 @@
 								</label>
 								{@render detailColor('titleAppearance', layout.titleAppearance.color)}
 							</PageDetailConfig>
-						{/if}
+						</SettingsReveal>
 						<Switch
 							id={coverId + '-show-title'}
 							checked={layout.showTitle}
@@ -866,8 +851,8 @@
 
 				<div class={switchRow}>
 					<Field.Label for={coverId + '-show-difficulty'}>{t(m.print_difficulty)}</Field.Label>
-					<div class="flex items-center gap-2">
-						{#if layout.showDifficulty}
+					<div class="flex shrink-0 items-center">
+						<SettingsReveal show={layout.showDifficulty} inline class="pr-2">
 							<PageDetailConfig label={t(m.print_difficulty)}>
 								<PageSelect
 									label={t(m.position)}
@@ -895,7 +880,7 @@
 								</label>
 								{@render detailColor('difficultyAppearance', layout.difficultyAppearance.color)}
 							</PageDetailConfig>
-						{/if}
+						</SettingsReveal>
 						<Switch
 							id={coverId + '-show-difficulty'}
 							checked={layout.showDifficulty}
@@ -906,8 +891,8 @@
 
 				<div class={switchRow}>
 					<Field.Label for={coverId + '-show-date'}>{t(m.print_date)}</Field.Label>
-					<div class="flex items-center gap-2">
-						{#if layout.showDate}
+					<div class="flex shrink-0 items-center">
+						<SettingsReveal show={layout.showDate} inline class="pr-2">
 							<PageDetailConfig label={t(m.print_date)}>
 								<PageSelect
 									label={t(m.date_format)}
@@ -949,7 +934,7 @@
 								</label>
 								{@render detailColor('dateAppearance', layout.dateAppearance.color)}
 							</PageDetailConfig>
-						{/if}
+						</SettingsReveal>
 						<Switch
 							id={coverId + '-show-date'}
 							checked={layout.showDate}
@@ -960,8 +945,9 @@
 
 				<div class={switchRow}>
 					<Field.Label for={coverId + '-page-numbers'}>{t(m.page_numbers)}</Field.Label>
-					<div class="flex items-center gap-2">
-						{#if layout.pageNumbers}<NumberAppearanceControl
+					<div class="flex shrink-0 items-center">
+						<SettingsReveal show={layout.pageNumbers} inline class="pr-2">
+							<NumberAppearanceControl
 								label={t(m.page_numbers)}
 								style={layout.pageNumberStyle}
 								digitColor={resolveColor(layout.colors, 'digits')}
@@ -979,7 +965,8 @@
 											pageNumberFormat: value === 'number' ? 'number' : undefined
 										})}
 								/>
-							</NumberAppearanceControl>{/if}
+							</NumberAppearanceControl>
+						</SettingsReveal>
 						<Switch
 							id={coverId + '-page-numbers'}
 							checked={layout.pageNumbers}
@@ -990,13 +977,15 @@
 
 				<div class={switchRow}>
 					<Field.Label for={coverId + '-puzzle-numbers'}>{t(m.puzzle_numbers)}</Field.Label>
-					<div class="flex items-center gap-2">
-						{#if layout.puzzleNumbers}<NumberAppearanceControl
+					<div class="flex shrink-0 items-center">
+						<SettingsReveal show={layout.puzzleNumbers} inline class="pr-2">
+							<NumberAppearanceControl
 								label={t(m.puzzle_numbers)}
 								style={layout.puzzleNumberStyle}
 								digitColor={resolveColor(layout.colors, 'digits')}
 								onChange={(puzzleNumberStyle: NumberAppearance) => update({ puzzleNumberStyle })}
-							/>{/if}
+							/>
+						</SettingsReveal>
 						<Switch
 							id={coverId + '-puzzle-numbers'}
 							checked={layout.puzzleNumbers}
@@ -1027,39 +1016,39 @@
 							update({ printLanguage: printLanguage as PageSettings['printLanguage'] });
 					}}
 				/>
-				<PageSelect
-					label={t(m.font)}
-					value={layout.detailFont ?? 'digits'}
-					options={[
-						{
-							value: 'digits',
-							label: t(m.use_sudoku_font),
-							fontFamily: detailDigitChoice?.fontFamily,
-							styleLabel: Boolean(detailDigitChoice),
-							weight: layout.font === 'sans' ? (layout.fontWeight ?? DEFAULT_DIGIT_WEIGHT) : 400
-						},
-						...fontChoices.map(({ value, label, fontFamily }) => ({
-							value,
-							label,
-							fontFamily,
-							styleLabel: true,
-							weight: value === 'sans' ? (layout.detailFontWeight ?? DEFAULT_DETAIL_WEIGHT) : 400
-						}))
-					]}
-					{disabled}
-					onChange={(detailFont: string) => {
-						if (
-							detailFont === 'digits' ||
-							detailFont === 'sans' ||
-							detailFont === 'serif' ||
-							detailFont === 'mono' ||
-							detailFont === 'comic'
-						)
-							update({ detailFont });
-					}}
-				/>
-				{#if (layout.detailFont ?? 'digits') === 'sans'}
-					<div class="origin-top" transition:transitionMarginInputs>
+				<div class="grid min-w-0">
+					<PageSelect
+						label={t(m.font)}
+						value={layout.detailFont ?? 'digits'}
+						options={[
+							{
+								value: 'digits',
+								label: t(m.use_sudoku_font),
+								fontFamily: detailDigitChoice?.fontFamily,
+								styleLabel: Boolean(detailDigitChoice),
+								weight: layout.font === 'sans' ? (layout.fontWeight ?? DEFAULT_DIGIT_WEIGHT) : 400
+							},
+							...fontChoices.map(({ value, label, fontFamily }) => ({
+								value,
+								label,
+								fontFamily,
+								styleLabel: true,
+								weight: value === 'sans' ? (layout.detailFontWeight ?? DEFAULT_DETAIL_WEIGHT) : 400
+							}))
+						]}
+						{disabled}
+						onChange={(detailFont: string) => {
+							if (
+								detailFont === 'digits' ||
+								detailFont === 'sans' ||
+								detailFont === 'serif' ||
+								detailFont === 'mono' ||
+								detailFont === 'comic'
+							)
+								update({ detailFont });
+						}}
+					/>
+					<SettingsReveal show={(layout.detailFont ?? 'digits') === 'sans'} class="pt-3">
 						<PageSelect
 							label={t(m.font_weight)}
 							value={String(layout.detailFontWeight ?? DEFAULT_DETAIL_WEIGHT)}
@@ -1068,23 +1057,29 @@
 							onChange={(weight) =>
 								update({ detailFontWeight: Number(weight) as PageSettings['fontWeight'] })}
 						/>
-					</div>
-				{/if}
-				<PageSelect
-					label={t(m.shared_position_layout)}
-					value={layout.detailArrangement ?? 'inline'}
-					options={[
-						{ value: 'inline', label: t(m.details_inline) },
-						{ value: 'stacked', label: t(m.details_stacked) }
-					]}
-					{disabled}
-					onChange={(detailArrangement: string) => {
-						if (detailArrangement === 'inline' || detailArrangement === 'stacked')
-							update({ detailArrangement });
-					}}
-				/>
-				{#if layout.showTitle || layout.showDifficulty || layout.showDate || layout.pageNumbers}
-					<div class="grid min-w-0 grid-cols-2 gap-3">
+					</SettingsReveal>
+				</div>
+				<div>
+					<PageSelect
+						label={t(m.shared_position_layout)}
+						value={layout.detailArrangement ?? 'inline'}
+						options={[
+							{ value: 'inline', label: t(m.details_inline) },
+							{ value: 'stacked', label: t(m.details_stacked) }
+						]}
+						{disabled}
+						onChange={(detailArrangement: string) => {
+							if (detailArrangement === 'inline' || detailArrangement === 'stacked')
+								update({ detailArrangement });
+						}}
+					/>
+					<SettingsReveal
+						show={layout.showTitle ||
+							layout.showDifficulty ||
+							layout.showDate ||
+							layout.pageNumbers}
+						class="grid min-w-0 grid-cols-2 gap-3 pt-3"
+					>
 						<PageNumberField
 							label={t(m.header_gap)}
 							{unit}
@@ -1101,8 +1096,8 @@
 							max={120}
 							onChange={(footerGapMm: number | undefined) => update({ footerGapMm })}
 						/>
-					</div>
-				{/if}
+					</SettingsReveal>
+				</div>
 			</Accordion.Content>
 		</Accordion.Item>
 		<Accordion.Item value="advanced" class={sectionClass}>
