@@ -146,7 +146,9 @@
 	const headerClass =
 		'h-10 items-center justify-start gap-2 rounded-md bg-muted/25 px-2.5 py-0 font-semibold hover:bg-muted/65 hover:no-underline aria-expanded:bg-muted/60 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 [&_[data-slot=accordion-trigger-icon]]:hidden';
 	const sectionClass =
-		'not-last:border-0 data-open:bg-transparent md:data-open:[&>[data-accordion-header]]:sticky md:[&>[data-accordion-header]]:top-0 md:[&>[data-accordion-header]]:z-10 md:[&>[data-accordion-header]]:bg-background';
+		'not-last:border-0 data-open:bg-transparent md:data-open:[&>[data-accordion-header]]:sticky md:[&>[data-accordion-header]]:top-2 md:[&>[data-accordion-header]]:z-10 md:[&>[data-accordion-header]]:bg-background ' +
+		'md:data-open:[&>[data-accordion-header]]:before:pointer-events-none md:data-open:[&>[data-accordion-header]]:before:absolute md:data-open:[&>[data-accordion-header]]:before:inset-x-0 md:data-open:[&>[data-accordion-header]]:before:bottom-full md:data-open:[&>[data-accordion-header]]:before:h-2 md:data-open:[&>[data-accordion-header]]:before:bg-background ' +
+		'md:data-open:[&>[data-accordion-header]]:shadow-[0_1px_0_var(--border)]';
 	let accordion = $state<HTMLElement | null>(null);
 	let scrollFrame = 0;
 	const accordionDuration = 260;
@@ -188,8 +190,9 @@
 		const trigger = accordion.querySelector<HTMLElement>(
 			`[data-setting-trigger="${opened ?? closed}"]`
 		);
-		const item = trigger?.closest('[data-slot=accordion-item]');
-		if (!trigger || !item) return;
+		const header = trigger?.parentElement;
+		const item = header?.closest('[data-slot=accordion-item]');
+		if (!header || !item) return;
 		if (!opened) {
 			const panel = item.querySelector<HTMLElement>('[data-slot=accordion-content]');
 			if (panel && !prefersReducedMotion.current) easeCollapse(panel, scrollView);
@@ -205,14 +208,21 @@
 		let lastPosition = start;
 
 		function scroll(now: number) {
-			if (!item?.isConnected || !scrollView || scrollView.scrollTop !== lastPosition) return;
+			if (
+				!header?.isConnected ||
+				!item?.isConnected ||
+				!scrollView ||
+				scrollView.scrollTop !== lastPosition
+			)
+				return;
 
 			const position = scrollView.scrollTop;
 			const top =
 				position +
 				item.getBoundingClientRect().top -
 				scrollView.getBoundingClientRect().top -
-				scrollView.clientTop;
+				scrollView.clientTop -
+				(parseFloat(getComputedStyle(header).top) || 0);
 			const limit = scrollView.scrollHeight - scrollView.clientHeight;
 			startedAt ??= now;
 			const elapsed = now - startedAt - scrollDelay;
