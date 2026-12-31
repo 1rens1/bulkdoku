@@ -411,7 +411,7 @@
 				options={layouts}
 				onChange={chooseLayout}
 			/>
-			<SettingsReveal show={Boolean(layout.density)} class="pt-3">
+			<SettingsReveal show={Boolean(layout.density)} swap class="pt-3">
 				<p class="text-xs text-muted-foreground" aria-live="polite">
 					{t(
 						plan.puzzleCount === 1
@@ -421,7 +421,7 @@
 					)}
 				</p>
 			</SettingsReveal>
-			<SettingsReveal show={!layout.density} class="pt-3">
+			<SettingsReveal show={!layout.density} swap class="pt-3">
 				<PageNumberField
 					label={t(m.puzzles_per_page)}
 					required
@@ -583,7 +583,7 @@
 								{@render marginToggle()}
 							</div>
 						</div>
-						<SettingsReveal show={!layout.edgeMargins}>
+						<SettingsReveal show={!layout.edgeMargins} swap>
 							<PageNumberField
 								label={t(m.margins)}
 								hideLabel
@@ -594,7 +594,7 @@
 								onChange={(marginMm: number | undefined) => update({ marginMm })}
 							/>
 						</SettingsReveal>
-						<SettingsReveal show={Boolean(layout.edgeMargins)} class="grid grid-cols-2 gap-3">
+						<SettingsReveal show={Boolean(layout.edgeMargins)} swap class="grid grid-cols-2 gap-3">
 							{#each edges as edge (edge)}
 								<PageNumberField
 									label={t(margins[edge])}
@@ -716,7 +716,7 @@
 							/>
 						</SettingsReveal>
 					</div>
-					<SettingsReveal show={installedFaces.length > 0} class="pt-3">
+					<SettingsReveal show={installedFaces.length > 0} swap class="pt-3">
 						<PageSelect
 							label={t(m.installed_fonts)}
 							value=""
@@ -728,7 +728,7 @@
 							onChange={selectInstalledFont}
 						/>
 					</SettingsReveal>
-					<SettingsReveal show={canQueryFonts && installedFaces.length === 0} class="pt-3">
+					<SettingsReveal show={canQueryFonts && installedFaces.length === 0} swap class="pt-3">
 						<Button
 							variant="ghost"
 							size="sm"
