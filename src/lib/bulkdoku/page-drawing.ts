@@ -251,6 +251,19 @@ export function drawPage(drawing: Drawing, painter: PagePainter): void {
 			const color = row.color ?? colors.digits;
 			if (row.kind === 'folio') {
 				const value = style.pageNumberFormat === 'number' ? String(folio) : folio + '/' + count;
+				if (row.legacyFolio) {
+					numbers(
+						painter,
+						value,
+						numberAnchor(x, row.width, row.align),
+						row.y,
+						Math.min(row.size, innerWidth / (value.length * 0.68)),
+						color,
+						detailDigitFont,
+						row.align
+					);
+					continue;
+				}
 				const runs = Array.from(value, (character) => plan.detailArtwork?.runs[character]);
 				const outlined = runs.every((run) => run !== undefined);
 				const advance = outlined

@@ -12,7 +12,8 @@ import {
 export function planPage(
 	settings: GeneratorSettings,
 	difficultyLabel: string = settings.difficulty,
-	detailArtwork?: DetailArtwork
+	detailArtwork?: DetailArtwork,
+	legacyFolio = false
 ) {
 	const style = settings.layout ?? { ...DEFAULT_PAGE_SETTINGS, placement: 'top' as const };
 	const booklet = style.output === 'booklet';
@@ -55,7 +56,8 @@ export function planPage(
 		innerWidth,
 		difficultyLabel,
 		settings.pageCount + Number(booklet && style.cover),
-		detailArtwork
+		detailArtwork,
+		legacyFolio
 	);
 	const contentTop = edges.top + details.topBand;
 	const innerHeight = height - contentTop - edges.bottom - details.bottomBand;
@@ -158,10 +160,17 @@ export function planBookPage(book: PuzzleBook) {
 				...settings,
 				layout: { ...settings.layout, detailArrangement: 'stacked' }
 			},
-			book.difficultyLabel
+			book.difficultyLabel,
+			undefined,
+			true
 		);
 	}
-	return planPage(settings, book.difficultyLabel, book.detailArtwork);
+	// Some pre-release v3 books already stored shaped page-number glyphs.
+	const legacyFolio =
+		book.layoutVersion === 3 &&
+		!settings.layout?.pageNumberFormat &&
+		!(book.detailArtwork?.runs['0'] && book.detailArtwork.runs['1']);
+	return planPage(settings, book.difficultyLabel, book.detailArtwork, legacyFolio);
 }
 
 export type PagePlan = ReturnType<typeof planPage>;

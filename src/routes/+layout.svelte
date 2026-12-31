@@ -3,7 +3,7 @@
 	import { baseLocale, locales } from '#lib/i18n/generated/runtime.js';
 	import * as m from '#lib/i18n/generated/messages.js';
 	import { localePath } from '#lib/i18n/routing.js';
-	import { openGraphLocales, site, siteOrigin } from '#lib/config/site.js';
+	import { openGraphLocales, siteOrigin } from '#lib/config/site.js';
 	import { provideLanguage } from '#lib/i18n/locale.svelte.js';
 	import { ModeWatcher } from 'mode-watcher';
 	import { version } from '$app/env';
@@ -256,9 +256,7 @@
 	const origin = $derived(siteOrigin(page.url.origin));
 	const seo = $derived({
 		...page.data.seo,
-		title: isPrivacyPolicy
-			? t(m.privacy_policy)
-			: (page.data.seo?.title ?? t(m.site_title)),
+		title: isPrivacyPolicy ? t(m.privacy_policy) : (page.data.seo?.title ?? t(m.site_title)),
 		description: isPrivacyPolicy
 			? 'How bulkdoku handles local data, error reports, and website analytics.'
 			: (page.data.seo?.description ?? t(m.site_description)),

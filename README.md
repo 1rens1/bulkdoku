@@ -120,7 +120,7 @@ The browser suite builds the static site and checks offline use, mobile layouts,
 
 ## Sudoku benchmarks
 
-Over 100 runs, generating 3,500 Medium puzzles took **2.617 s with one worker** and **0.543 s with eight workers** on average. Eight workers completed the batch **4.8× faster**.
+These results cover 100 runs on revision `d69aa4b`. Generating 3,500 Medium puzzles took **2.617 s with one worker** and **0.543 s with eight workers** on average. Eight workers completed the batch **4.8× faster**.
 
 Each line represents a batch size. The 2- and 4-worker measurements came from a separate run series using the same workloads.
 

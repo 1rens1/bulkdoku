@@ -256,7 +256,7 @@ async function checkLocalizedPdf(browser: Browser, url: string) {
 async function openApp(page: Page, url: string) {
 	await page.goto(url);
 	if (process.env.VITE_SENTRY_DSN)
-		await page.getByRole('button', { name: 'Okay', exact: true }).click();
+		await page.getByRole('button', { name: 'Save preferences', exact: true }).click();
 }
 
 async function checkPrivacy(browser: Browser, url: string) {
@@ -269,6 +269,10 @@ async function checkPrivacy(browser: Browser, url: string) {
 		});
 		const first = await context.newPage();
 		const second = await context.newPage();
+		// The opt-out must remain available even if book restoration never resolves.
+		await second.addInitScript(() => {
+			Object.defineProperty(indexedDB, 'open', { value: () => ({}) });
+		});
 		for (const page of [first, second]) {
 			await page.goto(url);
 			await page.locator('#privacy-title').waitFor();
@@ -281,7 +285,7 @@ async function checkPrivacy(browser: Browser, url: string) {
 		await second.locator('#privacy-title').waitFor({ state: 'detached' });
 		await trigger(first);
 		await trigger(second);
-		await first.getByText('Okay', { exact: true }).click();
+		await first.getByRole('button', { name: 'Save preferences', exact: true }).click();
 		await first.reload();
 		await first.getByRole('button', { name: 'Generate', exact: true, disabled: false }).waitFor();
 		await trigger(first);

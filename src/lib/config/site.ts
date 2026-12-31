@@ -7,11 +7,7 @@ export function siteOrigin(requestOrigin: string) {
 	if (!value && dev) return requestOrigin;
 
 	const url = URL.parse(value ?? '');
-	if (
-		!url ||
-		!['http:', 'https:'].includes(url.protocol) ||
-		url.href !== `${url.origin}/`
-	) {
+	if (!url || !['http:', 'https:'].includes(url.protocol) || url.href !== `${url.origin}/`) {
 		throw new Error('Set PUBLIC_SITE_URL to an HTTP(S) origin, such as https://example.com.');
 	}
 

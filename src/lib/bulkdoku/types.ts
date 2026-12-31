@@ -125,7 +125,7 @@ export interface PuzzlePage {
 }
 
 export interface PuzzleBook {
-	layoutVersion?: 2 | 3;
+	layoutVersion?: 2 | 3 | 4;
 	difficultyLabel?: string;
 	settings: GeneratorSettings;
 	pages: PuzzlePage[];

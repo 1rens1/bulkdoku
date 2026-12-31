@@ -491,8 +491,24 @@
 	const draftPlan = $derived(planPage(settings, draftDifficultyLabel, draftDetailArtwork));
 	const pageSettings = $derived(draftPlan.style);
 	const defaultPlan = planPage(DEFAULT_SETTINGS);
-	const previewPlan = $derived(draftPlan.problem ? (lastFittingPlan ?? defaultPlan) : draftPlan);
 	const completedPlan = $derived(completed ? planBookPage(completed.book) : undefined);
+	const pendingDocumentSettings = $derived(
+		Boolean(
+			completed &&
+			(!completed.book.layoutVersion ||
+				(settings.layout?.showDifficulty &&
+					completed.book.difficultyLabel !== draftDifficultyLabel) ||
+				documentKey(settings) !==
+					documentKey({ ...completed.book.settings, layout: completedPlan?.style }))
+		)
+	);
+	const previewPlan = $derived(
+		completedPlan && !pendingDocumentSettings
+			? completedPlan
+			: draftPlan.problem
+				? (lastFittingPlan ?? defaultPlan)
+				: draftPlan
+	);
 	const completedPuzzles = $derived(completed?.book.pages.flatMap((page) => page.puzzles) ?? []);
 	const previewPageCount = $derived(settings.pageCount);
 	const pageCount = $derived(viewPageCount(previewPlan, previewPageCount, previewView));
@@ -508,16 +524,6 @@
 		}
 		return Math.max(1, Math.min(pageNumber, exportPageCount));
 	});
-	const pendingDocumentSettings = $derived(
-		Boolean(
-			completed &&
-			(!completed.book.layoutVersion ||
-				(settings.layout?.showDifficulty &&
-					completed.book.difficultyLabel !== draftDifficultyLabel) ||
-				documentKey(settings) !==
-					documentKey({ ...completed.book.settings, layout: completedPlan?.style }))
-		)
-	);
 	let seedInput = $state('');
 	const seedText = $derived(seedInput.trim());
 	const seed = $derived(
@@ -539,6 +545,21 @@
 	const paperRatio = $derived(`${paperWidthMm} / ${paperHeightMm}`);
 	const paperRatioValue = $derived(paperWidthMm / paperHeightMm);
 	const previewDrawing = $derived.by(() => {
+		// Keep the saved page boundaries and artwork until the layout is edited.
+		const saved = completed?.book;
+		if (saved && completedPlan && !pendingDocumentSettings) {
+			return {
+				plan: completedPlan,
+				puzzlePageCount: saved.pages.length,
+				index: Math.min(pageNumber, pageCount) - 1,
+				view: previewView,
+				puzzles: (index: number) => saved.pages[index].puzzles,
+				digitFont: saved.digitFont,
+				coverArtwork: saved.coverArtwork,
+				createdAt: saved.createdAt,
+				guides
+			};
+		}
 		const count = previewPlan.puzzleCount;
 		const font = puzzleFont(previewPlan.style);
 		const sameDifficulty = completed?.book.settings.difficulty === settings.difficulty;
@@ -4244,7 +4265,7 @@
 	{#if verboseGeneration}
 		<GenerationLog bind:minimized={generationLogMinimized} entries={generationLogEntries} />
 	{/if}
-	{#if settingsReady && privacyOpen}
+	{#if privacyOpen}
 		<PrivacyCard
 			choices={privacyChoices}
 			fadeDuration={startupFadeDuration}

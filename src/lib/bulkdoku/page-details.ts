@@ -53,7 +53,8 @@ export function planPageDetails(
 	innerWidth: number,
 	difficulty: string,
 	pageCount: number,
-	artwork?: DetailArtwork
+	artwork?: DetailArtwork,
+	legacyFolio = false
 ) {
 	const measure = (value: string, size: number) => {
 		const run = artwork?.runs[value];
@@ -91,21 +92,24 @@ export function planPageDetails(
 
 	const folio = {
 		kind: 'folio' as const,
+		legacyFolio,
 		position: numberStyle.edge,
 		align: numberStyle.align,
 		size: numberScale,
 		color: numberStyle.color,
 		width: Math.min(
 			innerWidth,
-			String(pageCount).length *
-				Math.max(...Array.from('0123456789', (digit) => measure(digit, numberScale))) +
-				(style.pageNumberFormat === 'number'
-					? 0
-					: measure('/', numberScale) +
-						Array.from(String(pageCount), (digit) => measure(digit, numberScale)).reduce(
-							(sum, width) => sum + width,
-							0
-						))
+			legacyFolio
+				? (String(pageCount).length * 2 + 1) * 0.68 * numberScale
+				: String(pageCount).length *
+						Math.max(...Array.from('0123456789', (digit) => measure(digit, numberScale))) +
+						(style.pageNumberFormat === 'number'
+							? 0
+							: measure('/', numberScale) +
+								Array.from(String(pageCount), (digit) => measure(digit, numberScale)).reduce(
+									(sum, width) => sum + width,
+									0
+								))
 		)
 	};
 	const rowGap = 1.5;
@@ -181,9 +185,11 @@ export function planPageDetails(
 						const placed = {
 							...item,
 							align:
-								item.kind === 'folio' && group.runs.length > 1 ? ('left' as const) : item.align,
+								item.kind === 'folio' && !legacyFolio && group.runs.length > 1
+									? ('left' as const)
+									: item.align,
 							x,
-							y: y + size * 0.95
+							y: y + size * (item.kind === 'folio' && legacyFolio ? lineHeight / 2 : 0.95)
 						};
 						x += item.width;
 						return placed;

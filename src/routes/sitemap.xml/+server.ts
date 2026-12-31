@@ -13,8 +13,7 @@ export const GET: RequestHandler = ({ url }) => {
 	}));
 	const alternates = homepages
 		.map(
-			({ locale, url }) =>
-				`    <xhtml:link rel="alternate" hreflang="${locale}" href="${url}" />`
+			({ locale, url }) => `    <xhtml:link rel="alternate" hreflang="${locale}" href="${url}" />`
 		)
 		.join('\n');
 	const entries = homepages.map(

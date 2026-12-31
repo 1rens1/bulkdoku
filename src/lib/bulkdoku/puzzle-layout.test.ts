@@ -433,3 +433,30 @@ it('centers a shared position inline by default and stacks it when it cannot fit
 		expect(plan.details[0].y).toBeLessThan(plan.details[1].y);
 	}
 });
+
+it('keeps the original page breaks for saved books with fixed-width page numbers', () => {
+	const settings = {
+		...DEFAULT_SETTINGS,
+		layout: {
+			...DEFAULT_PAGE_SETTINGS,
+			density: 'auto' as const,
+			showTitle: true,
+			pageTitle: 'Worksheet',
+			titleAppearance: { ...DEFAULT_PAGE_SETTINGS.titleAppearance, fontSize: 21 },
+			pageNumberStyle: { edge: 'top' as const, align: 'left' as const }
+		}
+	};
+	// The original counter needs a second line. A shaped counter fits beside the title.
+	const artwork = { date: '', runs: { Worksheet: { width: 178 / (21 * MM_PER_POINT), path: [] } } };
+	const book = {
+		settings,
+		createdAt: '',
+		pages: [],
+		layoutVersion: 3 as const,
+		detailArtwork: artwork
+	};
+	const restored = planBookPage(book);
+	expect(restored.puzzleCount).toBe(30);
+	expect(restored.details.map((row) => row.kind)).toEqual(['title', 'folio']);
+	expect(planBookPage({ ...book, layoutVersion: 4 }).puzzleCount).toBe(35);
+});

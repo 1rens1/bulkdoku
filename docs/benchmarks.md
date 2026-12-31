@@ -58,7 +58,7 @@ bun run benchmark:sudoku --configurations
 
 ```sh
 bunx playwright-core install chromium firefox
-bun run build
+PUBLIC_SITE_URL=http://localhost:4173 bun run build
 bun scripts/benchmark-preview.ts
 ```
 
