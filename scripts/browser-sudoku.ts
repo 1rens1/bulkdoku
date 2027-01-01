@@ -683,7 +683,13 @@ if (import.meta.main) {
 			}
 		});
 		assert.deepEqual(zoomControls, { atMaximum: true, atFit: true });
-		await toolbar.getByRole('button', { name: 'Next sheet side' }).click();
+		const viewport = page.locator('[data-preview-viewport]');
+		await viewport.locator('.paper-wrap > button').dblclick();
+		await viewport.getByRole('button', { name: 'Fit page to preview', exact: true }).waitFor();
+		await viewport.evaluate((element) => {
+			element.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+			element.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+		});
 		await toolbar.getByRole('button', { name: 'Download options' }).click();
 		await page.getByRole('menuitemradio', { name: 'Current sheet side (2)', exact: true }).click();
 		await page.getByRole('menuitemradio', { name: 'SVG', exact: true }).click();

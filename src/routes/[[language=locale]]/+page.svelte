@@ -1986,10 +1986,11 @@
 	}
 
 	function animateToPan(x: number, y: number, viewport: HTMLElement) {
+		const targetZoom = wheelZoomTarget;
 		stopWheelZoom();
 		wheelAnimationTimeConstant = 85;
-		wheelZoomTarget = zoom;
-		wheelPanTarget = constrainPan(x, y, viewport, zoom);
+		wheelZoomTarget = targetZoom;
+		wheelPanTarget = constrainPan(x, y, viewport, targetZoom);
 		wheelAnimationFrame = requestAnimationFrame(animateWheelZoom);
 	}
 
@@ -2288,7 +2289,10 @@
 	function handlePreviewKeydown(event: KeyboardEvent) {
 		if (event.altKey || event.ctrlKey || event.metaKey) return;
 		const step = event.shiftKey ? 50 : 24;
-		if (zoom > 100 && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
+		if (
+			wheelZoomTarget > 100 &&
+			['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)
+		) {
 			event.preventDefault();
 			animateToPan(
 				pan.x + (event.key === 'ArrowLeft' ? step : event.key === 'ArrowRight' ? -step : 0),
