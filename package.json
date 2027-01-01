@@ -1,6 +1,6 @@
 {
 	"name": "bulkdoku",
-	"version": "0.0.1",
+	"version": "1.0.0",
 	"private": true,
 	"license": "AGPL-3.0-only",
 	"type": "module",
@@ -20,8 +20,9 @@
 		"format": "prettier --write .",
 		"test:unit": "vitest",
 		"test": "vitest --run",
-		"test:browser": "export VITE_SENTRY_DSN=https://1234567890abcdef@telemetry.invalid/1 && bun run build && bun scripts/browser-sudoku.ts",
+		"test:browser": "export VITE_SENTRY_DSN=https://1234567890abcdef@telemetry.invalid/1 && PUBLIC_SITE_URL=http://localhost:4173 bun run build && bun scripts/browser-sudoku.ts",
 		"benchmark:sudoku": "bun scripts/benchmark-sudoku.ts",
+		"benchmark:methods": "bun scripts/benchmark-methods.ts",
 		"build:sudoku-wasm": "zig build-exe src/lib/sudoku/wasm/engine.zig -target wasm32-freestanding -mcpu=baseline -O ReleaseFast -fstrip -fno-entry -rdynamic --stack 32768 -femit-bin=src/lib/sudoku/wasm/engine.wasm"
 	},
 	"devDependencies": {

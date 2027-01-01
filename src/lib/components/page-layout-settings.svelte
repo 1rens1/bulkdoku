@@ -7,7 +7,6 @@
 	import { getLanguage, languages } from '#lib/i18n/locale.svelte.js';
 	import { onMount, type Snippet } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
-	import { slide } from 'svelte/transition';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import brazil from '@iconify-icons/circle-flags/br';
 	import germany from '@iconify-icons/circle-flags/de';
@@ -59,6 +58,7 @@
 	import PuzzleColor from './puzzle-color.svelte';
 	import PageDetailConfig from './page-detail-config.svelte';
 	import PageDetailColor from './page-detail-color.svelte';
+	import SettingsReveal from './settings-reveal.svelte';
 
 	const language = getLanguage();
 	const { t } = language;
@@ -145,6 +145,10 @@
 	]);
 	const headerClass =
 		'h-10 items-center justify-start gap-2 rounded-md bg-muted/25 px-2.5 py-0 font-semibold hover:bg-muted/65 hover:no-underline aria-expanded:bg-muted/60 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 [&_[data-slot=accordion-trigger-icon]]:hidden';
+	const sectionClass =
+		'not-last:border-0 data-open:bg-transparent md:data-open:[&>[data-accordion-header]]:sticky md:[&>[data-accordion-header]]:top-2 md:[&>[data-accordion-header]]:z-10 md:[&>[data-accordion-header]]:bg-background ' +
+		'md:data-open:[&>[data-accordion-header]]:before:pointer-events-none md:data-open:[&>[data-accordion-header]]:before:absolute md:data-open:[&>[data-accordion-header]]:before:inset-x-0 md:data-open:[&>[data-accordion-header]]:before:bottom-full md:data-open:[&>[data-accordion-header]]:before:h-2 md:data-open:[&>[data-accordion-header]]:before:bg-background ' +
+		'md:data-open:[&>[data-accordion-header]]:shadow-[0_1px_0_var(--border)]';
 	let accordion = $state<HTMLElement | null>(null);
 	let scrollFrame = 0;
 	const accordionDuration = 260;
@@ -186,18 +190,17 @@
 		const trigger = accordion.querySelector<HTMLElement>(
 			`[data-setting-trigger="${opened ?? closed}"]`
 		);
-		if (!trigger) return;
+		const header = trigger?.parentElement;
+		const item = header?.closest('[data-slot=accordion-item]');
+		if (!header || !item) return;
 		if (!opened) {
-			const panel = trigger
-				.closest('[data-slot=accordion-item]')
-				?.querySelector<HTMLElement>('[data-slot=accordion-content]');
+			const panel = item.querySelector<HTMLElement>('[data-slot=accordion-content]');
 			if (panel && !prefersReducedMotion.current) easeCollapse(panel, scrollView);
 			return;
 		}
 
-		trigger
-			.closest('[data-slot=accordion-item]')
-			?.querySelector<HTMLElement>('[data-slot=accordion-content]')
+		item
+			.querySelector<HTMLElement>('[data-slot=accordion-content]')
 			?.style.removeProperty('--settings-collapse-easing');
 		const start = scrollView.scrollTop;
 		let startedAt: number | undefined;
@@ -205,14 +208,21 @@
 		let lastPosition = start;
 
 		function scroll(now: number) {
-			if (!trigger?.isConnected || !scrollView || scrollView.scrollTop !== lastPosition) return;
+			if (
+				!header?.isConnected ||
+				!item?.isConnected ||
+				!scrollView ||
+				scrollView.scrollTop !== lastPosition
+			)
+				return;
 
 			const position = scrollView.scrollTop;
 			const top =
 				position +
-				trigger.getBoundingClientRect().top -
+				item.getBoundingClientRect().top -
 				scrollView.getBoundingClientRect().top -
-				scrollView.clientTop;
+				scrollView.clientTop -
+				(parseFloat(getComputedStyle(header).top) || 0);
 			const limit = scrollView.scrollHeight - scrollView.clientHeight;
 			startedAt ??= now;
 			const elapsed = now - startedAt - scrollDelay;
@@ -377,21 +387,6 @@
 			loadingFonts = false;
 		}
 	}
-
-	function transitionMarginInputs(node: HTMLElement) {
-		const duration = prefersReducedMotion.current ? 0 : 220;
-		if (duration === 0) return { duration };
-
-		const { css, ...config } = slide(node, { duration });
-		return {
-			...config,
-			css: (t: number, u: number) => `
-				${css?.(t, u)};
-				opacity: ${t};
-				scale: ${1 - 0.07 * u};
-			`
-		};
-	}
 </script>
 
 {#snippet detailColor(key: DetailAppearanceKey, color: string | undefined)}
@@ -408,15 +403,15 @@
 {/snippet}
 
 <fieldset {disabled} class="@container mt-5 min-w-0">
-	<div class="mb-5 grid min-w-0 gap-4">
-		<div class="grid min-w-0 gap-3">
+	<div class="mb-5 grid min-w-0">
+		<div class="mb-4 grid min-w-0">
 			<PageSelect
 				label={t(m.puzzle_layout)}
 				value={layout.density ?? 'custom'}
 				options={layouts}
 				onChange={chooseLayout}
 			/>
-			{#if layout.density}
+			<SettingsReveal show={Boolean(layout.density)} swap class="pt-3">
 				<p class="text-xs text-muted-foreground" aria-live="polite">
 					{t(
 						plan.puzzleCount === 1
@@ -425,7 +420,8 @@
 						{ columns: plan.columns, rows: plan.rows, count: plan.puzzleCount }
 					)}
 				</p>
-			{:else}
+			</SettingsReveal>
+			<SettingsReveal show={!layout.density} swap class="pt-3">
 				<PageNumberField
 					label={t(m.puzzles_per_page)}
 					required
@@ -494,7 +490,7 @@
 						</Popover.Root>
 					{/snippet}
 				</PageNumberField>
-			{/if}
+			</SettingsReveal>
 		</div>
 		<PageSelect
 			label={t(m.output)}
@@ -507,7 +503,7 @@
 				if (output === 'pages' || output === 'booklet') update({ output });
 			}}
 		/>
-		{#if plan.booklet}
+		<SettingsReveal show={plan.booklet} class="pt-4">
 			<div class={switchRow}>
 				<Field.Label for={coverId}>{t(m.include_cover)}</Field.Label>
 				<Switch
@@ -516,7 +512,7 @@
 					onCheckedChange={(cover: boolean) => update({ cover })}
 				/>
 			</div>
-			{#if layout.cover}
+			<SettingsReveal show={layout.cover} class="pt-4">
 				<Field.Field class="gap-1.5">
 					<Field.Label for={coverId + '-title'}>{t(m.cover_title)}</Field.Label>
 					<Input
@@ -527,20 +523,22 @@
 							update({ coverTitle: event.currentTarget.value })}
 					/>
 				</Field.Field>
-			{/if}
-			<PageNumberField
-				label={t(m.binding_inset)}
-				{unit}
-				max={20}
-				required
-				fallback={4}
-				value={layout.bindingMm}
-				onChange={(bindingMm: number | undefined) => update({ bindingMm: bindingMm ?? 4 })}
-			/>
-			<p class="text-xs text-muted-foreground">
-				{t(m.use_double_sided_printing_in_the_print_dialog)}
-			</p>
-		{/if}
+			</SettingsReveal>
+			<div class="grid gap-4 pt-4">
+				<PageNumberField
+					label={t(m.binding_inset)}
+					{unit}
+					max={20}
+					required
+					fallback={4}
+					value={layout.bindingMm}
+					onChange={(bindingMm: number | undefined) => update({ bindingMm: bindingMm ?? 4 })}
+				/>
+				<p class="text-xs text-muted-foreground">
+					{t(m.use_double_sided_printing_in_the_print_dialog)}
+				</p>
+			</div>
+		</SettingsReveal>
 	</div>
 	<Accordion.Root
 		type="multiple"
@@ -550,7 +548,7 @@
 		style="--settings-accordion-duration: {accordionDuration}ms"
 		class="gap-3 overflow-visible rounded-none border-0 [&_[data-slot=accordion-content]]:px-0 motion-safe:[&_[data-slot=accordion-content]]:[animation-duration:var(--settings-accordion-duration)] motion-safe:[&_[data-slot=accordion-content]]:[animation-timing-function:var(--settings-collapse-easing,cubic-bezier(0.33333,0,0.66667,1))] motion-reduce:[&_[data-slot=accordion-content]]:animate-none"
 	>
-		<Accordion.Item value="spacing" class="not-last:border-0 data-open:bg-transparent">
+		<Accordion.Item value="spacing" class={sectionClass}>
 			<Accordion.Trigger class={headerClass} data-setting-trigger="spacing">
 				<ChevronRight
 					class="size-4 shrink-0 text-muted-foreground group-aria-expanded/accordion-trigger:rotate-90 motion-safe:transition-transform"
@@ -585,37 +583,31 @@
 								{@render marginToggle()}
 							</div>
 						</div>
-						{#if layout.edgeMargins}
-							<div
-								transition:transitionMarginInputs
-								class="order-last grid origin-top grid-cols-2 gap-3"
-							>
-								{#each edges as edge (edge)}
-									<PageNumberField
-										label={t(margins[edge])}
-										{unit}
-										max={120}
-										required
-										value={layout.edgeMargins[edge]}
-										fallback={plan.edges[edge]}
-										onChange={(value: number | undefined) =>
-											update({ edgeMargins: { ...plan.edges, [edge]: value ?? plan.edges[edge] } })}
-									/>
-								{/each}
-							</div>
-						{:else}
-							<div transition:transitionMarginInputs class="origin-top">
+						<SettingsReveal show={!layout.edgeMargins} swap>
+							<PageNumberField
+								label={t(m.margins)}
+								hideLabel
+								{unit}
+								max={120}
+								value={layout.marginMm}
+								fallback={plan.edges.top}
+								onChange={(marginMm: number | undefined) => update({ marginMm })}
+							/>
+						</SettingsReveal>
+						<SettingsReveal show={Boolean(layout.edgeMargins)} swap class="grid grid-cols-2 gap-3">
+							{#each edges as edge (edge)}
 								<PageNumberField
-									label={t(m.margins)}
-									hideLabel
+									label={t(margins[edge])}
 									{unit}
 									max={120}
-									value={layout.marginMm}
-									fallback={plan.edges.top}
-									onChange={(marginMm: number | undefined) => update({ marginMm })}
+									required
+									value={layout.edgeMargins?.[edge] ?? plan.edges[edge]}
+									fallback={plan.edges[edge]}
+									onChange={(value: number | undefined) =>
+										update({ edgeMargins: { ...plan.edges, [edge]: value ?? plan.edges[edge] } })}
 								/>
-							</div>
-						{/if}
+							{/each}
+						</SettingsReveal>
 					</div>
 					<PageNumberField
 						label={t(m.horizontal_gap)}
@@ -654,7 +646,7 @@
 				<p class="pb-3 text-xs text-destructive" role="status">{fitError}</p>
 			{/if}
 		</Accordion.Item>
-		<Accordion.Item value="puzzle-style" class="not-last:border-0 data-open:bg-transparent">
+		<Accordion.Item value="puzzle-style" class={sectionClass}>
 			<Accordion.Trigger class={headerClass} data-setting-trigger="puzzle-style">
 				<ChevronRight
 					class="size-4 shrink-0 text-muted-foreground group-aria-expanded/accordion-trigger:rotate-90 motion-safe:transition-transform"
@@ -690,7 +682,9 @@
 								update({ clueStyle });
 						}}
 					/>
-					{#if (layout.clueStyle ?? 'numbers') === 'numbers'}
+				</div>
+				<SettingsReveal show={(layout.clueStyle ?? 'numbers') === 'numbers'} class="pt-3">
+					<div class="grid min-w-0 @min-[30rem]:grid-cols-2 @min-[30rem]:gap-x-3">
 						<PageSelect
 							label={t(m.font)}
 							value={layout.font}
@@ -711,56 +705,57 @@
 									update({ font });
 							}}
 						/>
-						{#if layout.font === 'sans'}
-							<div class="origin-top" transition:transitionMarginInputs>
-								<PageSelect
-									label={t(m.font_weight)}
-									{disabled}
-									value={String(layout.fontWeight ?? DEFAULT_DIGIT_WEIGHT)}
-									options={weightOptions}
-									onChange={(weight) =>
-										update({ fontWeight: Number(weight) as PageSettings['fontWeight'] })}
-								/>
-							</div>
-						{/if}
-						{#if installedFaces.length}
+						<SettingsReveal show={layout.font === 'sans'} class="pt-3 @min-[30rem]:pt-0">
 							<PageSelect
-								label={t(m.installed_fonts)}
-								value=""
-								disabled={loadingFonts || disabled}
-								options={installedFaces.map((font) => ({
-									value: font.postscriptName,
-									label: font.fullName
-								}))}
-								onChange={selectInstalledFont}
+								label={t(m.font_weight)}
+								{disabled}
+								value={String(layout.fontWeight ?? DEFAULT_DIGIT_WEIGHT)}
+								options={weightOptions}
+								onChange={(weight) =>
+									update({ fontWeight: Number(weight) as PageSettings['fontWeight'] })}
 							/>
-						{:else if canQueryFonts}
-							<Button
-								variant="ghost"
-								size="sm"
-								class="w-fit"
-								onclick={showInstalledFonts}
-								disabled={loadingFonts}
-							>
-								{t(m.use_installed_fonts)}
-							</Button>
-						{/if}
-						{#if fontFeedback}<p class="text-xs text-muted-foreground" role="status">
-								{t(fontFeedback)}
-							</p>{/if}
-					{/if}
-					{#if layout.clueStyle !== 'empty'}
-						<PageNumberField
-							label={t(m.clue_size)}
-							unit="%"
-							value={layout.clueScalePercent ?? 100}
-							fallback={100}
-							min={MIN_CLUE_SCALE_PERCENT}
-							max={MAX_CLUE_SCALE_PERCENT}
-							required
-							onChange={(clueScalePercent: number | undefined) => update({ clueScalePercent })}
+						</SettingsReveal>
+					</div>
+					<SettingsReveal show={installedFaces.length > 0} swap class="pt-3">
+						<PageSelect
+							label={t(m.installed_fonts)}
+							value=""
+							disabled={loadingFonts || disabled}
+							options={installedFaces.map((font) => ({
+								value: font.postscriptName,
+								label: font.fullName
+							}))}
+							onChange={selectInstalledFont}
 						/>
-					{/if}
+					</SettingsReveal>
+					<SettingsReveal show={canQueryFonts && installedFaces.length === 0} swap class="pt-3">
+						<Button
+							variant="ghost"
+							size="sm"
+							class="w-fit"
+							onclick={showInstalledFonts}
+							disabled={loadingFonts}
+						>
+							{t(m.use_installed_fonts)}
+						</Button>
+					</SettingsReveal>
+					{#if fontFeedback}<p class="pt-3 text-xs text-muted-foreground" role="status">
+							{t(fontFeedback)}
+						</p>{/if}
+				</SettingsReveal>
+				<SettingsReveal show={layout.clueStyle !== 'empty'} class="pt-3">
+					<PageNumberField
+						label={t(m.clue_size)}
+						unit="%"
+						value={layout.clueScalePercent ?? 100}
+						fallback={100}
+						min={MIN_CLUE_SCALE_PERCENT}
+						max={MAX_CLUE_SCALE_PERCENT}
+						required
+						onChange={(clueScalePercent: number | undefined) => update({ clueScalePercent })}
+					/>
+				</SettingsReveal>
+				<div class="grid min-w-0 gap-3 pt-3 @min-[30rem]:grid-cols-2">
 					{#each COLOR_ROLES as role (role)}
 						<PuzzleColor
 							{role}
@@ -786,7 +781,7 @@
 						automatic
 						onChange={(borderPt: number | undefined) => update({ borderPt })}
 					/>
-					{#if layout.boardStyle !== 'minimal'}
+					<SettingsReveal show={layout.boardStyle !== 'minimal'}>
 						<PageSelect
 							label={t(m.cell_guides)}
 							value={layout.cellGuides}
@@ -796,11 +791,11 @@
 									update({ cellGuides });
 							}}
 						/>
-					{/if}
+					</SettingsReveal>
 				</div>
 			</Accordion.Content>
 		</Accordion.Item>
-		<Accordion.Item value="page-details" class="not-last:border-0 data-open:bg-transparent">
+		<Accordion.Item value="page-details" class={sectionClass}>
 			<Accordion.Trigger class={headerClass} data-setting-trigger="page-details">
 				<ChevronRight
 					class="size-4 shrink-0 text-muted-foreground group-aria-expanded/accordion-trigger:rotate-90 motion-safe:transition-transform"
@@ -809,141 +804,55 @@
 				{t(m.page_details)}
 			</Accordion.Trigger>
 			<Accordion.Content class="grid gap-3 px-0 pt-3 pb-2">
-				<PageSelect
-					label={t(m.print_language)}
-					value={layout.printLanguage ?? 'app'}
-					triggerLabel={(layout.printLanguage ?? 'app') === 'app'
-						? `${t(m.same_as_app)} (${languages[language.locale]})`
-						: undefined}
-					options={[
-						{ value: 'app', label: t(m.same_as_app), icon: flags[language.locale] },
-						{ value: 'en', label: 'English', icon: unitedStates },
-						{ value: 'id', label: 'Bahasa Indonesia', icon: indonesia },
-						{ value: 'es', label: 'Español', icon: spain },
-						{ value: 'pt-BR', label: 'Português (Brasil)', icon: brazil },
-						{ value: 'fr', label: 'Français', icon: france },
-						{ value: 'de', label: 'Deutsch', icon: germany },
-						{ value: 'ja', label: '日本語', icon: japan }
-					]}
-					{disabled}
-					onChange={(printLanguage: string) => {
-						if (['app', 'en', 'id', 'es', 'pt-BR', 'fr', 'de', 'ja'].includes(printLanguage))
-							update({ printLanguage: printLanguage as PageSettings['printLanguage'] });
-					}}
-				/>
-				<PageSelect
-					label={t(m.font)}
-					value={layout.detailFont ?? 'digits'}
-					options={[
-						{
-							value: 'digits',
-							label: t(m.use_sudoku_font),
-							fontFamily: detailDigitChoice?.fontFamily,
-							styleLabel: Boolean(detailDigitChoice),
-							weight: layout.font === 'sans' ? (layout.fontWeight ?? DEFAULT_DIGIT_WEIGHT) : 400
-						},
-						...fontChoices.map(({ value, label, fontFamily }) => ({
-							value,
-							label,
-							fontFamily,
-							styleLabel: true,
-							weight: value === 'sans' ? (layout.detailFontWeight ?? DEFAULT_DETAIL_WEIGHT) : 400
-						}))
-					]}
-					{disabled}
-					onChange={(detailFont: string) => {
-						if (
-							detailFont === 'digits' ||
-							detailFont === 'sans' ||
-							detailFont === 'serif' ||
-							detailFont === 'mono' ||
-							detailFont === 'comic'
-						)
-							update({ detailFont });
-					}}
-				/>
-				{#if (layout.detailFont ?? 'digits') === 'sans'}
-					<div class="origin-top" transition:transitionMarginInputs>
-						<PageSelect
-							label={t(m.font_weight)}
-							value={String(layout.detailFontWeight ?? DEFAULT_DETAIL_WEIGHT)}
-							options={weightOptions}
-							{disabled}
-							onChange={(weight) =>
-								update({ detailFontWeight: Number(weight) as PageSettings['fontWeight'] })}
-						/>
-					</div>
-				{/if}
-				<PageSelect
-					label={t(m.shared_position_layout)}
-					value={layout.detailArrangement ?? 'inline'}
-					options={[
-						{ value: 'inline', label: t(m.details_inline) },
-						{ value: 'stacked', label: t(m.details_stacked) }
-					]}
-					{disabled}
-					onChange={(detailArrangement: string) => {
-						if (detailArrangement === 'inline' || detailArrangement === 'stacked')
-							update({ detailArrangement });
-					}}
-				/>
-				{#if layout.showTitle || layout.showDifficulty || layout.showDate || layout.pageNumbers}
-					<div class="grid min-w-0 grid-cols-2 gap-3">
-						<PageNumberField
-							label={t(m.header_gap)}
-							{unit}
-							value={layout.headerGapMm}
-							fallback={plan.defaultDetailGap}
-							max={120}
-							onChange={(headerGapMm: number | undefined) => update({ headerGapMm })}
-						/>
-						<PageNumberField
-							label={t(m.footer_gap)}
-							{unit}
-							value={layout.footerGapMm}
-							fallback={plan.defaultDetailGap}
-							max={120}
-							onChange={(footerGapMm: number | undefined) => update({ footerGapMm })}
-						/>
-					</div>
-				{/if}
 				<div class={switchRow}>
-					<Field.Label for={coverId + '-puzzle-numbers'}>{t(m.puzzle_numbers)}</Field.Label>
-					<div class="flex items-center gap-2">
-						{#if layout.puzzleNumbers}<NumberAppearanceControl
-								label={t(m.puzzle_numbers)}
-								style={layout.puzzleNumberStyle}
-								digitColor={resolveColor(layout.colors, 'digits')}
-								onChange={(puzzleNumberStyle: NumberAppearance) => update({ puzzleNumberStyle })}
-							/>{/if}
+					<Field.Label for={coverId + '-show-title'}>{t(m.page_title)}</Field.Label>
+					<div class="flex shrink-0 items-center">
+						<SettingsReveal show={layout.showTitle} inline class="pr-2">
+							<PageDetailConfig label={t(m.page_title)}>
+								<Input
+									aria-label={t(m.page_title)}
+									maxlength={60}
+									value={layout.pageTitle}
+									oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
+										update({ pageTitle: event.currentTarget.value })}
+								/>
+								<PageSelect
+									label={t(m.position)}
+									value={layout.titleAppearance.position + '-' + layout.titleAppearance.align}
+									options={detailPositions}
+									onChange={(value: string) => setDetailPosition('titleAppearance', value)}
+								/>
+								<label class="grid gap-1 text-sm">
+									{t(m.detail_font_size)}<Input
+										type="number"
+										min={4}
+										max={36}
+										step={0.5}
+										value={layout.titleAppearance.fontSize}
+										oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
+											update({
+												titleAppearance: {
+													...layout.titleAppearance,
+													fontSize: clampDetailSize(event.currentTarget.value)
+												}
+											})}
+									/>
+								</label>
+								{@render detailColor('titleAppearance', layout.titleAppearance.color)}
+							</PageDetailConfig>
+						</SettingsReveal>
 						<Switch
-							id={coverId + '-puzzle-numbers'}
-							checked={layout.puzzleNumbers}
-							onCheckedChange={(puzzleNumbers: boolean) => update({ puzzleNumbers })}
-						/>
-					</div>
-				</div>
-				<div class={switchRow}>
-					<Field.Label for={coverId + '-page-numbers'}>{t(m.page_numbers)}</Field.Label>
-					<div class="flex items-center gap-2">
-						{#if layout.pageNumbers}<NumberAppearanceControl
-								label={t(m.page_numbers)}
-								style={layout.pageNumberStyle}
-								digitColor={resolveColor(layout.colors, 'digits')}
-								onChange={(pageNumberStyle: NumberAppearance) => update({ pageNumberStyle })}
-							/>{/if}
-						<Switch
-							id={coverId + '-page-numbers'}
-							checked={layout.pageNumbers}
-							onCheckedChange={(pageNumbers: boolean) => update({ pageNumbers })}
+							id={coverId + '-show-title'}
+							checked={layout.showTitle}
+							onCheckedChange={(showTitle: boolean) => update({ showTitle })}
 						/>
 					</div>
 				</div>
 
 				<div class={switchRow}>
 					<Field.Label for={coverId + '-show-difficulty'}>{t(m.print_difficulty)}</Field.Label>
-					<div class="flex items-center gap-2">
-						{#if layout.showDifficulty}
+					<div class="flex shrink-0 items-center">
+						<SettingsReveal show={layout.showDifficulty} inline class="pr-2">
 							<PageDetailConfig label={t(m.print_difficulty)}>
 								<PageSelect
 									label={t(m.position)}
@@ -971,7 +880,7 @@
 								</label>
 								{@render detailColor('difficultyAppearance', layout.difficultyAppearance.color)}
 							</PageDetailConfig>
-						{/if}
+						</SettingsReveal>
 						<Switch
 							id={coverId + '-show-difficulty'}
 							checked={layout.showDifficulty}
@@ -982,8 +891,8 @@
 
 				<div class={switchRow}>
 					<Field.Label for={coverId + '-show-date'}>{t(m.print_date)}</Field.Label>
-					<div class="flex items-center gap-2">
-						{#if layout.showDate}
+					<div class="flex shrink-0 items-center">
+						<SettingsReveal show={layout.showDate} inline class="pr-2">
 							<PageDetailConfig label={t(m.print_date)}>
 								<PageSelect
 									label={t(m.date_format)}
@@ -1025,7 +934,7 @@
 								</label>
 								{@render detailColor('dateAppearance', layout.dateAppearance.color)}
 							</PageDetailConfig>
-						{/if}
+						</SettingsReveal>
 						<Switch
 							id={coverId + '-show-date'}
 							checked={layout.showDate}
@@ -1035,52 +944,163 @@
 				</div>
 
 				<div class={switchRow}>
-					<Field.Label for={coverId + '-show-title'}>{t(m.page_title)}</Field.Label>
-					<div class="flex items-center gap-2">
-						{#if layout.showTitle}
-							<PageDetailConfig label={t(m.page_title)}>
-								<Input
-									aria-label={t(m.page_title)}
-									maxlength={60}
-									value={layout.pageTitle}
-									oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
-										update({ pageTitle: event.currentTarget.value })}
-								/>
+					<Field.Label for={coverId + '-page-numbers'}>{t(m.page_numbers)}</Field.Label>
+					<div class="flex shrink-0 items-center">
+						<SettingsReveal show={layout.pageNumbers} inline class="pr-2">
+							<NumberAppearanceControl
+								label={t(m.page_numbers)}
+								style={layout.pageNumberStyle}
+								digitColor={resolveColor(layout.colors, 'digits')}
+								onChange={(pageNumberStyle: NumberAppearance) => update({ pageNumberStyle })}
+							>
 								<PageSelect
-									label={t(m.position)}
-									value={layout.titleAppearance.position + '-' + layout.titleAppearance.align}
-									options={detailPositions}
-									onChange={(value: string) => setDetailPosition('titleAppearance', value)}
+									label={t(m.page_number_format)}
+									value={layout.pageNumberFormat ?? 'fraction'}
+									options={[
+										{ value: 'number', label: '1' },
+										{ value: 'fraction', label: '1/10' }
+									]}
+									onChange={(value: string) =>
+										update({
+											pageNumberFormat: value === 'number' ? 'number' : undefined
+										})}
 								/>
-								<label class="grid gap-1 text-sm">
-									{t(m.detail_font_size)}<Input
-										type="number"
-										min={4}
-										max={36}
-										step={0.5}
-										value={layout.titleAppearance.fontSize}
-										oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
-											update({
-												titleAppearance: {
-													...layout.titleAppearance,
-													fontSize: clampDetailSize(event.currentTarget.value)
-												}
-											})}
-									/>
-								</label>
-								{@render detailColor('titleAppearance', layout.titleAppearance.color)}
-							</PageDetailConfig>
-						{/if}
+							</NumberAppearanceControl>
+						</SettingsReveal>
 						<Switch
-							id={coverId + '-show-title'}
-							checked={layout.showTitle}
-							onCheckedChange={(showTitle: boolean) => update({ showTitle })}
+							id={coverId + '-page-numbers'}
+							checked={layout.pageNumbers}
+							onCheckedChange={(pageNumbers: boolean) => update({ pageNumbers })}
 						/>
 					</div>
 				</div>
+
+				<div class={switchRow}>
+					<Field.Label for={coverId + '-puzzle-numbers'}>{t(m.puzzle_numbers)}</Field.Label>
+					<div class="flex shrink-0 items-center">
+						<SettingsReveal show={layout.puzzleNumbers} inline class="pr-2">
+							<NumberAppearanceControl
+								label={t(m.puzzle_numbers)}
+								style={layout.puzzleNumberStyle}
+								digitColor={resolveColor(layout.colors, 'digits')}
+								onChange={(puzzleNumberStyle: NumberAppearance) => update({ puzzleNumberStyle })}
+							/>
+						</SettingsReveal>
+						<Switch
+							id={coverId + '-puzzle-numbers'}
+							checked={layout.puzzleNumbers}
+							onCheckedChange={(puzzleNumbers: boolean) => update({ puzzleNumbers })}
+						/>
+					</div>
+				</div>
+
+				<PageSelect
+					label={t(m.print_language)}
+					value={layout.printLanguage ?? 'app'}
+					triggerLabel={(layout.printLanguage ?? 'app') === 'app'
+						? `${t(m.same_as_app)} (${languages[language.locale]})`
+						: undefined}
+					options={[
+						{ value: 'app', label: t(m.same_as_app), icon: flags[language.locale] },
+						{ value: 'en', label: 'English', icon: unitedStates },
+						{ value: 'id', label: 'Bahasa Indonesia', icon: indonesia },
+						{ value: 'es', label: 'Español', icon: spain },
+						{ value: 'pt-BR', label: 'Português (Brasil)', icon: brazil },
+						{ value: 'fr', label: 'Français', icon: france },
+						{ value: 'de', label: 'Deutsch', icon: germany },
+						{ value: 'ja', label: '日本語', icon: japan }
+					]}
+					{disabled}
+					onChange={(printLanguage: string) => {
+						if (['app', 'en', 'id', 'es', 'pt-BR', 'fr', 'de', 'ja'].includes(printLanguage))
+							update({ printLanguage: printLanguage as PageSettings['printLanguage'] });
+					}}
+				/>
+				<div class="grid min-w-0">
+					<PageSelect
+						label={t(m.font)}
+						value={layout.detailFont ?? 'digits'}
+						options={[
+							{
+								value: 'digits',
+								label: t(m.use_sudoku_font),
+								fontFamily: detailDigitChoice?.fontFamily,
+								styleLabel: Boolean(detailDigitChoice),
+								weight: layout.font === 'sans' ? (layout.fontWeight ?? DEFAULT_DIGIT_WEIGHT) : 400
+							},
+							...fontChoices.map(({ value, label, fontFamily }) => ({
+								value,
+								label,
+								fontFamily,
+								styleLabel: true,
+								weight: value === 'sans' ? (layout.detailFontWeight ?? DEFAULT_DETAIL_WEIGHT) : 400
+							}))
+						]}
+						{disabled}
+						onChange={(detailFont: string) => {
+							if (
+								detailFont === 'digits' ||
+								detailFont === 'sans' ||
+								detailFont === 'serif' ||
+								detailFont === 'mono' ||
+								detailFont === 'comic'
+							)
+								update({ detailFont });
+						}}
+					/>
+					<SettingsReveal show={(layout.detailFont ?? 'digits') === 'sans'} class="pt-3">
+						<PageSelect
+							label={t(m.font_weight)}
+							value={String(layout.detailFontWeight ?? DEFAULT_DETAIL_WEIGHT)}
+							options={weightOptions}
+							{disabled}
+							onChange={(weight) =>
+								update({ detailFontWeight: Number(weight) as PageSettings['fontWeight'] })}
+						/>
+					</SettingsReveal>
+				</div>
+				<div>
+					<PageSelect
+						label={t(m.shared_position_layout)}
+						value={layout.detailArrangement ?? 'inline'}
+						options={[
+							{ value: 'inline', label: t(m.details_inline) },
+							{ value: 'stacked', label: t(m.details_stacked) }
+						]}
+						{disabled}
+						onChange={(detailArrangement: string) => {
+							if (detailArrangement === 'inline' || detailArrangement === 'stacked')
+								update({ detailArrangement });
+						}}
+					/>
+					<SettingsReveal
+						show={layout.showTitle ||
+							layout.showDifficulty ||
+							layout.showDate ||
+							layout.pageNumbers}
+						class="grid min-w-0 grid-cols-2 gap-3 pt-3"
+					>
+						<PageNumberField
+							label={t(m.header_gap)}
+							{unit}
+							value={layout.headerGapMm}
+							fallback={plan.defaultDetailGap}
+							max={120}
+							onChange={(headerGapMm: number | undefined) => update({ headerGapMm })}
+						/>
+						<PageNumberField
+							label={t(m.footer_gap)}
+							{unit}
+							value={layout.footerGapMm}
+							fallback={plan.defaultDetailGap}
+							max={120}
+							onChange={(footerGapMm: number | undefined) => update({ footerGapMm })}
+						/>
+					</SettingsReveal>
+				</div>
 			</Accordion.Content>
 		</Accordion.Item>
-		<Accordion.Item value="advanced" class="not-last:border-0 data-open:bg-transparent">
+		<Accordion.Item value="advanced" class={sectionClass}>
 			<Accordion.Trigger class={headerClass} data-setting-trigger="advanced">
 				<ChevronRight
 					class="size-4 shrink-0 text-muted-foreground group-aria-expanded/accordion-trigger:rotate-90 motion-safe:transition-transform"

@@ -148,6 +148,8 @@
 	import { getLanguage } from '#lib/i18n/locale.svelte.js';
 
 	import { DIFFICULTIES, DIFFICULTY_LEVELS } from '#lib/sudoku/presets.js';
+	import WorkerSettings from '#lib/components/worker-settings.svelte';
+	import { getWorkerLimits } from '#lib/sudoku/worker-limits.js';
 	import type { Difficulty } from '#lib/sudoku/types.js';
 	import { localePath } from '#lib/i18n/routing.js';
 	import github from '@iconify-icons/mdi/github';
@@ -233,6 +235,7 @@
 		Expert: m.xy_wing_and_swordfish
 	};
 	let settingsReady = $state(false);
+	const startupFadeDuration = $derived(prefersReducedMotion.current ? 0 : 200);
 	let debugDialogOpen = $state(false);
 	let appInfoOpen = $state(false);
 	let aboutPrivacyOpen = $state(false);
@@ -258,6 +261,8 @@
 	}
 
 	let clearAppDataOpen = $state(false);
+	let workerCount = $state(0);
+	let workerLimits = $state(getWorkerLimits(0));
 	let liftPageLimit = $state(false);
 	let verboseGeneration = $state(false);
 	let generationLogMinimized = $state(false);
@@ -486,8 +491,24 @@
 	const draftPlan = $derived(planPage(settings, draftDifficultyLabel, draftDetailArtwork));
 	const pageSettings = $derived(draftPlan.style);
 	const defaultPlan = planPage(DEFAULT_SETTINGS);
-	const previewPlan = $derived(draftPlan.problem ? (lastFittingPlan ?? defaultPlan) : draftPlan);
 	const completedPlan = $derived(completed ? planBookPage(completed.book) : undefined);
+	const pendingDocumentSettings = $derived(
+		Boolean(
+			completed &&
+			(!completed.book.layoutVersion ||
+				(settings.layout?.showDifficulty &&
+					completed.book.difficultyLabel !== draftDifficultyLabel) ||
+				documentKey(settings) !==
+					documentKey({ ...completed.book.settings, layout: completedPlan?.style }))
+		)
+	);
+	const previewPlan = $derived(
+		completedPlan && !pendingDocumentSettings
+			? completedPlan
+			: draftPlan.problem
+				? (lastFittingPlan ?? defaultPlan)
+				: draftPlan
+	);
 	const completedPuzzles = $derived(completed?.book.pages.flatMap((page) => page.puzzles) ?? []);
 	const previewPageCount = $derived(settings.pageCount);
 	const pageCount = $derived(viewPageCount(previewPlan, previewPageCount, previewView));
@@ -503,16 +524,6 @@
 		}
 		return Math.max(1, Math.min(pageNumber, exportPageCount));
 	});
-	const pendingDocumentSettings = $derived(
-		Boolean(
-			completed &&
-			(!completed.book.layoutVersion ||
-				(settings.layout?.showDifficulty &&
-					completed.book.difficultyLabel !== draftDifficultyLabel) ||
-				documentKey(settings) !==
-					documentKey({ ...completed.book.settings, layout: completedPlan?.style }))
-		)
-	);
 	let seedInput = $state('');
 	const seedText = $derived(seedInput.trim());
 	const seed = $derived(
@@ -534,6 +545,21 @@
 	const paperRatio = $derived(`${paperWidthMm} / ${paperHeightMm}`);
 	const paperRatioValue = $derived(paperWidthMm / paperHeightMm);
 	const previewDrawing = $derived.by(() => {
+		// Keep the saved page boundaries and artwork until the layout is edited.
+		const saved = completed?.book;
+		if (saved && completedPlan && !pendingDocumentSettings) {
+			return {
+				plan: completedPlan,
+				puzzlePageCount: saved.pages.length,
+				index: Math.min(pageNumber, pageCount) - 1,
+				view: previewView,
+				puzzles: (index: number) => saved.pages[index].puzzles,
+				digitFont: saved.digitFont,
+				coverArtwork: saved.coverArtwork,
+				createdAt: saved.createdAt,
+				guides
+			};
+		}
 		const count = previewPlan.puzzleCount;
 		const font = puzzleFont(previewPlan.style);
 		const sameDifficulty = completed?.book.settings.difficulty === settings.difficulty;
@@ -777,6 +803,19 @@
 			window.dispatchEvent(new Event('bulkdoku-debug-enabled'));
 		};
 		window.addEventListener('keydown', handleDebugShortcut);
+		workerLimits = getWorkerLimits();
+		try {
+			const savedWorkers = Number(localStorage.getItem('bulkdoku-worker-count'));
+			if (
+				Number.isInteger(savedWorkers) &&
+				savedWorkers >= 1 &&
+				savedWorkers <= workerLimits.manual
+			) {
+				workerCount = savedWorkers;
+			}
+		} catch {
+			// The setting still works when storage is unavailable.
+		}
 		settings = readSettings();
 		syncCustomDimensionInputs();
 		refreshPreview();
@@ -1643,6 +1682,7 @@
 		persistSettings();
 		const requested = $state.snapshot(settings);
 		const requestedSeed = seed;
+		const requestedWorkers = workerCount || undefined;
 		const requestedPrintLocale =
 			requested.layout?.printLanguage === 'app' || !requested.layout?.printLanguage
 				? language.locale
@@ -1735,6 +1775,7 @@
 					},
 					{
 						signal: controller.signal,
+						workerCount: requestedWorkers,
 						onProgress: (value) => {
 							latestProgress = value;
 							const fraction = value.completed / value.total;
@@ -1945,10 +1986,11 @@
 	}
 
 	function animateToPan(x: number, y: number, viewport: HTMLElement) {
+		const targetZoom = wheelZoomTarget;
 		stopWheelZoom();
 		wheelAnimationTimeConstant = 85;
-		wheelZoomTarget = zoom;
-		wheelPanTarget = constrainPan(x, y, viewport, zoom);
+		wheelZoomTarget = targetZoom;
+		wheelPanTarget = constrainPan(x, y, viewport, targetZoom);
 		wheelAnimationFrame = requestAnimationFrame(animateWheelZoom);
 	}
 
@@ -2247,7 +2289,10 @@
 	function handlePreviewKeydown(event: KeyboardEvent) {
 		if (event.altKey || event.ctrlKey || event.metaKey) return;
 		const step = event.shiftKey ? 50 : 24;
-		if (zoom > 100 && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
+		if (
+			wheelZoomTarget > 100 &&
+			['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)
+		) {
 			event.preventDefault();
 			animateToPan(
 				pan.x + (event.key === 'ArrowLeft' ? step : event.key === 'ArrowRight' ? -step : 0),
@@ -2818,9 +2863,9 @@
 			<div class="flex min-h-0 flex-1 flex-col">
 				<div
 					data-settings-scroll
-					class="min-h-0 flex-1 overflow-y-auto px-6 pt-6 pb-6 [overflow-anchor:none] not-md:px-4 not-md:pt-0 not-md:pb-3"
+					class="min-h-0 flex-1 [scrollbar-gutter:stable] overflow-y-auto px-6 pb-6 [overflow-anchor:none] not-md:px-4 not-md:pb-3"
 				>
-					<div class="flex min-w-0 items-center justify-between gap-1">
+					<div class="flex min-w-0 items-center justify-between gap-1 md:pt-6">
 						<h1 class="m-0 flex min-w-0 flex-1 items-center text-lg font-bold">
 							{#if !presetsReady}
 								<div class="grid h-10 w-28 items-center" role="status">
@@ -3341,6 +3386,19 @@
 										</InputGroup.Addon>
 									</InputGroup.Root>
 								</Field.Field>
+								<WorkerSettings
+									value={workerCount}
+									limits={workerLimits}
+									disabled={isGenerating}
+									onChange={(value) => {
+										workerCount = value;
+										try {
+											localStorage.setItem('bulkdoku-worker-count', String(value));
+										} catch {
+											// The setting still works when storage is unavailable.
+										}
+									}}
+								/>
 							{/snippet}
 						</PageLayoutSettings>
 					{:else}
@@ -3516,7 +3574,7 @@
 				{#if !settingsReady}
 					<div
 						class="absolute inset-0 grid place-items-center"
-						transition:fade={{ duration: prefersReducedMotion.current ? 0 : 200 }}
+						transition:fade={{ duration: startupFadeDuration }}
 					>
 						<LoadingScreen />
 					</div>
@@ -3528,7 +3586,7 @@
 							{ 'cursor-grabbing!': isPanning }
 						]}
 						style:cursor={isPanning ? 'grabbing' : wheelZoomTarget > 100 ? 'grab' : 'zoom-in'}
-						transition:fade={{ duration: prefersReducedMotion.current ? 0 : 200 }}
+						transition:fade={{ duration: startupFadeDuration }}
 						data-preview-viewport
 						tabindex="0"
 						role="application"
@@ -3709,7 +3767,7 @@
 												class="md:max-lg:w-7"
 												aria-label={t(m.zoom_out)}
 												onclick={() => zoomByWheelStep(-1)}
-												disabled={zoom <= 100}
+												disabled={wheelZoomTarget <= 100}
 											>
 												<Minus size={16} />
 											</Button>
@@ -3729,7 +3787,7 @@
 													? t(m.fit_width_to_preview)
 													: t(m.fit_page_to_preview)}
 												onclick={() => animateToZoom(100)}
-												disabled={zoom <= 100}
+												disabled={wheelZoomTarget <= 100}
 											>
 												<ZoomOut size={16} />
 											</Button>
@@ -3749,7 +3807,7 @@
 												class="md:max-lg:w-7"
 												aria-label={t(m.zoom_in)}
 												onclick={() => zoomByWheelStep(1)}
-												disabled={zoom >= 1000}
+												disabled={wheelZoomTarget >= 1000}
 											>
 												<Plus size={16} />
 											</Button>
@@ -4025,22 +4083,21 @@
 				{/snippet}
 
 				{#snippet privacyContent()}
-					{#if telemetryAvailable}
-						<div class="flex items-center justify-between gap-4 rounded-lg bg-muted p-3">
-							<div>
-								<p id="about-error-reports" class="font-medium">{t(m.error_reports)}</p>
-								<p id="about-error-reports-description" class="text-xs text-muted-foreground">
-									{t(m.error_reports_description)}
-								</p>
-							</div>
-							<Switch
-								checked={privacyChoices.errors}
-								onCheckedChange={(errors) => savePrivacy({ errors })}
-								aria-labelledby="about-error-reports"
-								aria-describedby="about-error-reports-description"
-							/>
+					<div class="flex items-center justify-between gap-4 rounded-lg bg-muted p-3">
+						<div>
+							<p id="about-error-reports" class="font-medium">{t(m.error_reports)}</p>
+							<p id="about-error-reports-description" class="text-xs text-muted-foreground">
+								{t(telemetryAvailable ? m.error_reports_description : m.error_reports_unavailable)}
+							</p>
 						</div>
-					{/if}
+						<Switch
+							checked={telemetryAvailable && privacyChoices.errors}
+							disabled={!telemetryAvailable}
+							onCheckedChange={(errors) => savePrivacy({ errors })}
+							aria-labelledby="about-error-reports"
+							aria-describedby="about-error-reports-description"
+						/>
+					</div>
 					<div class="flex items-center justify-between gap-2">
 						<a
 							href={privacyPolicyPath()}
@@ -4212,7 +4269,12 @@
 		<GenerationLog bind:minimized={generationLogMinimized} entries={generationLogEntries} />
 	{/if}
 	{#if privacyOpen}
-		<PrivacyCard choices={privacyChoices} onchange={savePrivacy} onclose={dismissPrivacy} />
+		<PrivacyCard
+			choices={privacyChoices}
+			fadeDuration={startupFadeDuration}
+			onchange={savePrivacy}
+			onclose={dismissPrivacy}
+		/>
 	{/if}
 </div>
 

@@ -7,9 +7,15 @@ import { build } from 'vite';
 import type { Difficulty } from '../src/lib/sudoku';
 import { launchBrowser, serveStatic } from './browser-sudoku';
 
-function measureBulk(page: Page, count: number, workerCount: number, difficulty: Difficulty) {
+function measureBulk(
+	page: Page,
+	count: number,
+	workerCount: number,
+	difficulty: Difficulty,
+	symmetry: 'none' | 'rotational' = 'none'
+) {
 	return page.evaluate(
-		async ({ count, workerCount, difficulty }) => {
+		async ({ count, workerCount, difficulty, symmetry }) => {
 			const { sudoku } = globalThis as typeof globalThis & {
 				sudoku: typeof import('../src/lib/sudoku');
 			};
@@ -17,7 +23,7 @@ function measureBulk(page: Page, count: number, workerCount: number, difficulty:
 				...sudoku.DIFFICULTIES[difficulty],
 				count,
 				seed: 321,
-				symmetry: 'none',
+				symmetry,
 				requireSinglesSolvable: difficulty === 'Beginner',
 				difficulty,
 				maxAttemptsPerPuzzle: 6000
@@ -37,8 +43,45 @@ function measureBulk(page: Page, count: number, workerCount: number, difficulty:
 			const digest = await crypto.subtle.digest('SHA-256', bytes);
 			return { elapsed, firstMs, hash: Array.from(new Uint8Array(digest)).join(',') };
 		},
-		{ count, workerCount, difficulty }
+		{ count, workerCount, difficulty, symmetry }
 	);
+}
+
+async function benchmarkConfigurations(page: Page, maxWorkers: number) {
+	const trials = 100;
+	const puzzles = 35;
+	const metrics = [];
+	for (const difficulty of ['Beginner', 'Medium'] as const) {
+		for (const symmetry of ['none', 'rotational'] as const) {
+			const workerCounts = [
+				...new Set([1, 2, 4, maxWorkers].filter((count) => count <= maxWorkers))
+			];
+			const elapsedByWorkers = new Map(workerCounts.map((workers) => [workers, 0]));
+			for (let trial = 0; trial < trials; trial++) {
+				let expected: string | undefined;
+				// Rotate the starting pool so each worker count runs in every position.
+				const start = trial % workerCounts.length;
+				const order = [...workerCounts.slice(start), ...workerCounts.slice(0, start)];
+				for (const workers of order) {
+					const result = await measureBulk(page, puzzles, workers, difficulty, symmetry);
+					expected ??= result.hash;
+					assert.equal(result.hash, expected, 'Seeded runs must match across pool sizes');
+					elapsedByWorkers.set(workers, elapsedByWorkers.get(workers)! + result.elapsed);
+				}
+			}
+			for (const [workers, elapsed] of elapsedByWorkers) {
+				metrics.push({
+					difficulty,
+					symmetry,
+					puzzles,
+					workers,
+					trials,
+					meanMilliseconds: +(elapsed / trials).toFixed(2)
+				});
+			}
+		}
+	}
+	console.table(metrics);
 }
 
 const directory = await mkdtemp(join(tmpdir(), 'bulkdoku-benchmark-'));
@@ -135,7 +178,7 @@ try {
 			...([35, 350, 3500] as const).map((count) => ({
 				difficulty: 'Medium' as const,
 				count,
-				workerCounts: [1, workers]
+				workerCounts: [...new Set([1, 2, 4, workers].filter((count) => count <= workers))]
 			})),
 			{ difficulty: 'Hard', count: 35, workerCounts: [1] },
 			{ difficulty: 'Hard', count: 350, workerCounts: [workers] },
@@ -159,6 +202,7 @@ try {
 			}
 		}
 		console.table(metrics);
+		if (process.argv.includes('--configurations')) await benchmarkConfigurations(page, workers);
 	} finally {
 		await browser.close();
 		await server.stop(true);

@@ -91,6 +91,7 @@ export interface PageSettings {
 	dateAppearance: PageDetailAppearance;
 	titleAppearance: PageDetailAppearance;
 	puzzleNumberStyle?: NumberAppearance;
+	pageNumberFormat?: 'number' | 'fraction';
 	pageNumberStyle?: NumberAppearance;
 	output: 'pages' | 'booklet';
 	cover: boolean;
@@ -124,7 +125,7 @@ export interface PuzzlePage {
 }
 
 export interface PuzzleBook {
-	layoutVersion?: 2 | 3;
+	layoutVersion?: 2 | 3 | 4;
 	difficultyLabel?: string;
 	settings: GeneratorSettings;
 	pages: PuzzlePage[];

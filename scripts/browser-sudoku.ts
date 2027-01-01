@@ -256,7 +256,7 @@ async function checkLocalizedPdf(browser: Browser, url: string) {
 async function openApp(page: Page, url: string) {
 	await page.goto(url);
 	if (process.env.VITE_SENTRY_DSN)
-		await page.getByRole('button', { name: 'Okay', exact: true }).click();
+		await page.getByRole('button', { name: 'Save preferences', exact: true }).click();
 }
 
 async function checkPrivacy(browser: Browser, url: string) {
@@ -269,6 +269,10 @@ async function checkPrivacy(browser: Browser, url: string) {
 		});
 		const first = await context.newPage();
 		const second = await context.newPage();
+		// The opt-out must remain available even if book restoration never resolves.
+		await second.addInitScript(() => {
+			Object.defineProperty(indexedDB, 'open', { value: () => ({}) });
+		});
 		for (const page of [first, second]) {
 			await page.goto(url);
 			await page.locator('#privacy-title').waitFor();
@@ -281,7 +285,7 @@ async function checkPrivacy(browser: Browser, url: string) {
 		await second.locator('#privacy-title').waitFor({ state: 'detached' });
 		await trigger(first);
 		await trigger(second);
-		await first.getByText('Okay', { exact: true }).click();
+		await first.getByRole('button', { name: 'Save preferences', exact: true }).click();
 		await first.reload();
 		await first.getByRole('button', { name: 'Generate', exact: true, disabled: false }).waitFor();
 		await trigger(first);
@@ -295,8 +299,15 @@ async function checkPrivacy(browser: Browser, url: string) {
 		const sent = first.waitForRequest('https://telemetry.invalid/**');
 		await trigger(first);
 		const report = await sent;
-		assert.match(report.postData() ?? '', /window_error/);
-		assert.doesNotMatch(report.postData() ?? '', /private text/);
+		const envelope = report.postData() ?? '';
+		const event = JSON.parse(envelope.split('\n')[2]) as {
+			environment: string;
+			tags: { branch?: string; step: string };
+		};
+		assert.equal(event.tags.step, 'window_error');
+		assert.equal(event.environment, process.env.VITE_SENTRY_ENVIRONMENT?.trim() || 'production');
+		assert.equal(event.tags.branch, process.env.CF_PAGES_BRANCH || undefined);
+		assert.doesNotMatch(envelope, /private text/);
 		assert.equal(report.headers().referer, undefined);
 	} finally {
 		await context.close();
@@ -652,7 +663,33 @@ if (import.meta.main) {
 				);
 			}
 		}
-		await toolbar.getByRole('button', { name: 'Next sheet side' }).click();
+		const zoomControls = await toolbar.evaluate(async (island) => {
+			const plus = island.querySelector<HTMLButtonElement>('[aria-label="Zoom in"]')!;
+			const minus = island.querySelector<HTMLButtonElement>('[aria-label="Zoom out"]')!;
+			const fit = island.querySelector<HTMLButtonElement>('[aria-label="Fit page to preview"]')!;
+			const requestFrame = window.requestAnimationFrame.bind(window);
+			const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+			// Keep the viewport at its initial scale while the toolbar updates.
+			window.requestAnimationFrame = () => 0;
+			try {
+				for (let step = 0; step < 20; step++) plus.click();
+				await flush();
+				const atMaximum = plus.disabled && !minus.disabled && !fit.disabled;
+				fit.click();
+				await flush();
+				return { atMaximum, atFit: !plus.disabled && minus.disabled && fit.disabled };
+			} finally {
+				window.requestAnimationFrame = requestFrame;
+			}
+		});
+		assert.deepEqual(zoomControls, { atMaximum: true, atFit: true });
+		const viewport = page.locator('[data-preview-viewport]');
+		await viewport.locator('.paper-wrap > button').dblclick();
+		await viewport.getByRole('button', { name: 'Fit page to preview', exact: true }).waitFor();
+		await viewport.evaluate((element) => {
+			element.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+			element.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+		});
 		await toolbar.getByRole('button', { name: 'Download options' }).click();
 		await page.getByRole('menuitemradio', { name: 'Current sheet side (2)', exact: true }).click();
 		await page.getByRole('menuitemradio', { name: 'SVG', exact: true }).click();

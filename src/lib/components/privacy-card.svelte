@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fade } from 'svelte/transition';
 	import * as m from '#lib/i18n/generated/messages.js';
 	import { getLanguage } from '#lib/i18n/locale.svelte.js';
 	import { privacyPolicyPath } from '#lib/i18n/routing.js';
@@ -17,16 +18,19 @@
 
 	let {
 		choices,
+		fadeDuration,
 		onchange,
 		onclose
 	}: {
 		choices: PrivacyChoices;
+		fadeDuration: number;
 		onchange: (value: PrivacyChoices) => void;
 		onclose: () => void;
 	} = $props();
 </script>
 
 <section
+	in:fade={{ duration: fadeDuration }}
 	aria-labelledby="privacy-title"
 	class="fixed right-4 bottom-24 left-4 z-50 max-h-[calc(100dvh-7rem)] overflow-auto rounded-4xl bg-popover p-6 text-sm text-popover-foreground shadow-md ring-1 ring-foreground/10 sm:left-auto sm:w-md"
 >

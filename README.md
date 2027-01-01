@@ -16,9 +16,9 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./readme-device-mockup-dark.png" />
-    <source media="(prefers-color-scheme: light)" srcset="./readme-device-mockup-light.png" />
-    <img src="./readme-device-mockup-light.png" alt="bulkdoku desktop app beside an iPhone 18 Pro with a 9:41 status bar, shown in the matching color scheme" width="900" />
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme-device-mockup-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/readme-device-mockup-light.png" />
+    <img src="./docs/assets/readme-device-mockup-light.png" alt="bulkdoku desktop app beside an iPhone 18 Pro with a 9:41 status bar, shown in the matching color scheme" width="900" />
   </picture>
 </p>
 
@@ -42,37 +42,32 @@ The app works offline after the first successful cache installation. It supports
 
 Each job starts from a 32-bit seed. Mulberry32 supplies the reproducible pseudo-random choices. The generator shuffles the order in which empty cells are considered, then recursively fills one cell at a time. At each step it chooses an empty cell with the fewest legal digits, tries candidates in seeded random order, and backtracks when a choice leads to a contradiction. Row, column and box bitmasks make candidate checks quick.
 
-### Remove clues and prove uniqueness
+### Build a uniquely solvable puzzle
 
-Clue removal begins from the solved grid and a shuffled list of cells. With rotational symmetry enabled, the list represents opposite-cell pairs. A removal is retained only if the result has exactly one solution. The solution counter propagates forced singles, then branches on a cell with the fewest candidates. It stops at two solutions because a second solution is enough to reject the removal.
+For the Beginner, Easy and Medium presets, the generator starts with a partial grid and adds clues until the requested techniques can solve it. It tests removals and restores any clue whose removal stalls the rater. If the result is too easy, it can restore a few clues and try a different removal order. A complete logical solve proves uniqueness because each deduction follows from the clues.
 
-For ordinary non-singles puzzles without rotational symmetry, the generator first tries removing batches of up to eight clues. If the batch result is unique, each intermediate board is unique too: restoring any subset of the removed clues only adds constraints. If a batch fails, its clues are restored and considered individually. This reduces repeated solution-count searches while preserving the uniqueness guarantee.
+Hard and Expert start with the solved grid and use a solution counter during removal. The counter propagates forced singles and branches on a cell with the fewest candidates. It stops at two solutions. For eligible puzzles without symmetry, the generator tests batches of up to eight removals. If a batch fails, it restores the clues and tests them individually. Both paths handle rotational symmetry by adding or removing opposite cells together.
+
+<details>
+<summary>View the puzzle generation flowchart</summary>
 
 ```mermaid
 flowchart TD
-    A[Seed a puzzle job] --> B[Shuffle empty-cell search order]
-    B --> C[Choose empty cell with fewest legal digits]
-    C --> D{Candidates available?}
-    D -->|Yes| E[Try next seeded-random candidate]
-    E --> F[Recurse with row, column and box masks]
-    F -->|Dead end| D
-    F -->|Grid filled| G[Save solved grid]
-    G --> H[Shuffle cells or rotational pairs]
-    H --> I{Batch removal enabled?}
-    I -->|Yes| J[Remove up to eight clues]
-    J --> K{Exactly one solution?}
-    K -->|Yes| L[Keep batch]
-    K -->|No| M[Restore batch, try cells individually]
-    I -->|No| M
-    M --> N{Removal stays unique?}
-    N -->|No| H
-    N -->|Yes| O[Keep removal]
-    L --> P[Rate logical difficulty]
-    O --> P
-    P -->|Requested tier reached| Q[Return puzzle and solution]
-    P -->|Not reached, clues remain| H
-    P -->|Removal limit reached| R[Try another seeded grid]
+    A[Build a solved grid from a seed] --> B{Difficulty preset}
+    B -->|Beginner, Easy or Medium| C[Start with a partial grid]
+    C --> D[Add clues until logic solves the grid]
+    D --> E[Try clue removals and keep logically solvable results]
+    B -->|Hard or Expert| F[Try removing clues from the solved grid]
+    F --> G[Keep removals that leave exactly one solution]
+    E --> H{Rating and clue range match?}
+    G --> H
+    H -->|Yes| I[Return puzzle and solution]
+    H -->|No| J[Try another clue layout or solved grid]
 ```
+
+</details>
+
+Generation is reproducible within a generator version. Seeds from the earlier generator can produce different Beginner, Easy and Medium puzzles after this update.
 
 ### Rate logical difficulty
 
@@ -86,7 +81,7 @@ The rater starts with naked singles and repeatedly applies the next available te
 | Hard       | Triples and X-Wing          | 24–32 |
 | Expert     | XY-Wing and Swordfish       | 22–30 |
 
-Beginner puzzles must solve using naked singles. Easy adds hidden singles, Medium adds locked candidates and pairs, Hard adds triples and X-Wing, and Expert adds XY-Wing and Swordfish. The displayed clue ranges are generator targets. A rated puzzle may finish within the configured minimum and maximum rather than exactly at its randomly selected target.
+The clue ranges are inclusive. Beginner starts at a seeded target within its range and may add clues to make the puzzle solvable.
 
 The generator uses established search and Sudoku-solving techniques. Its implementation is project code. Mulberry32 is the named component with a published author, [Tommy Ettinger](https://gist.github.com/tommyettinger/46a874533244883189143505d203312c).
 
@@ -111,13 +106,47 @@ bunx playwright-core install chromium
 bun run test:browser
 ```
 
-The browser suite builds the static site and checks offline use, mobile layouts, generation, saved books and exports. Run `bun run benchmark:sudoku` to compare seeded generation across worker counts.
+The browser suite builds the static site and checks offline use, mobile layouts, generation, saved books and exports.
+
+## Sudoku benchmarks
+
+These results cover 100 runs on revision `d69aa4b`. Generating 3,500 Medium puzzles took **2.617 s with one worker** and **0.543 s with eight workers** on average. Eight workers completed the batch **4.8× faster**.
+
+Each line represents a batch size. The 2- and 4-worker measurements came from a separate run series using the same workloads.
+
+```mermaid
+xychart-beta
+    title "Medium puzzle generation throughput"
+    x-axis "Workers" ["1", "2", "4", "8"]
+    y-axis "Mean puzzles per second" 0 --> 7000
+    line "35 puzzles" [931, 879, 1009, 1518]
+    line "350 puzzles" [1239, 1303, 2132, 5063]
+    line "3,500 puzzles" [1338, 1471, 2497, 6445]
+```
+
+```mermaid
+xychart-beta
+    title "Time to first Medium generation progress"
+    x-axis "Workers" ["1", "2", "4", "8"]
+    y-axis "Mean milliseconds" 0 --> 20
+    line "35 puzzles" [8.2, 12.7, 16.9, 11.9]
+    line "350 puzzles" [7.6, 13.8, 14.9, 11.0]
+    line "3,500 puzzles" [8.4, 11.6, 16.3, 11.4]
+```
+
+See [benchmark details](./docs/benchmarks.md) for the full averages, settings, and reproduction commands.
 
 ## Build and deploy
 
-Run `bun run build` and serve the **build/** directory. Use `bun run preview` for a local production preview.
+Run `PUBLIC_SITE_URL=https://your-domain.example bun run build` and serve the **build/** directory. Use `bun run preview` for a local production preview.
 
-For Cloudflare Pages, use `main` as the production branch, `bun run build` as the build command and `build` as the output directory. The site is fully static. If you change domains, update the site URL in `src/lib/config/site.ts` and the sitemap link in `static/robots.txt`.
+For Cloudflare Pages, use `main` as the production branch, `bun run build` as the build command and `build` as the output directory. The site is fully static. Set `PUBLIC_SITE_URL` in the build environment to your canonical origin (`https://bulkdoku.pages.dev` for the official deployment). Forks should set their own origin. With no override, local development uses the address and port of the current request.
+
+## Contribute
+
+Report reproducible bugs in [GitHub Issues](https://github.com/1rens1/bulkdoku/issues). Share suggestions, ideas, and feature requests in [GitHub Discussions](https://github.com/1rens1/bulkdoku/discussions).
+
+Pull requests are welcome for fixes, translations, documentation, and features. Discuss substantial features before opening a PR. See [CONTRIBUTING.md](./CONTRIBUTING.md) for setup, checks, and pull request guidance.
 
 ## License
 

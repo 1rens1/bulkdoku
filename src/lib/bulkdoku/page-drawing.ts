@@ -1,3 +1,4 @@
+import { alignedTextStart, pageTextWidth } from './page-details';
 import { defaultDigitFont, type CoverArtwork, type DigitFont, type PathCommand } from './glyphs';
 import { DEFAULT_NUMBER_APPEARANCE, MM_PER_POINT, resolveColor } from './page-settings';
 import {
@@ -249,17 +250,36 @@ export function drawPage(drawing: Drawing, painter: PagePainter): void {
 			const x = contentLeft + row.x;
 			const color = row.color ?? colors.digits;
 			if (row.kind === 'folio') {
-				const value = folio + '/' + count;
-				numbers(
-					painter,
-					value,
-					numberAnchor(x, row.width, row.align),
-					row.y,
-					Math.min(row.size, innerWidth / (value.length * 0.68)),
-					color,
-					detailDigitFont,
-					row.align
-				);
+				const value = style.pageNumberFormat === 'number' ? String(folio) : folio + '/' + count;
+				if (row.legacyFolio) {
+					numbers(
+						painter,
+						value,
+						numberAnchor(x, row.width, row.align),
+						row.y,
+						Math.min(row.size, innerWidth / (value.length * 0.68)),
+						color,
+						detailDigitFont,
+						row.align
+					);
+					continue;
+				}
+				const runs = Array.from(value, (character) => plan.detailArtwork?.runs[character]);
+				const outlined = runs.every((run) => run !== undefined);
+				const advance = outlined
+					? runs.reduce((sum, run) => sum + run.width, 0)
+					: pageTextWidth(value, 1);
+				const size = Math.min(row.size, row.width / advance);
+				const width = advance * size;
+				let left = x + alignedTextStart(row.align, row.width, width);
+				if (outlined) {
+					for (const run of runs) {
+						painter.path(run.path, { color }, { x: left, y: row.y, scale: size });
+						left += run.width * size;
+					}
+				} else {
+					painter.text(value, left, row.y, size, color, width);
+				}
 			} else {
 				const value = row.kind === 'date' ? (plan.detailArtwork?.date ?? dateValue) : row.value;
 				const run = plan.detailArtwork?.runs[value];
