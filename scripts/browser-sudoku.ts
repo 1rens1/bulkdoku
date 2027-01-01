@@ -667,7 +667,7 @@ if (import.meta.main) {
 			const plus = island.querySelector<HTMLButtonElement>('[aria-label="Zoom in"]')!;
 			const minus = island.querySelector<HTMLButtonElement>('[aria-label="Zoom out"]')!;
 			const fit = island.querySelector<HTMLButtonElement>('[aria-label="Fit page to preview"]')!;
-			const requestFrame = window.requestAnimationFrame;
+			const requestFrame = window.requestAnimationFrame.bind(window);
 			const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 			// Keep the viewport at its initial scale while the toolbar updates.
 			window.requestAnimationFrame = () => 0;
