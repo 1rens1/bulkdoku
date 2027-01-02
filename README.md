@@ -16,12 +16,7 @@
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--only-blue" alt="AGPL-3.0-only license" /></a>
 </p>
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme-device-mockup-dark.png" />
-    <img src="./docs/assets/readme-device-mockup-light.png" alt="The bulkdoku editor and Sudoku preview on desktop and mobile" width="900" />
-  </picture>
-</p>
+https://github.com/user-attachments/assets/9c57eba8-4482-4ab4-adf9-880343b1d1e6
 
 Customize puzzle difficulty, page layout and print order for folded booklets. Save reusable layout profiles, print directly, or export as PDF, PNG or SVG. The app works offline once it has cached its files.
 
@@ -98,6 +93,15 @@ To self-host, run `PUBLIC_SITE_URL=https://your-domain.example bun run build` an
 Report reproducible bugs in [GitHub Issues](https://github.com/1rens1/bulkdoku/issues). Share suggestions, ideas, and feature requests in [GitHub Discussions](https://github.com/1rens1/bulkdoku/discussions).
 
 Pull requests are welcome for fixes, translations, documentation, and features. Discuss substantial features before opening a PR. See [CONTRIBUTING.md](./CONTRIBUTING.md) for setup, checks, and pull request guidance.
+
+## Desktop and mobile
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme-device-mockup-dark.png" />
+    <img src="./docs/assets/readme-device-mockup-light.png" alt="The bulkdoku editor and Sudoku preview on desktop and mobile" width="900" />
+  </picture>
+</p>
 
 ## License
 
