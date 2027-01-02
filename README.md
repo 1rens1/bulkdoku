@@ -16,7 +16,7 @@
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--only-blue" alt="AGPL-3.0-only license" /></a>
 </p>
 
-https://github.com/user-attachments/assets/9c57eba8-4482-4ab4-adf9-880343b1d1e6
+https://github.com/user-attachments/assets/8b14bbfd-cacd-4eff-ad8d-9554e6c06c5a
 
 Customize puzzle difficulty, page layout and print order for folded booklets. Save reusable layout profiles, print directly, or export as PDF, PNG or SVG. The app works offline once it has cached its files.
 
