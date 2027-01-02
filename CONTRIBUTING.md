@@ -14,6 +14,6 @@ Share suggestions, ideas, and feature requests in [GitHub Discussions](https://g
 
 Fixes, translations, documentation, and features are welcome. For a substantial feature, start a discussion so contributors can agree on the scope before you begin.
 
-1. Create a branch in this repository if you have write access. Otherwise, fork the repository and create a branch in your fork. See the README for [local setup](./README.md#run-locally) and [checks](./README.md#check-a-release).
+1. Create a branch in this repository if you have write access. Otherwise, fork the repository and create a branch in your fork. See the README for [local setup](./README.md#run-locally) and [checks](./AGENTS.md#verification).
 2. Open a pull request against the default branch. Explain what changed and why, link any related issue or discussion, and describe how you verified the change.
 3. For visible changes, include screenshots if they help reviewers. Follow up on review comments in the pull request.

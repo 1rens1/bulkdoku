@@ -5,7 +5,9 @@
   </picture>
 </p>
 
-<p align="center">A fast, customizable Sudoku worksheet and booklet maker that runs in your browser.</p>
+<p align="center">Make printable Sudoku worksheets and booklets in your browser.</p>
+
+<p align="center"><a href="https://bulkdoku.pages.dev">Open bulkdoku</a></p>
 
 <p align="center">
   <a href="https://bulkdoku.pages.dev"><img src="https://img.shields.io/website?url=https%3A%2F%2Fbulkdoku.pages.dev&label=live%20site" alt="Live site status" /></a>
@@ -17,36 +19,21 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme-device-mockup-dark.png" />
-    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/readme-device-mockup-light.png" />
-    <img src="./docs/assets/readme-device-mockup-light.png" alt="bulkdoku desktop app beside an iPhone 18 Pro with a 9:41 status bar, shown in the matching color scheme" width="900" />
+    <img src="./docs/assets/readme-device-mockup-light.png" alt="The bulkdoku editor and Sudoku preview on desktop and mobile" width="900" />
   </picture>
 </p>
 
-## Make a book
+Customize puzzle difficulty, page layout and print order for folded booklets. Save reusable layout profiles, print directly, or export as PDF, PNG or SVG. The app works offline once it has cached its files.
 
-1. Pick the page count, difficulty, paper size and orientation. Start with automatic spacing or set the grid yourself.
-2. Adjust margins, fonts, colors and page details. For a folded booklet, check both reading order and print order in the preview.
-3. Select **Generate**. Print directly, save a PDF or export PNG and SVG images. Multiple images download as a ZIP.
+## Stack
 
-Save a profile to reuse your layout or export it as JSON to move it to another browser. The latest generated book stays in IndexedDB when available. Download a copy before clearing site data or changing devices.
+**SvelteKit, Svelte 5 and TypeScript** power the editor. Tailwind CSS styles the controls, Paraglide handles translations, and the preview, print view and exports share one layout engine. The Sudoku engine is written in **Zig**, compiled to **WebAssembly**, and runs in parallel across Web Workers.
 
-The app works offline after the first successful cache installation. It supports English, Indonesian, Spanish, Brazilian Portuguese, French, German and Japanese.
+## How puzzle generation works
 
-## How it works
-
-**SvelteKit, Svelte 5 and TypeScript** power the editor. Tailwind CSS styles the controls, Paraglide handles translations and a shared page layout drives the preview, print view and exports.
-
-**Zig compiled to WebAssembly** builds and rates puzzles. TypeScript schedules independent seeded jobs in Web Workers, validates worker results, keeps output order stable and rejects exact duplicate grids within a book.
-
-### Build a solved grid
-
-Each job starts from a 32-bit seed. Mulberry32 supplies the reproducible pseudo-random choices. The generator shuffles the order in which empty cells are considered, then recursively fills one cell at a time. At each step it chooses an empty cell with the fewest legal digits, tries candidates in seeded random order, and backtracks when a choice leads to a contradiction. Row, column and box bitmasks make candidate checks quick.
-
-### Build a uniquely solvable puzzle
-
-For the Beginner, Easy and Medium presets, the generator starts with a partial grid and adds clues until the requested techniques can solve it. It tests removals and restores any clue whose removal stalls the rater. If the result is too easy, it can restore a few clues and try a different removal order. A complete logical solve proves uniqueness because each deduction follows from the clues.
-
-Hard and Expert start with the solved grid and use a solution counter during removal. The counter propagates forced singles and branches on a cell with the fewest candidates. It stops at two solutions. For eligible puzzles without symmetry, the generator tests batches of up to eight removals. If a batch fails, it restores the clues and tests them individually. Both paths handle rotational symmetry by adding or removing opposite cells together.
+- **Build a solved grid.** Seeded backtracking fills the cell with the fewest legal digits first. Row, column and box bitmasks track candidates, while Mulberry32 makes random choices reproducible within a generator version.
+- **Choose clues and verify uniqueness.** Beginner through Medium use logical deductions to guide clue selection. Hard and Expert propagate forced singles and count solutions during clue removal, stopping as soon as a second solution is found. Rotational symmetry pairs opposite cells when adding or removing clues.
+- **Rate difficulty.** The rater tracks the hardest technique needed to solve a puzzle, from naked singles through X-Wing and Swordfish. The worker pool preserves puzzle order and rejects duplicate grids within a book.
 
 <details>
 <summary>View the puzzle generation flowchart</summary>
@@ -67,61 +54,20 @@ flowchart TD
 
 </details>
 
-Generation is reproducible within a generator version. Seeds from the earlier generator can produce different Beginner, Easy and Medium puzzles after this update.
-
-### Rate logical difficulty
-
-The rater starts with naked singles and repeatedly applies the next available technique up to the requested tier. It records the hardest technique needed to finish the board. The tiers in this implementation are:
-
-| Difficulty | Techniques introduced       | Clues |
-| ---------- | --------------------------- | ----: |
-| Beginner   | Naked singles               | 40–50 |
-| Easy       | Hidden singles              | 34–42 |
-| Medium     | Locked candidates and pairs | 28–36 |
-| Hard       | Triples and X-Wing          | 24–32 |
-| Expert     | XY-Wing and Swordfish       | 22–30 |
-
-The clue ranges are inclusive. Beginner starts at a seeded target within its range and may add clues to make the puzzle solvable.
-
-The generator uses established search and Sudoku-solving techniques. Its implementation is project code. Mulberry32 is the named component with a published author, [Tommy Ettinger](https://gist.github.com/tommyettinger/46a874533244883189143505d203312c).
-
-## Run locally
-
-Install Bun and Node.js. Development was tested with Bun 1.4.5 and Node.js 26.
-
-```sh
-bun install
-bun run dev
-```
-
-The WebAssembly binary is checked in. Only engine changes need Zig 0.17.1 and `bun run build:sudoku-wasm`.
-
-## Check a release
-
-```sh
-bun run check
-bun run lint
-bun run test
-bunx playwright-core install chromium
-bun run test:browser
-```
-
-The browser suite builds the static site and checks offline use, mobile layouts, generation, saved books and exports.
-
 ## Sudoku benchmarks
 
-These results cover 100 runs on revision `d69aa4b`. Generating 3,500 Medium puzzles took **2.617 s with one worker** and **0.543 s with eight workers** on average. Eight workers completed the batch **4.8× faster**.
+In 100 runs on revision `efbe6be`, generating 3,500 Medium puzzles took **1.445 s with one worker** and **0.358 s with eight workers** on average. Eight workers completed the batch **4.0× faster**.
 
-Each line represents a batch size. The 2- and 4-worker measurements came from a separate run series using the same workloads.
+Each line represents a batch size.
 
 ```mermaid
 xychart-beta
     title "Medium puzzle generation throughput"
     x-axis "Workers" ["1", "2", "4", "8"]
-    y-axis "Mean puzzles per second" 0 --> 7000
-    line "35 puzzles" [931, 879, 1009, 1518]
-    line "350 puzzles" [1239, 1303, 2132, 5063]
-    line "3,500 puzzles" [1338, 1471, 2497, 6445]
+    y-axis "Mean puzzles per second" 0 --> 10000
+    line "35 puzzles" [1272, 1856, 2164, 1501]
+    line "350 puzzles" [2169, 3668, 5429, 6659]
+    line "3,500 puzzles" [2423, 4261, 6845, 9768]
 ```
 
 ```mermaid
@@ -129,18 +75,23 @@ xychart-beta
     title "Time to first Medium generation progress"
     x-axis "Workers" ["1", "2", "4", "8"]
     y-axis "Mean milliseconds" 0 --> 20
-    line "35 puzzles" [8.2, 12.7, 16.9, 11.9]
-    line "350 puzzles" [7.6, 13.8, 14.9, 11.0]
-    line "3,500 puzzles" [8.4, 11.6, 16.3, 11.4]
+    line "35 puzzles" [10.7, 10.2, 11.3, 14.0]
+    line "350 puzzles" [9.9, 10.0, 11.8, 14.4]
+    line "3,500 puzzles" [10.8, 10.1, 12.2, 15.5]
 ```
 
-See [benchmark details](./docs/benchmarks.md) for the full averages, settings, and reproduction commands.
+See the [benchmark report](./docs/benchmarks.md) for the full averages, settings, preview timings and reproduction commands.
 
-## Build and deploy
+## Run locally
 
-Run `PUBLIC_SITE_URL=https://your-domain.example bun run build` and serve the **build/** directory. Use `bun run preview` for a local production preview.
+Install Bun and Node.js, then start the development server.
 
-For Cloudflare Pages, use `main` as the production branch, `bun run build` as the build command and `build` as the output directory. The site is fully static. Set `PUBLIC_SITE_URL` in the build environment to your canonical origin (`https://bulkdoku.pages.dev` for the official deployment). Forks should set their own origin. With no override, local development uses the address and port of the current request.
+```sh
+bun install
+bun run dev
+```
+
+To self-host, run `PUBLIC_SITE_URL=https://your-domain.example bun run build` and serve the static `build/` directory.
 
 ## Contribute
 
