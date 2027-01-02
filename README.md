@@ -94,7 +94,11 @@ Report reproducible bugs in [GitHub Issues](https://github.com/1rens1/bulkdoku/i
 
 Pull requests are welcome for fixes, translations, documentation, and features. Discuss substantial features before opening a PR. See [CONTRIBUTING.md](./CONTRIBUTING.md) for setup, checks, and pull request guidance.
 
-## Desktop and mobile
+## License
+
+[GNU AGPL-3.0-only](./LICENSE). Third-party notices are available in the app under **About**.
+
+---
 
 <p align="center">
   <picture>
@@ -102,7 +106,3 @@ Pull requests are welcome for fixes, translations, documentation, and features. 
     <img src="./docs/assets/readme-device-mockup-light.png" alt="The bulkdoku editor and Sudoku preview on desktop and mobile" width="900" />
   </picture>
 </p>
-
-## License
-
-[GNU AGPL-3.0-only](./LICENSE). Third-party notices are available in the app under **About**.
